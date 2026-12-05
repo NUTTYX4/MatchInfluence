@@ -1,52 +1,87 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Float, Integer, ForeignKey, Text, DateTime
+
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
+
 from app.models.influencer import Base
+
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
 
 class Campaign(Base):
     __tablename__ = "campaigns"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    owner_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    owner_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     niche = Column(String(200), nullable=False)
     audience = Column(String(500), nullable=False)
     budget = Column(Float, nullable=False)
     target_reach = Column(Integer, nullable=False)
-    
-    # AI Tracking: Saves the exact text embedded by the HuggingFace model
-    brief_text = Column(Text, nullable=True) 
-    
+    brief_text = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
-    # --- Relationships ---
+    # Relationships
     owner = relationship("User", back_populates="campaigns")
+    match_runs = relationship("MatchRun", back_populates="campaign", cascade="all, delete-orphan")
     results = relationship("MatchResult", back_populates="campaign", cascade="all, delete-orphan")
+
+
+class MatchRun(Base):
+    """Represents a single deterministic matching execution for idempotency and deduplicated analytics."""
+
+    __tablename__ = "match_runs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    campaign_id = Column(UUID(as_uuid=True), ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
+    owner_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    idempotency_key = Column(String(128), nullable=True)
+    num_requested = Column(Integer, nullable=False, default=5)
+    matches_found = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
+
+    campaign = relationship("Campaign", back_populates="match_runs")
+    results = relationship("MatchResult", back_populates="match_run", cascade="all, delete-orphan")
+
+    __table_args__ = (
+        Index(
+            "uq_match_runs_campaign_idempotency",
+            "campaign_id",
+            "idempotency_key",
+            unique=True,
+            postgresql_where=text("idempotency_key IS NOT NULL"),
+        ),
+    )
 
 
 class MatchResult(Base):
     __tablename__ = "match_results"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    campaign_id = Column(UUID(as_uuid=True), ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False)
-    influencer_id = Column(UUID(as_uuid=True), ForeignKey("influencers.id", ondelete="CASCADE"), nullable=False)
+    match_run_id = Column(UUID(as_uuid=True), ForeignKey("match_runs.id", ondelete="CASCADE"), nullable=True, index=True)
+    campaign_id = Column(UUID(as_uuid=True), ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
+    influencer_id = Column(UUID(as_uuid=True), ForeignKey("influencers.id", ondelete="CASCADE"), nullable=False, index=True)
     rank = Column(Integer, nullable=False)
 
-    # --- AI Score Breakdown ---
+    # Score Breakdown
     semantic_score = Column(Float, nullable=True)
     authenticity_score = Column(Float, nullable=True)
-    composite_score = Column(Float, nullable=False) # The final fit score
+    composite_score = Column(Float, nullable=False)
     cpe = Column(Float, nullable=True)
-    
-    # AI Tracking: Saves the natural language reasoning for why this influencer matched
-    explanation = Column(Text, nullable=True) 
-    
+
+    # Constraint & Data Availability Flags
+    budget_fit = Column(Boolean, nullable=True)
+    reach_fit = Column(Boolean, nullable=True)
+    pricing_available = Column(Boolean, nullable=False, default=False, server_default="false")
+    engagement_available = Column(Boolean, nullable=False, default=True, server_default="true")
+
+    explanation = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
-    # --- Relationships ---
+    # Relationships
+    match_run = relationship("MatchRun", back_populates="results")
     campaign = relationship("Campaign", back_populates="results")
     influencer = relationship("Influencer", back_populates="match_results")

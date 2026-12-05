@@ -1,6 +1,6 @@
 # MatchInfluence V3 — External Review Queue (ChatGPT)
 
-> This document tracks every meaningful checkpoint pushed to GitHub for independent review by ChatGPT. No secrets, tokens, or sensitive user data are ever recorded here.
+> Dedicated review queue for ChatGPT. No secrets, tokens, or sensitive user data are ever included here.
 
 ---
 
@@ -8,19 +8,33 @@
 
 - **Checkpoint Name:** `CP-01: Baseline Audit & Continuity Setup`
 - **Base Revision:** `b2c605deceb86490a0eda91fc9634c3a39da0779` (`main`)
-- **Head Revision:** Updated in next commit after push (`production/backend-hardening`)
+- **Head Revision:** `8a42bbbec69fb57f02249f8630d6413dfcfbb436`
 - **Task IDs:** `INIT-01`, `INIT-02`
-- **Changed Files:** `AGENTS.md`, `.gitignore`, `.agents/skills/*`, `docs/*`
+- **Review Status:** `SUPERSEDED_BY_CP_02`
+
+---
+
+## Checkpoint 02 — Backend Hardening Complete (Backend Approval Gate)
+
+- **Checkpoint Name:** `CP-02: Backend Hardening, DB/Vector Reliability, AI Matching, Jobs, Deployment & Testing`
+- **Base Revision:** `b2c605deceb86490a0eda91fc9634c3a39da0779` (`main`)
+- **Head Revision:** Latest commit on `production/backend-hardening` (see GitHub compare link)
+- **Task IDs:** `DB-01`, `DB-02`, `DB-03`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, `AUTH-05`, `AUTH-06`, `AI-01`, `AI-02`, `AI-03`, `JOB-01`, `DEP-01`, `DEP-02`, `TEST-01`, `REV-01`
+- **Changed Files:** `app/*`, `alembic/env.py`, `alembic/versions/9f4c2a1b8e30_production_hardening_schema.py`, `scripts/*`, `frontend-ui/package.json`, `frontend-ui/src/{App.tsx,main.tsx,api/client.ts,pages/{Authentication,Analytics,Creators}.tsx}`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `railway.toml`, `vercel.json`, `requirements.txt`, `.env.example`, `.github/workflows/ci.yml`, `pytest.ini`, `tests/*`, `README.md`, `docs/*`
 - **Summary of Modifications:**
-  - Verified environment, installed 28 project-level skills under `.agents/skills/`.
-  - Confirmed `main` (`b2c605d`) as baseline after inspecting `origin/backend/ready`.
-  - Audited all backend modules, migrations, scripts, frontend auth/API client, and git history.
-  - Created persistent continuity, audit, architecture, security, deployment, and handover documentation.
-- **Architectural Decisions:** See `docs/DECISION_LOG.md` (`DEC-001`, `DEC-002`).
-- **Risk Areas:** Historical secrets in git history require owner rotation; 5 critical security blockers identified in `docs/PRODUCTION_AUDIT.md` will be addressed immediately in Phases 3–4.
-- **Test Evidence:** `docs/TEST_REPORT.md` (Run 001 — 28/28 skills validated, zero app code altered).
-- **Areas Requiring External Review:** Confirm audit completeness and task backlog sequencing in `docs/PRODUCTION_AUDIT.md` and `docs/TASK_BACKLOG.md`.
+  - Complete Phase 3 auth & security overhaul (Argon2id + bcrypt upgrade, hashed single-use recovery/verification tokens, server-side session rotation & reuse family revocation, CSRF, rate limiting, strict CORS, security headers, real reCAPTCHA, Google & Microsoft Entra ID OIDC, Apple SSO removed, resource ownership & protected ingestion).
+  - Complete Phase 4 DB & ChromaDB reliability (env precedence, prod fail-fast, SSL/pooling, Alembic migration `9f4c2a1b8e30`, platform-scoped creator identities, price preservation, zero-vector rejection, `vector_sync_outbox` + reconcile/rebuild).
+  - Complete Phase 5 AI matching & scoring correctness (budget/reach evaluation, explicit missing pricing & YouTube engagement, `MatchRun` idempotency, deduplicated analytics, bounded-concurrency hardened LLM, confirmation guard on `/campaigns/generate`).
+  - Complete Phase 6 bounded batch ingestion (disabled by default, Postgres advisory lock, stale-first, daily/monthly caps, job history).
+  - Complete Phase 7 deployment packaging (`Dockerfile`, `docker-compose.yml`, `railway.toml`, `vercel.json`, pinned `requirements.txt`, `.github/workflows/ci.yml`, `/health/live`, `/health/ready`, SPA serving) and Phase 8 automated test suite (`14/14` passing on isolated Postgres).
+- **Architectural Decisions:** `docs/DECISION_LOG.md` (`DEC-001`–`DEC-005`).
+- **Risk Areas Requiring External Review:**
+  - `app/routers/auth.py` & `app/services/oidc_service.py` (cookie flags, CSRF double-submit, OIDC claim/tenant validation, account-linking guardrails).
+  - `alembic/versions/9f4c2a1b8e30_production_hardening_schema.py` (constraint/index migration on existing data).
+  - `app/services/matching.py` & `app/services/scoring.py` (composite weights and missing-data semantics).
+  - `Dockerfile` & `railway.toml` (not yet built locally because Docker Desktop daemon is stopped).
+- **Test Evidence:** `docs/TEST_REPORT.md` (Run 002) & `docs/evidence/pytest_backend_run.txt` (14/14 pytest PASS, Alembic fresh+downgrade+upgrade PASS, oxlint 0 errors, Vite build PASS, live Uvicorn health/SPA PASS).
 - **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/main...production/backend-hardening`
-- **Pull Request Link:** Pending (will open single draft PR once first implementation checkpoint is pushed)
+- **Pull Request Link:** Create/view PR at `https://github.com/NUTTYX4/MatchInfluence/pull/new/production/backend-hardening` (`gh` CLI not installed locally)
 - **Review Status:** `AWAITING_EXTERNAL_REVIEW`
 - **Unresolved Review Findings:** None yet.

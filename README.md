@@ -59,7 +59,7 @@ DATA_REFRESH_INTERVAL_DAYS=7
 
 # FastAPI Match Engine (Handles Matching Rationale)
 LLM_BASE_URL=https://models.github.ai/inference
-LLM_API_KEY=github_pat_YOUR_TOKEN
+LLM_API_KEY=your_llm_api_key
 LLM_MODEL_NAME=gpt-4o-mini
 
 # Background Ingestion Engine
@@ -148,10 +148,7 @@ For a production deployment, the architecture requires a server environment with
     python scripts/run_weekly_scraper.py
     ```
     *(Example cron entry: `0 0 * * 0 python /root/MatchInfluence/scripts/run_weekly_scraper.py`)*
-*   **Industry-Standard Authentication & Account Recovery:** The authentication engine operates on JWT secure HTTP-only cookies and bcrypt password hashing. It includes a complete multi-step password reset workflow (`POST /auth/forgot-password` and `POST /auth/reset-password`). For immediate developer evaluation, secure verification tokens are auto-populated in the UI. For production deployment, bind your SMTP service or SendGrid client in `app/routers/auth.py` to deliver recovery links via email without altering frontend state logic.
-*   **Pre-Seeded Enterprise Testing Account:** Use these verified credentials during deployment verification and evaluation:
-    *   **Email:** `nithinvinuthan123@gmail.com`
-    *   **Password:** `Nithin@2222`
-*   **API Security & Abstraction:** All external AI and data scraper API keys (Gemini, GitHub AI, Apify, YouTube) are strictly managed via backend environment variables. No API keys or sensitive endpoints are exposed to client-side user settings or UI state.
+*   **Industry-Standard Authentication & Account Recovery:** The authentication engine operates on Argon2id password hashing, server-side refresh session rotation with reuse detection, HTTP-only cookies, CSRF protection, and single-use hashed email verification / password recovery tokens delivered via configured SMTP.
+*   **API Security & Abstraction:** All external AI, OAuth, SMTP, and data scraper API keys are strictly managed via backend environment variables. No API keys or sensitive endpoints are exposed to client-side user settings or UI state.
 *   **Avatar & Profile Persistence (Zero Cloud Storage Required):** User profile pictures (PFPs) uploaded in Settings are processed and persisted as base64 Data URLs inside PostgreSQL (`avatar_url` TEXT column), guaranteeing instant avatar rendering without requiring external AWS S3 buckets or CDN storage.
 *   **Strict Identity Validation:** Both frontend and backend reject simple username strings or malformed inputs, mandating complete domain emails (e.g., `@gmail.com`, `@agency.tld`) across login, registration, and recovery flows.

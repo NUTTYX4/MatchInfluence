@@ -1,23 +1,41 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Float, Integer, BigInteger, Text, JSON, DateTime, ARRAY, ForeignKey
+
+from sqlalchemy import (
+    ARRAY,
+    BigInteger,
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import declarative_base, relationship
+
 Base = declarative_base()
+
 
 def _utcnow() -> datetime:
     """Timezone-aware UTC timestamp factory."""
     return datetime.now(timezone.utc)
+
 
 class Influencer(Base):
     __tablename__ = "influencers"
 
     # --- Identity ---
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    username = Column(String(100), unique=True, index=True, nullable=False)
+    username = Column(String(100), index=True, nullable=False)
+    platform = Column(String(20), nullable=False, index=True)
+    platform_user_id = Column(String(128), nullable=True)
     full_name = Column(String(200), nullable=True)
-    platform = Column(String(20), nullable=False)
     profile_url = Column(String(500), nullable=True)
 
     # --- Metrics ---
@@ -27,16 +45,19 @@ class Influencer(Base):
     total_comments = Column(BigInteger, default=0, nullable=False)
     avg_views = Column(Integer, nullable=True)
     post_count = Column(Integer, default=0, nullable=False)
+    engagement_period_days = Column(Integer, nullable=True)
+    has_engagement_metrics = Column(Boolean, default=True, server_default="true", nullable=False)
 
     # --- Financial ---
     estimated_cpe = Column(Float, nullable=True)
     price_per_post = Column(Float, nullable=True)
+    has_pricing = Column(Boolean, default=False, server_default="false", nullable=False)
 
-    # --- AI Context (The Brain) ---
+    # --- AI Context ---
     bio = Column(Text, nullable=True)
     recent_posts = Column(Text, nullable=True)
-   # Change it to exactly this:
     niche_tags = Column(ARRAY(String), default=list)
+    # Standardized as percentage (e.g. 3.5 means 3.5%), NULL when unavailable
     engagement_rate = Column(Float, nullable=True)
 
     # --- Metadata ---
@@ -48,16 +69,67 @@ class Influencer(Base):
     # --- Relationships ---
     match_results = relationship("MatchResult", back_populates="influencer", cascade="all, delete-orphan")
     metric_logs = relationship("InfluencerMetricLog", back_populates="influencer", cascade="all, delete-orphan")
+    vector_outbox = relationship("VectorSyncOutbox", back_populates="influencer", uselist=False, cascade="all, delete-orphan")
+
+    __table_args__ = (
+        UniqueConstraint("platform", "username", name="uq_influencers_platform_username"),
+        Index(
+            "uq_influencers_platform_user_id",
+            "platform",
+            "platform_user_id",
+            unique=True,
+            postgresql_where=text("platform_user_id IS NOT NULL"),
+        ),
+    )
 
 
 class InfluencerMetricLog(Base):
     __tablename__ = "influencer_metric_logs"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    influencer_id = Column(UUID(as_uuid=True), ForeignKey("influencers.id"), nullable=False)
+    influencer_id = Column(UUID(as_uuid=True), ForeignKey("influencers.id", ondelete="CASCADE"), nullable=False, index=True)
     recorded_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
     follower_count = Column(Integer, default=0, nullable=False)
     avg_views = Column(Integer, nullable=True)
     est_cpe = Column(Float, nullable=True)
 
     influencer = relationship("Influencer", back_populates="metric_logs")
+
+
+class VectorSyncOutbox(Base):
+    """Minimal recoverable outbox keeping ChromaDB eventually consistent with PostgreSQL."""
+
+    __tablename__ = "vector_sync_outbox"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    influencer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("influencers.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    status = Column(String(20), nullable=False, default="pending", index=True)  # pending | synced | failed
+    attempts = Column(Integer, nullable=False, default=0)
+    last_error = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+    influencer = relationship("Influencer", back_populates="vector_outbox")
+
+
+class IngestionJob(Base):
+    """Audit history and spending-cap tracking for bounded background ingestion runs."""
+
+    __tablename__ = "ingestion_jobs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    trigger = Column(String(32), nullable=False, default="scheduled")  # scheduled | manual | cli
+    status = Column(String(20), nullable=False, default="running", index=True)  # running | completed | failed | skipped
+    profiles_attempted = Column(Integer, nullable=False, default=0)
+    profiles_refreshed = Column(Integer, nullable=False, default=0)
+    profiles_discovered = Column(Integer, nullable=False, default=0)
+    profiles_failed = Column(Integer, nullable=False, default=0)
+    error_summary = Column(Text, nullable=True)
+    started_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
+    finished_at = Column(DateTime(timezone=True), nullable=True)

@@ -1,7 +1,9 @@
 # Environments
 venv/
+.venv/
 env/
 __pycache__/
+.pytest_cache/
 
 # Environment Variables
 .env

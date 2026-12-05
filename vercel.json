@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/auth/:path*", "destination": "https://REPLACE_WITH_RAILWAY_BACKEND_DOMAIN/auth/:path*" },
+    { "source": "/campaigns/:path*", "destination": "https://REPLACE_WITH_RAILWAY_BACKEND_DOMAIN/campaigns/:path*" },
+    { "source": "/influencers/:path*", "destination": "https://REPLACE_WITH_RAILWAY_BACKEND_DOMAIN/influencers/:path*" },
+    { "source": "/match", "destination": "https://REPLACE_WITH_RAILWAY_BACKEND_DOMAIN/match" },
+    { "source": "/health/:path*", "destination": "https://REPLACE_WITH_RAILWAY_BACKEND_DOMAIN/health/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

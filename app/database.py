@@ -1,39 +1,111 @@
+import logging
+import ssl as ssl_lib
+from typing import Any, Optional
+
 import chromadb
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+
 from app.config import settings
 
-# ==========================================
-# 1. PostgreSQL Asynchronous Configuration
-# ==========================================
+logger = logging.getLogger(__name__)
 
-# create_async_engine manages our asynchronous connection pool to Postgres
-engine = create_async_engine(
-    settings.DATABASE_URL, 
-    echo=True,  # Set to True to see raw SQL logs in your terminal (great for debugging)
-)
 
-# async_sessionmaker acts as a factory for creating unique database sessions
+def _build_connect_args(database_url: str, ssl_mode: Optional[str]) -> dict[str, Any]:
+    if not database_url.startswith("postgresql+asyncpg://"):
+        return {}
+    if not ssl_mode:
+        return {}
+    mode = ssl_mode.strip().lower()
+    if mode == "disable":
+        return {"ssl": False}
+    if mode == "require":
+        ctx = ssl_lib.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl_lib.CERT_NONE
+        return {"ssl": ctx}
+    if mode in {"verify-ca", "verify-full"}:
+        ctx = ssl_lib.create_default_context()
+        ctx.check_hostname = mode == "verify-full"
+        ctx.verify_mode = ssl_lib.CERT_REQUIRED
+        return {"ssl": ctx}
+    return {}
+
+
+def create_app_engine(database_url: Optional[str] = None, ssl_mode: Optional[str] = None) -> AsyncEngine:
+    url = database_url or settings.DATABASE_URL
+    effective_ssl = ssl_mode if ssl_mode is not None else settings.DATABASE_SSL_MODE
+    kwargs: dict[str, Any] = {
+        "echo": settings.SQL_ECHO,
+        "pool_pre_ping": True,
+    }
+    if url.startswith("postgresql+asyncpg://"):
+        kwargs["pool_size"] = settings.DB_POOL_SIZE
+        kwargs["max_overflow"] = settings.DB_MAX_OVERFLOW
+        connect_args = _build_connect_args(url, effective_ssl)
+        if connect_args:
+            kwargs["connect_args"] = connect_args
+    return create_async_engine(url, **kwargs)
+
+
+engine = create_app_engine()
+
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
     expire_on_commit=False,
-    class_=AsyncSession
+    class_=AsyncSession,
 )
 
-# FastAPI Dependency to yield a unique database session per API request
+
 async def get_db():
     async with AsyncSessionLocal() as session:
         yield session
 
 
 # ==========================================
-# 2. ChromaDB Configuration (v1 Baseline)
+# Lazy ChromaDB Initialization
 # ==========================================
 
-# Retaining your local vector persistence setup using centralized settings
-chroma_client = chromadb.PersistentClient(path=settings.CHROMA_DB_PATH)
+_chroma_client: Any = None
+_chroma_collection: Any = None
+_chroma_path_override: Optional[str] = None
 
-# Fetching or initializing the collection with cosine distance metrics
-chroma_collection = chroma_client.get_or_create_collection(
-    name="influencer_embeddings",
-    metadata={"hnsw:space": "cosine"}
-)
+
+def configure_chroma_path(path: Optional[str]) -> None:
+    """Override ChromaDB storage path (primarily for isolated tests) and reset cached handles."""
+    global _chroma_client, _chroma_collection, _chroma_path_override
+    _chroma_path_override = path
+    _chroma_client = None
+    _chroma_collection = None
+
+
+def get_chroma_collection():
+    global _chroma_client, _chroma_collection
+    if _chroma_collection is None:
+        target_path = _chroma_path_override or settings.CHROMA_DB_PATH
+        _chroma_client = chromadb.PersistentClient(path=target_path)
+        _chroma_collection = _chroma_client.get_or_create_collection(
+            name="influencer_embeddings",
+            metadata={"hnsw:space": "cosine"},
+        )
+    return _chroma_collection
+
+
+async def check_db_health() -> tuple[bool, str]:
+    try:
+        async with AsyncSessionLocal() as session:
+            await session.execute(text("SELECT 1"))
+        return True, "ok"
+    except Exception as exc:
+        logger.error("PostgreSQL readiness check failed: %s", exc)
+        return False, "unavailable"
+
+
+def check_chroma_health() -> tuple[bool, str]:
+    try:
+        col = get_chroma_collection()
+        _ = col.count()
+        return True, "ok"
+    except Exception as exc:
+        logger.error("ChromaDB readiness check failed: %s", exc)
+        return False, "unavailable"

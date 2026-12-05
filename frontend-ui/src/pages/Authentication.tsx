@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from 'react';
-import { useGoogleLogin } from '@react-oauth/google';
+import { useEffect, useState, type FormEvent } from 'react';
 import { authAPI, type UserProfile } from '../api/client';
 import './Authentication.css';
 
 interface AuthenticationProps {
   onLogin: (profile?: UserProfile) => void;
 }
+
+type AuthMode = 'login' | 'signup' | 'forgot' | 'reset' | 'verify';
 
 const EMAIL_REGEX = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/;
 
@@ -26,12 +27,13 @@ const EyeIcon = ({ show }: { show: boolean }) => (
 );
 
 export function Authentication({ onLogin }: AuthenticationProps) {
-  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'forgot' | 'reset'>('login');
+  const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [recoveryToken, setRecoveryToken] = useState('');
+  const [verificationToken, setVerificationToken] = useState('');
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
@@ -40,26 +42,20 @@ export function Authentication({ onLogin }: AuthenticationProps) {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const googleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
-      setLoading(true);
-      setError('');
-      try {
-        const res = await authAPI.ssoLogin(tokenResponse.access_token, 'google');
-        onLogin(res.profile);
-      } catch (err: any) {
-        setError(err.message || 'Google authentication failed. Please try again.');
-      } finally {
-        setLoading(false);
-      }
-    },
-    onError: errorResponse => {
-      console.error(errorResponse);
-      setError('Google login was cancelled or failed.');
-    },
-  });
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    const path = window.location.pathname;
+    if (path.includes('reset-password') && token) {
+      setRecoveryToken(token);
+      setAuthMode('reset');
+    } else if (path.includes('verify-email') && token) {
+      setVerificationToken(token);
+      setAuthMode('verify');
+    }
+  }, []);
 
-  const switchMode = (mode: 'login' | 'signup' | 'forgot' | 'reset') => {
+  const switchMode = (mode: AuthMode) => {
     setAuthMode(mode);
     setError('');
     setSuccessMessage('');
@@ -72,33 +68,37 @@ export function Authentication({ onLogin }: AuthenticationProps) {
 
     const trimmedEmail = email.trim();
     if (!EMAIL_REGEX.test(trimmedEmail)) {
-      setError('Invalid email format. Please provide a standard address with domain (e.g. user@gmail.com). Simple usernames or strings without a valid @domain are rejected.');
+      setError('Please provide a valid email address (e.g., user@company.com).');
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters in length to satisfy standard security policy.');
+    if (authMode === 'signup' && password.length < 10) {
+      setError('Password must be at least 10 characters and include uppercase, lowercase, and a number.');
       return;
     }
 
     setLoading(true);
-
     try {
       if (authMode === 'signup') {
         if (!fullName.trim()) {
-          setError('Full Name is required for creating a verified profile.');
+          setError('Full Name is required.');
           setLoading(false);
           return;
         }
-        await authAPI.register(trimmedEmail, password, fullName.trim(), companyName.trim());
-        const loginRes = await authAPI.login(trimmedEmail, password);
-        onLogin(loginRes.profile);
+        const regRes = await authAPI.register(trimmedEmail, password, fullName.trim(), companyName.trim());
+        if (regRes.verification_required) {
+          switchMode('verify');
+          setSuccessMessage(regRes.message);
+        } else {
+          const loginRes = await authAPI.login(trimmedEmail, password, rememberMe);
+          onLogin(loginRes.profile);
+        }
       } else {
-        const res = await authAPI.login(trimmedEmail, password);
+        const res = await authAPI.login(trimmedEmail, password, rememberMe);
         onLogin(res.profile);
       }
-    } catch (err: any) {
-      setError(err.message || 'Authentication failed. Please check your credentials.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Authentication failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
@@ -111,18 +111,16 @@ export function Authentication({ onLogin }: AuthenticationProps) {
 
     const trimmedEmail = email.trim();
     if (!EMAIL_REGEX.test(trimmedEmail)) {
-      setError('Please provide a valid registered email address (e.g. user@gmail.com).');
+      setError('Please provide a valid email address.');
       return;
     }
 
     setLoading(true);
     try {
       const res = await authAPI.forgotPassword(trimmedEmail);
-      if (res.recovery_token) setRecoveryToken(res.recovery_token);
-      setSuccessMessage('Recovery instructions sent! Check your inbox and enter the token below.');
-      setTimeout(() => switchMode('reset'), 2000);
-    } catch (err: any) {
-      setError(err.message || 'Failed to send recovery email. Please try again.');
+      setSuccessMessage(res.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to request password recovery.');
     } finally {
       setLoading(false);
     }
@@ -134,15 +132,13 @@ export function Authentication({ onLogin }: AuthenticationProps) {
     setSuccessMessage('');
 
     if (!recoveryToken.trim()) {
-      setError('Please provide a valid security recovery token.');
+      setError('Please provide your recovery token from your email.');
       return;
     }
-
-    if (newPassword.length < 8) {
-      setError('New password must be at least 8 characters long.');
+    if (newPassword.length < 10) {
+      setError('New password must be at least 10 characters with uppercase, lowercase, and a number.');
       return;
     }
-
     if (newPassword !== confirmPassword) {
       setError('New password and confirmation do not match.');
       return;
@@ -150,14 +146,40 @@ export function Authentication({ onLogin }: AuthenticationProps) {
 
     setLoading(true);
     try {
-      await authAPI.resetPassword(email.trim(), recoveryToken.trim(), newPassword);
+      const res = await authAPI.resetPassword(recoveryToken.trim(), newPassword);
       switchMode('login');
-      setSuccessMessage('Password successfully updated! You can now sign in with your new credentials.');
-    } catch (err: any) {
-      setError(err.message || 'Failed to reset password. Token may have expired.');
+      setSuccessMessage(res.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to reset password. Token may be invalid or expired.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleVerifySubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMessage('');
+
+    if (!verificationToken.trim()) {
+      setError('Please enter the verification token from your email.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await authAPI.verifyEmail(verificationToken.trim());
+      switchMode('login');
+      setSuccessMessage(res.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Email verification failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startOAuth = (provider: 'google' | 'microsoft') => {
+    window.location.assign(authAPI.getOAuthStartUrl(provider));
   };
 
   return (
@@ -172,12 +194,12 @@ export function Authentication({ onLogin }: AuthenticationProps) {
 
           <div className="social-proof-container">
             <div className="proof-card animate-slide-up">
-              <span className="proof-stat">10K+</span>
-              <span className="proof-label">Creators Matched</span>
+              <span className="proof-stat">384-D</span>
+              <span className="proof-label">Semantic Vector Search</span>
             </div>
             <div className="proof-card animate-slide-up" style={{ animationDelay: '0.15s' }}>
-              <span className="proof-stat">95%</span>
-              <span className="proof-label">Match Accuracy</span>
+              <span className="proof-stat">Audited</span>
+              <span className="proof-label">Deterministic Scoring</span>
             </div>
           </div>
         </div>
@@ -190,11 +212,15 @@ export function Authentication({ onLogin }: AuthenticationProps) {
             <>
               <div className="auth-header">
                 <h1 className="text-headline-md">Account Recovery</h1>
-                <p className="text-body-sm text-muted">Enter your registered workspace email to generate an enterprise recovery token.</p>
+                <p className="text-body-sm text-muted">Enter your registered email to receive password recovery instructions.</p>
               </div>
 
               {error && <div className="auth-error-badge">{error}</div>}
-              {successMessage && <div className="badge badge-primary" style={{ padding: '12px', marginBottom: '16px', borderRadius: '8px', width: '100%', background: 'var(--color-primary-container)', color: 'var(--color-on-primary-container)' }}>{successMessage}</div>}
+              {successMessage && (
+                <div className="badge badge-primary" style={{ padding: '12px', marginBottom: '16px', borderRadius: '8px', width: '100%', background: 'var(--color-primary-container)', color: 'var(--color-on-primary-container)' }}>
+                  {successMessage}
+                </div>
+              )}
 
               <form className="auth-form" onSubmit={handleForgotSubmit}>
                 <div className="input-group">
@@ -203,7 +229,7 @@ export function Authentication({ onLogin }: AuthenticationProps) {
                     id="email-recovery"
                     type="email"
                     className="input-field"
-                    placeholder="guest@example.com"
+                    placeholder="you@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -211,7 +237,15 @@ export function Authentication({ onLogin }: AuthenticationProps) {
                 </div>
 
                 <button type="submit" className="btn btn-primary btn-lg submit-btn" disabled={loading}>
-                  {loading ? <span className="spinner"></span> : 'Send Recovery Token'}
+                  {loading ? <span className="spinner"></span> : 'Send Recovery Link'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-lg submit-btn"
+                  style={{ marginTop: '8px' }}
+                  onClick={() => switchMode('reset')}
+                >
+                  Have a recovery token? Reset Password
                 </button>
                 <button
                   type="button"
@@ -229,38 +263,42 @@ export function Authentication({ onLogin }: AuthenticationProps) {
             <>
               <div className="auth-header">
                 <h1 className="text-headline-md">Set New Password</h1>
-                <p className="text-body-sm text-muted">Verify your one-time recovery token and establish a secure password.</p>
+                <p className="text-body-sm text-muted">Enter your single-use recovery token and choose a strong password.</p>
               </div>
 
               {error && <div className="auth-error-badge">{error}</div>}
-              {successMessage && <div className="badge badge-primary" style={{ padding: '12px', marginBottom: '16px', borderRadius: '8px', width: '100%', background: 'var(--color-primary-container)', color: 'var(--color-on-primary-container)' }}>{successMessage}</div>}
+              {successMessage && (
+                <div className="badge badge-primary" style={{ padding: '12px', marginBottom: '16px', borderRadius: '8px', width: '100%', background: 'var(--color-primary-container)', color: 'var(--color-on-primary-container)' }}>
+                  {successMessage}
+                </div>
+              )}
 
               <form className="auth-form" onSubmit={handleResetSubmit}>
                 <div className="input-group">
-                  <label htmlFor="recovery-token">Recovery Security Token</label>
+                  <label htmlFor="recovery-token">Recovery Token</label>
                   <input
                     id="recovery-token"
                     type="text"
                     className="input-field"
-                    placeholder="REC-MI-XXXX"
+                    placeholder="Paste recovery token from email"
                     value={recoveryToken}
                     onChange={(e) => setRecoveryToken(e.target.value)}
                     required
                   />
                 </div>
                 <div className="input-group">
-                  <label htmlFor="new-password">New Password (8+ characters)</label>
+                  <label htmlFor="new-password">New Password (10+ chars, upper/lower/number)</label>
                   <div className="password-wrapper">
                     <input
                       id="new-password"
-                      type={showPassword ? "text" : "password"}
+                      type={showPassword ? 'text' : 'password'}
                       className="input-field"
-                      placeholder="••••••••"
+                      placeholder="••••••••••"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       required
                     />
-                    <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} title={showPassword ? "Hide password" : "Show password"}>
+                    <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} title={showPassword ? 'Hide password' : 'Show password'}>
                       <EyeIcon show={showPassword} />
                     </button>
                   </div>
@@ -270,21 +308,68 @@ export function Authentication({ onLogin }: AuthenticationProps) {
                   <div className="password-wrapper">
                     <input
                       id="confirm-password"
-                      type={showPassword ? "text" : "password"}
+                      type={showPassword ? 'text' : 'password'}
                       className="input-field"
-                      placeholder="••••••••"
+                      placeholder="••••••••••"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
                     />
-                    <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} title={showPassword ? "Hide password" : "Show password"}>
-                      <EyeIcon show={showPassword} />
-                    </button>
                   </div>
                 </div>
 
                 <button type="submit" className="btn btn-primary btn-lg submit-btn" disabled={loading}>
                   {loading ? <span className="spinner"></span> : 'Update & Reset Password'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-lg submit-btn"
+                  style={{ marginTop: '8px' }}
+                  onClick={() => switchMode('login')}
+                >
+                  ← Back to Sign In
+                </button>
+              </form>
+            </>
+          )}
+
+          {authMode === 'verify' && (
+            <>
+              <div className="auth-header">
+                <h1 className="text-headline-md">Verify Email</h1>
+                <p className="text-body-sm text-muted">Enter the verification token sent to your email address.</p>
+              </div>
+
+              {error && <div className="auth-error-badge">{error}</div>}
+              {successMessage && (
+                <div className="badge badge-primary" style={{ padding: '12px', marginBottom: '16px', borderRadius: '8px', width: '100%', background: 'var(--color-primary-container)', color: 'var(--color-on-primary-container)' }}>
+                  {successMessage}
+                </div>
+              )}
+
+              <form className="auth-form" onSubmit={handleVerifySubmit}>
+                <div className="input-group">
+                  <label htmlFor="verify-token">Verification Token</label>
+                  <input
+                    id="verify-token"
+                    type="text"
+                    className="input-field"
+                    placeholder="Paste verification token"
+                    value={verificationToken}
+                    onChange={(e) => setVerificationToken(e.target.value)}
+                    required
+                  />
+                </div>
+                <button type="submit" className="btn btn-primary btn-lg submit-btn" disabled={loading}>
+                  {loading ? <span className="spinner"></span> : 'Verify Email'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-lg submit-btn"
+                  style={{ marginTop: '8px' }}
+                  onClick={() => switchMode('login')}
+                >
+                  ← Back to Sign In
                 </button>
               </form>
             </>
@@ -295,7 +380,9 @@ export function Authentication({ onLogin }: AuthenticationProps) {
               <div className="auth-header">
                 <h1 className="text-headline-md">{authMode === 'signup' ? 'Create Account' : 'Welcome Back'}</h1>
                 <p className="text-body-sm text-muted">
-                  {authMode === 'signup' ? 'Establish your workspace and profile credentials today.' : 'Sign in to access your AI Co-Pilot and campaign workspace.'}
+                  {authMode === 'signup'
+                    ? 'Establish your workspace and profile credentials today.'
+                    : 'Sign in to access your campaign workspace.'}
                 </p>
               </div>
 
@@ -344,7 +431,7 @@ export function Authentication({ onLogin }: AuthenticationProps) {
                         id="companyName"
                         type="text"
                         className="input-field"
-                        placeholder="Vibe Marketing Labs"
+                        placeholder="Acme Marketing"
                         value={companyName}
                         onChange={(e) => setCompanyName(e.target.value)}
                       />
@@ -358,7 +445,7 @@ export function Authentication({ onLogin }: AuthenticationProps) {
                     id="email"
                     type="email"
                     className="input-field"
-                    placeholder="guest@example.com"
+                    placeholder="you@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -370,14 +457,14 @@ export function Authentication({ onLogin }: AuthenticationProps) {
                   <div className="password-wrapper">
                     <input
                       id="password"
-                      type={showPassword ? "text" : "password"}
+                      type={showPassword ? 'text' : 'password'}
                       className="input-field"
-                      placeholder="••••••••"
+                      placeholder="••••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
                     />
-                    <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} title={showPassword ? "Hide password" : "Show password"}>
+                    <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} title={showPassword ? 'Hide password' : 'Show password'}>
                       <EyeIcon show={showPassword} />
                     </button>
                   </div>
@@ -396,25 +483,18 @@ export function Authentication({ onLogin }: AuthenticationProps) {
                     <a
                       href="#forgot"
                       className="text-label-sm forgot-link"
-                      onClick={(e) => { e.preventDefault(); switchMode('forgot'); }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        switchMode('forgot');
+                      }}
                     >
                       Forgot password?
                     </a>
                   )}
                 </div>
 
-                <div className="security-assurance-card">
-                  <div className="security-status" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ display: 'inline-block', width: '10px', height: '10px', background: 'var(--color-success)', borderRadius: '50%', flexShrink: 0 }}></span>
-                    <div className="security-text-block">
-                      <span className="security-title">Enterprise Shield Active</span>
-                      <span className="security-subtext">Protected by automated session validation & 256-bit encryption.</span>
-                    </div>
-                  </div>
-                </div>
-
                 <button type="submit" className="btn btn-primary btn-lg submit-btn" disabled={loading}>
-                  {loading ? <span className="spinner"></span> : authMode === 'signup' ? 'Create Workspace & Profile' : 'Sign In'}
+                  {loading ? <span className="spinner"></span> : authMode === 'signup' ? 'Create Account' : 'Sign In'}
                 </button>
               </form>
 
@@ -423,36 +503,23 @@ export function Authentication({ onLogin }: AuthenticationProps) {
               </div>
 
               <div className="social-login-group">
-                <button type="button" className="btn btn-outline social-btn" onClick={() => googleLogin()}>
+                <button type="button" className="btn btn-outline social-btn" onClick={() => startOAuth('google')}>
                   <svg width="20" height="20" viewBox="0 0 24 24" style={{ marginRight: '8px' }}>
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                     <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
                     <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
                     <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                    <path d="M1 1h22v22H1z" fill="none"/>
                   </svg>
                   Google
                 </button>
-                <button type="button" className="btn btn-outline social-btn" onClick={() => {
-                  // Fallback for apple login
-                  if (confirm("Apple SSO is currently in developer preview. Proceed with developer test login?")) {
-                    setLoading(true);
-                    authAPI.ssoLogin("dev_bypass", 'apple').then(res => {
-                      onLogin(res.profile);
-                    }).catch(() => {
-                      onLogin({
-                        id: 'demo-apple-id',
-                        email: 'apple-demo@me.com',
-                        full_name: 'Apple User',
-                        company_or_agency: 'MatchInfluence Enterprise'
-                      });
-                    }).finally(() => setLoading(false));
-                  }
-                }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" style={{ marginRight: '8px' }}>
-                    <path fill="currentColor" d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.05 2.95.72 3.4 1.2-3.41 2.14-2.87 6.19.14 7.58-1.06 1.85-2.12 3.68-3.19 4.23zM12.03 4.9c-.1-2.45 2.13-4.48 4.54-4.53.42 2.76-2.58 4.78-4.54 4.53z"/>
+                <button type="button" className="btn btn-outline social-btn" onClick={() => startOAuth('microsoft')}>
+                  <svg width="20" height="20" viewBox="0 0 21 21" style={{ marginRight: '8px' }}>
+                    <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+                    <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+                    <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+                    <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
                   </svg>
-                  Apple
+                  Microsoft
                 </button>
               </div>
             </>
@@ -462,4 +529,3 @@ export function Authentication({ onLogin }: AuthenticationProps) {
     </div>
   );
 }
-

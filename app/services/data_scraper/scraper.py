@@ -1,178 +1,182 @@
 import logging
 import re
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Dict
+
 import httpx
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.config import settings
-from app.services.data_scraper.sanitizer import sanitize_profile_data
 from app.services.ai import AIEngine
+from app.services.data_scraper.sanitizer import sanitize_profile_data
 from app.services.data_service import DataIngestionService
+from app.services.llm import sanitize_untrusted_text
 
 logger = logging.getLogger(__name__)
 
-def _safe_str(text: str) -> str:
-    """Strips emoji and non-ASCII characters so logging never crashes on Windows charmap codec."""
+
+def _safe_str(text: str, max_len: int = 1000) -> str:
     if not text:
-        return text
-    # Remove emoji and other non-BMP characters
-    return re.sub(r'[\U00010000-\U0010ffff]', '', text, flags=re.UNICODE).encode('ascii', 'ignore').decode('ascii')
+        return ""
+    stripped = re.sub(r"[\U00010000-\U0010ffff]", "", str(text), flags=re.UNICODE)
+    return sanitize_untrusted_text(stripped.encode("ascii", "ignore").decode("ascii"), max_len=max_len)
+
 
 class IngestionScraperEngine:
     @staticmethod
-    async def fetch_youtube_profile(target_id: str) -> dict:
-        """Fetch YouTube profile from Google API v3."""
+    async def fetch_youtube_profile(target_id: str) -> Dict:
+        """Fetch verified YouTube channel profile from YouTube Data API v3."""
         if not settings.YOUTUBE_API_KEY:
-            raise ValueError("YOUTUBE_API_KEY is missing.")
+            raise ValueError("YOUTUBE_API_KEY is not configured.")
 
-        async with httpx.AsyncClient() as client:
-            channel_id = target_id
-            # If target_id doesn't look like a standard channel ID, search for it
-            if not (target_id.startswith("UC") and len(target_id) == 24):
-                logger.info(f"Searching YouTube for channel matching: {target_id}")
+        clean_target = sanitize_untrusted_text(target_id, max_len=128)
+        if not clean_target:
+            raise ValueError("Invalid YouTube target identifier.")
+
+        timeout = httpx.Timeout(20.0, connect=5.0)
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            channel_id = clean_target
+            if not (clean_target.startswith("UC") and len(clean_target) == 24):
                 search_url = "https://www.googleapis.com/youtube/v3/search"
-                search_params = {
-                    "part": "snippet",
-                    "type": "channel",
-                    "q": target_id,
-                    "maxResults": "1",
-                    "key": settings.YOUTUBE_API_KEY
-                }
-                response = await client.get(search_url, params=search_params)
-                response.raise_for_status()
-                search_data = response.json()
-                if not search_data.get("items"):
-                    raise ValueError(f"No YouTube channel found for query: {target_id}")
-                channel_id = search_data["items"][0]["id"]["channelId"]
-                logger.info(f"Resolved query '{target_id}' to Channel ID: {channel_id}")
+                resp = await client.get(
+                    search_url,
+                    params={
+                        "part": "snippet",
+                        "type": "channel",
+                        "q": clean_target,
+                        "maxResults": "1",
+                        "key": settings.YOUTUBE_API_KEY,
+                    },
+                )
+                resp.raise_for_status()
+                items = resp.json().get("items") or []
+                if not items:
+                    raise ValueError(f"No YouTube channel found for query: {clean_target}")
+                channel_id = items[0]["id"]["channelId"]
 
-            url = "https://www.googleapis.com/youtube/v3/channels"
-            params = {
-                "part": "snippet,statistics",
-                "id": channel_id,
-                "key": settings.YOUTUBE_API_KEY
-            }
-            response = await client.get(url, params=params)
-            response.raise_for_status()
-            data = response.json()
-            
-            if not data.get("items"):
+            resp = await client.get(
+                "https://www.googleapis.com/youtube/v3/channels",
+                params={
+                    "part": "snippet,statistics",
+                    "id": channel_id,
+                    "key": settings.YOUTUBE_API_KEY,
+                },
+            )
+            resp.raise_for_status()
+            items = resp.json().get("items") or []
+            if not items:
                 raise ValueError(f"No YouTube channel found for ID: {channel_id}")
-                
-            item = data["items"][0]
+
+            item = items[0]
             snippet = item["snippet"]
             stats = item["statistics"]
-            logger.debug("YouTube channel data fetched: %s", snippet.get("title", ""))
-            
+            video_count = max(int(stats.get("videoCount", 0) or 0), 0)
+            view_count = max(int(stats.get("viewCount", 0) or 0), 0)
+            avg_views = (view_count // video_count) if video_count > 0 else None
+
+            raw_handle = snippet.get("customUrl") or snippet.get("title") or channel_id
+            username = _safe_str(raw_handle.lstrip("@"), max_len=100) or channel_id
+
             return {
-                "username": snippet.get("customUrl", snippet["title"]),
-                "full_name": _safe_str(snippet["title"]),
+                "username": username,
+                "platform_user_id": channel_id,
+                "full_name": _safe_str(snippet.get("title", username), max_len=200),
                 "platform": "youtube",
                 "profile_url": f"https://youtube.com/channel/{channel_id}",
-                "follower_count": int(stats.get("subscriberCount", 0)),
-                "total_views": int(stats.get("viewCount", 0)),
-                "avg_views": int(stats.get("viewCount", 0)) // max(int(stats.get("videoCount", 1)), 1),
-                "post_count": int(stats.get("videoCount", 0)),
-                "bio": _safe_str(snippet["description"]),
+                "follower_count": max(int(stats.get("subscriberCount", 0) or 0), 0),
+                "following_count": 0,
+                "total_likes": 0,
+                "total_comments": 0,
+                "has_engagement_metrics": False,  # Channel stats API lacks likes/comments
+                "engagement_period_days": None,
+                "avg_views": avg_views,
+                "post_count": video_count,
+                "bio": _safe_str(snippet.get("description", ""), max_len=1500),
                 "recent_posts": "",
                 "niche_tags": [],
-                "source": "youtube_api"
+                "source": "youtube_api",
             }
 
     @staticmethod
-    async def fetch_instagram_profile(username: str) -> dict:
-        """Fetch Instagram profile from Apify."""
-        apify_token = getattr(settings, "APIFY_TOKEN", None)
-        apify_url = getattr(settings, "APIFY_INSTAGRAM_URL", "https://api.apify.com/v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items")
-        if not apify_token:
-            raise ValueError("APIFY_TOKEN is missing from settings.")
+    async def fetch_instagram_profile(username: str) -> Dict:
+        """Fetch verified Instagram profile from Apify."""
+        if not settings.APIFY_TOKEN:
+            raise ValueError("APIFY_TOKEN is not configured.")
 
-        url = f"{apify_url}?token={apify_token}"
-        # Clean username to prevent invalid URLs
-        clean_username = username.replace("@", "").replace(" ", "").strip()
-        
-        payload = {
-            "usernames": [clean_username]
+        clean_username = re.sub(r"[^a-zA-Z0-9._]", "", (username or "").replace("@", "").strip())
+        if not clean_username:
+            raise ValueError("Invalid Instagram username.")
+
+        url = f"{settings.APIFY_INSTAGRAM_URL}?token={settings.APIFY_TOKEN}"
+        timeout = httpx.Timeout(60.0, connect=10.0)
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(url, json={"usernames": [clean_username]})
+            response.raise_for_status()
+            data = response.json()
+
+        if not isinstance(data, list) or len(data) == 0:
+            raise HTTPException(status_code=404, detail=f"Instagram profile '{clean_username}' not found.")
+
+        user_info = data[0]
+        latest_posts = user_info.get("latestPosts") or []
+        total_likes = sum(max(int(p.get("likesCount") or 0), 0) for p in latest_posts)
+        total_comments = sum(max(int(p.get("commentsCount") or 0), 0) for p in latest_posts)
+        has_engagement = len(latest_posts) > 0
+
+        resolved_username = _safe_str(user_info.get("username") or clean_username, max_len=100)
+        platform_user_id = str(user_info.get("id") or "").strip() or None
+
+        return {
+            "username": resolved_username,
+            "platform_user_id": platform_user_id,
+            "platform": "instagram",
+            "profile_url": user_info.get("url") or f"https://instagram.com/{resolved_username}",
+            "follower_count": max(int(user_info.get("followersCount") or 0), 0),
+            "following_count": max(int(user_info.get("followsCount") or 0), 0),
+            "post_count": max(int(user_info.get("postsCount") or 0), 0),
+            "total_likes": total_likes,
+            "total_comments": total_comments,
+            "has_engagement_metrics": has_engagement,
+            "engagement_period_days": 30 if has_engagement else None,
+            "full_name": _safe_str(user_info.get("fullName") or resolved_username, max_len=200),
+            "bio": _safe_str(user_info.get("biography") or "", max_len=1500),
+            "niche_tags": [],
+            "source": "apify_instagram",
         }
-        
-        async with httpx.AsyncClient() as client:
-            try:
-                response = await client.post(url, json=payload, timeout=60.0)
-                response.raise_for_status()
-                data = response.json()
-                
-                logger.debug("Instagram profile data fetched for user: %s", clean_username)
-                
-                if not data or len(data) == 0:
-                    from fastapi import HTTPException
-                    raise HTTPException(status_code=404, detail=f"Instagram user '{username}' not found on Apify.")
-                    
-                user_info = data[0]
-                
-                # NEW: Calculate total likes and comments from the latest posts
-                total_likes = 0
-                total_comments = 0
-                latest_posts = user_info.get("latestPosts", [])
-                for post in latest_posts:
-                    total_likes += post.get("likesCount", 0)
-                    total_comments += post.get("commentsCount", 0)
-                
-                return {
-                    "username": user_info.get("username", username),
-                    "platform": "instagram",
-                    "profile_url": user_info.get("url", f"https://instagram.com/{username}"),
-                    "follower_count": user_info.get("followersCount", 0), 
-                    "following_count": user_info.get("followsCount", 0),
-                    "post_count": user_info.get("postsCount", 0),
-                    "total_likes": total_likes,
-                    "total_comments": total_comments,
-                    "full_name": _safe_str(user_info.get("fullName", username)),
-                    "bio": _safe_str(user_info.get("biography", "")),
-                    "niche_tags": [],
-                    "source": "apify_premium"
-                }
-
-            except httpx.HTTPStatusError as e:
-                logger.error(f"Apify network error: {e.response.status_code} - {e.response.text}")
-                from fastapi import HTTPException
-                raise HTTPException(status_code=e.response.status_code, detail=f"Apify failed: {e.response.text}")
-            except Exception as e:
-                logger.error(f"Scraper crashed internally: {str(e)}")
-                from fastapi import HTTPException
-                raise HTTPException(status_code=500, detail=f"Internal script error: {str(e)}")
 
     @staticmethod
-    async def coordinate_live_ingestion(db: AsyncSession, target_id: str, platform: str) -> str:
-        """
-        Coordinates the live ingestion of an influencer profile.
-        """
-        logger.info(f"Starting ingestion for {platform}: {target_id}")
-        
-        # 1. Fetch Raw Data
-        if platform.lower() == "youtube":
+    async def coordinate_live_ingestion(
+        db: AsyncSession,
+        target_id: str,
+        platform: str,
+        force_refresh: bool = False,
+    ) -> str:
+        norm_platform = (platform or "").strip().lower()
+        if norm_platform == "youtube":
             raw_data = await IngestionScraperEngine.fetch_youtube_profile(target_id)
-        elif platform.lower() == "instagram":
+        elif norm_platform == "instagram":
             raw_data = await IngestionScraperEngine.fetch_instagram_profile(target_id)
         else:
             raise ValueError(f"Unsupported platform: {platform}")
 
-        # 2. Sanitize Data
         sanitized = await sanitize_profile_data(
             raw_bio=raw_data.get("bio", ""),
-            raw_tags=raw_data.get("niche_tags", [])
+            raw_tags=raw_data.get("niche_tags", []),
         )
-        
-        raw_data["bio"] = sanitized.get("clean_bio", raw_data["bio"])
-        raw_data["niche_tags"] = sanitized.get("extracted_niche_tags", raw_data["niche_tags"])
+        raw_data["bio"] = sanitize_untrusted_text(sanitized.get("clean_bio") or raw_data["bio"], max_len=1500)
+        raw_data["niche_tags"] = [
+            sanitize_untrusted_text(t, max_len=64)
+            for t in (sanitized.get("extracted_niche_tags") or raw_data["niche_tags"])
+            if str(t).strip()
+        ][:10]
 
-        # 3. Get Embedding
-        ai_engine = AIEngine()
-        semantic_document = f"Bio: {raw_data['bio']} Recent Posts: {raw_data.get('recent_posts', '')}"
-        embedding = await ai_engine.get_embedding(semantic_document)
-        
-        if not embedding:
-            logger.warning("Could not generate embedding, using a zero vector.")
-            embedding = [0.0] * 384 # Fallback for all-MiniLM-L6-v2
-
-        # 4. Save to Database
-        influencer = await DataIngestionService.save_influencer(db, raw_data, embedding)
-        
+        semantic_document = (
+            f"Platform: {raw_data['platform']} | Bio: {raw_data['bio']} | "
+            f"Niche: {', '.join(raw_data['niche_tags'])} | Recent Posts: {raw_data.get('recent_posts', '')}"
+        )
+        # Never fall back to a zero vector; invalid embeddings raise and abort ingestion cleanly
+        embedding = await AIEngine.get_embedding(semantic_document)
+        influencer = await DataIngestionService.save_influencer(
+            db, raw_data, embedding, force_refresh=force_refresh
+        )
         return str(influencer.id)

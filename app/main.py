@@ -1,313 +1,476 @@
-import asyncio
-import httpx
-import os
+import json
 import logging
-from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, status
-from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
-from pydantic import BaseModel
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Optional
+from uuid import UUID
 
-# Infrastructure and Models
-from app.database import get_db
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
 from app.config import settings
-from app.db_bootstrap import ensure_database_exists
-from app.core.security import get_current_user
-from app.models.campaign import Campaign, MatchResult  # Fixed: Imported MatchResult
+from app.core.security import (
+    get_current_user_id,
+    require_admin_or_ingest_service,
+    verify_csrf,
+)
+from app.database import check_chroma_health, check_db_health, engine, get_db
+from app.models.campaign import Campaign, MatchResult, MatchRun
 from app.models.influencer import Influencer
 from app.routers import auth
-
-# Schemas and Services
 from app.schemas.campaign import (
-    CampaignRequest, 
-    MatchRunRequest, 
-    CampaignCreate, 
-    CampaignResponse, 
-    CampaignGenerateRequest, 
-    AnalyzeBriefRequest, 
-    AnalyzeBriefResponse
+    AnalyzeBriefRequest,
+    AnalyzeBriefResponse,
+    CampaignCreate,
+    CampaignGenerateRequest,
+    CampaignListResponse,
+    CampaignResponse,
+    InfluencerListResponse,
+    IngestRequest,
+    MatchRunRequest,
+    MatchRunResponse,
 )
-from app.services.matching import MatchingOrchestrator
-from app.services.llm import extract_campaign_parameters, analyze_brief_intent
 from app.services.data_scraper.scraper import IngestionScraperEngine
+from app.services.llm import analyze_brief_intent, extract_campaign_parameters
+from app.services.matching import MatchingOrchestrator
 
-# Initialize the API
-app = FastAPI(
-    title="MatchInfluence API", 
-    description="Enterprise Influencer Matching & Scoring Engine",
-    version="3.0"
-)
 
+class _JsonLogFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            payload["exception"] = self.formatException(record.exc_info)
+        return json.dumps(payload)
+
+
+def _configure_logging() -> None:
+    root = logging.getLogger()
+    root.setLevel(getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO))
+    if not root.handlers:
+        handler = logging.StreamHandler()
+        if settings.is_production:
+            handler.setFormatter(_JsonLogFormatter())
+        else:
+            handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s"))
+        root.addHandler(handler)
+
+
+_configure_logging()
 logger = logging.getLogger(__name__)
 
-async def keep_alive_loop():
-    """Background task to ping the server and prevent it from sleeping on free tiers."""
-    # Ping the public URL if provided (e.g. on Render/Railway), else localhost
-    url = os.getenv("PUBLIC_URL", "http://127.0.0.1:8000/")
-    while True:
-        await asyncio.sleep(14 * 60)  # Ping every 14 minutes
-        try:
-            async with httpx.AsyncClient() as client:
-                await client.get(url)
-                logger.info(f"Keep-alive ping successful to {url}")
-        except Exception as e:
-            logger.error(f"Keep-alive ping failed: {e}")
 
-@app.on_event("startup")
-async def startup_event():
-    asyncio.create_task(keep_alive_loop())
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    settings.validate_production_startup()
+    logger.info("MatchInfluence API starting in '%s' mode.", settings.ENVIRONMENT)
+    yield
+    await engine.dispose()
+    logger.info("MatchInfluence API shut down cleanly.")
 
-app.include_router(auth.router)
+
+app = FastAPI(
+    title="MatchInfluence API",
+    description="Enterprise Influencer Matching & Scoring Engine",
+    version="3.1.0",
+    lifespan=lifespan,
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in settings.ALLOWED_ORIGINS.split(",")], 
-    allow_origin_regex=r"https://.*\.vercel\.app",
+    allow_origins=settings.allowed_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-CSRF-Token", "X-Internal-API-Key"],
 )
 
-@app.get("/")
-async def health_check():
-    """Confirms the API is online."""
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if settings.is_production:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+
+
+app.include_router(auth.router)
+
+
+# ==========================================
+# Health & Readiness Probes
+# ==========================================
+
+@app.get("/health/live", tags=["Health"])
+async def health_live():
+    return {"status": "live", "version": "3.1.0"}
+
+
+@app.get("/health/ready", tags=["Health"])
+async def health_ready():
+    db_ok, db_msg = await check_db_health()
+    chroma_ok, chroma_msg = check_chroma_health()
+    ready = db_ok and chroma_ok
+    payload = {
+        "status": "ready" if ready else "degraded",
+        "dependencies": {
+            "postgres": db_msg,
+            "chromadb": chroma_msg,
+        },
+    }
+    return JSONResponse(
+        content=payload,
+        status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
+
+
+@app.get("/api/health", tags=["Health"])
+async def api_health_summary():
     return {"status": "online", "message": "MatchInfluence Engine V3 is running."}
 
 
-@app.post("/campaigns", response_model=CampaignResponse, status_code=status.HTTP_201_CREATED)
+# ==========================================
+# Campaigns
+# ==========================================
+
+@app.post("/campaigns", response_model=CampaignResponse, status_code=status.HTTP_201_CREATED, tags=["Campaigns"])
 async def create_campaign(
-    campaign_in: CampaignCreate, 
+    request: Request,
+    campaign_in: CampaignCreate,
     db: AsyncSession = Depends(get_db),
-    current_user_id: str = Depends(get_current_user)
+    current_user_id: UUID = Depends(get_current_user_id),
 ):
-    """
-    Create a new campaign and store it in PostgreSQL.
-    Returns the campaign data including the newly generated UUID.
-    """
-    try:
-        new_campaign = Campaign(
-            owner_id=current_user_id,
-            niche=campaign_in.niche,
-            audience=campaign_in.audience,
-            budget=campaign_in.budget,
-            target_reach=campaign_in.target_reach,
-            brief_text=campaign_in.brief_text,
-        )
-        
-        db.add(new_campaign)
-        await db.commit()
-        await db.refresh(new_campaign)
-        
-        return new_campaign
-        
-    except Exception as e:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create campaign: {str(e)}"
-        )
+    verify_csrf(request)
+    new_campaign = Campaign(
+        owner_id=current_user_id,
+        niche=campaign_in.niche,
+        audience=campaign_in.audience,
+        budget=campaign_in.budget,
+        target_reach=campaign_in.target_reach,
+        brief_text=campaign_in.effective_brief_text,
+    )
+    db.add(new_campaign)
+    await db.commit()
+    await db.refresh(new_campaign)
+    return new_campaign
 
-@app.post("/campaigns/analyze", response_model=AnalyzeBriefResponse, status_code=status.HTTP_200_OK)
-async def analyze_campaign_brief(
-    request: AnalyzeBriefRequest,
-    current_user_id: str = Depends(get_current_user)
-):
-    """
-    Analyzes a brief and returns missing parameters and suggestions.
-    Does not save to database.
-    """
-    try:
-        extracted = await analyze_brief_intent(request.prompt)
-        return extracted
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to analyze brief: {str(e)}"
-        )
 
-@app.post("/campaigns/generate", response_model=CampaignResponse, status_code=status.HTTP_201_CREATED)
-async def generate_campaign(
-    request: CampaignGenerateRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user_id: str = Depends(get_current_user)
-):
-    """
-    Takes a natural language prompt, uses an LLM to extract campaign parameters,
-    creates the campaign in the database, and returns it.
-    """
-    try:
-        # 1. Extract parameters using LLM
-        extracted = await extract_campaign_parameters(request.prompt)
-        
-        # 2. Create database record
-        new_campaign = Campaign(
-            owner_id=current_user_id,
-            niche=extracted["niche"],
-            audience=extracted["audience"],
-            budget=extracted["budget"],
-            target_reach=extracted["target_reach"],
-            brief_text=request.prompt,
-        )
-        
-        db.add(new_campaign)
-        await db.commit()
-        await db.refresh(new_campaign)
-        
-        return new_campaign
-    except Exception as e:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate campaign: {str(e)}"
-        )
-
-@app.get("/campaigns")
+@app.get("/campaigns", response_model=CampaignListResponse, tags=["Campaigns"])
 async def list_campaigns(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
-    current_user_id: str = Depends(get_current_user)
+    current_user_id: UUID = Depends(get_current_user_id),
 ):
-    """Fetch all live campaign IDs for current user."""
-    result = await db.execute(select(Campaign).where(Campaign.owner_id == current_user_id))
-    campaigns = result.scalars().all()
-    return [
-        {
-            "id": str(c.id),
-            "niche": c.niche,
-            "audience": c.audience,
-            "budget": c.budget,
-            "target_reach": c.target_reach,
-            "brief_text": c.brief_text,
-        }
-        for c in campaigns
-    ]
+    total_res = await db.execute(
+        select(func.count()).select_from(Campaign).where(Campaign.owner_id == current_user_id)
+    )
+    total = int(total_res.scalar() or 0)
+
+    res = await db.execute(
+        select(Campaign)
+        .where(Campaign.owner_id == current_user_id)
+        .order_by(Campaign.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    items = res.scalars().all()
+    return CampaignListResponse(items=items, total=total, limit=limit, offset=offset)
 
 
-class IngestRequest(BaseModel):
-    target_id: str
-    platform: str
+@app.post("/campaigns/analyze", response_model=AnalyzeBriefResponse, tags=["Campaigns"])
+async def analyze_campaign_brief(
+    request: Request,
+    payload: AnalyzeBriefRequest,
+    current_user_id: UUID = Depends(get_current_user_id),
+):
+    verify_csrf(request)
+    return await analyze_brief_intent(payload.prompt)
 
-@app.post("/influencers/ingest")
-async def ingest_influencer(request: IngestRequest, db: AsyncSession = Depends(get_db)):
-    """Ingest a new influencer profile live from an external platform."""
+
+@app.post("/campaigns/generate", response_model=CampaignResponse, status_code=status.HTTP_201_CREATED, tags=["Campaigns"])
+async def generate_campaign(
+    request: Request,
+    payload: CampaignGenerateRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user_id: UUID = Depends(get_current_user_id),
+):
+    """
+    Create a campaign from a brief. Never silently invents missing campaign parameters:
+    if any required field is missing from AI extraction and not explicitly confirmed by
+    the user, returns 422 with the extracted draft so the user can confirm.
+    """
+    verify_csrf(request)
+    extracted = await extract_campaign_parameters(payload.prompt)
+
+    niche = payload.niche or extracted.get("niche")
+    audience = payload.audience or extracted.get("audience")
+    budget = payload.budget if payload.budget is not None else extracted.get("budget")
+    target_reach = payload.target_reach if payload.target_reach is not None else extracted.get("target_reach")
+
+    missing = []
+    if not niche:
+        missing.append("niche")
+    if not audience:
+        missing.append("audience")
+    if budget is None or budget <= 0:
+        missing.append("budget")
+    if target_reach is None or target_reach <= 0:
+        missing.append("target_reach")
+
+    if missing or (extracted.get("requires_confirmation") and not payload.confirmed):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "message": "Please review and confirm all required campaign parameters before saving.",
+                "requires_confirmation": True,
+                "missing_fields": missing,
+                "draft": {
+                    "niche": niche,
+                    "audience": audience,
+                    "budget": budget,
+                    "target_reach": target_reach,
+                },
+                "suggestions": extracted.get("suggestions", {}),
+            },
+        )
+
+    new_campaign = Campaign(
+        owner_id=current_user_id,
+        niche=str(niche).strip(),
+        audience=str(audience).strip(),
+        budget=float(budget),
+        target_reach=int(target_reach),
+        brief_text=payload.prompt.strip(),
+    )
+    db.add(new_campaign)
+    await db.commit()
+    await db.refresh(new_campaign)
+    return new_campaign
+
+
+# ==========================================
+# Influencers & Protected Ingestion
+# ==========================================
+
+@app.post("/influencers/ingest", tags=["Influencers"])
+async def ingest_influencer(
+    payload: IngestRequest,
+    db: AsyncSession = Depends(get_db),
+    _actor: str = Depends(require_admin_or_ingest_service),
+):
     try:
         influencer_id = await IngestionScraperEngine.coordinate_live_ingestion(
-            db, request.target_id, request.platform
+            db, payload.target_id, payload.platform, force_refresh=payload.force_refresh
         )
         return {"status": "success", "influencer_id": influencer_id}
     except HTTPException:
         raise
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except Exception as exc:
+        logger.error("Influencer ingestion failed: %s", exc)
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Upstream profile ingestion failed.")
 
-@app.get("/influencers")
-async def get_influencers(db: AsyncSession = Depends(get_db)):
-    """List all influencers in the PostgreSQL database."""
-    result = await db.execute(select(Influencer))
-    influencers = result.scalars().all()
-    return influencers
 
-@app.post("/match")
+@app.get("/influencers", response_model=InfluencerListResponse, tags=["Influencers"])
+async def get_influencers(
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    platform: Optional[str] = Query(default=None, pattern="^(youtube|instagram)$"),
+    db: AsyncSession = Depends(get_db),
+    _current_user_id: UUID = Depends(get_current_user_id),
+):
+    base_filter = []
+    if platform:
+        base_filter.append(Influencer.platform == platform)
+
+    total_res = await db.execute(select(func.count()).select_from(Influencer).where(*base_filter))
+    total = int(total_res.scalar() or 0)
+
+    res = await db.execute(
+        select(Influencer)
+        .where(*base_filter)
+        .order_by(Influencer.follower_count.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    items = res.scalars().all()
+    return InfluencerListResponse(items=items, total=total, limit=limit, offset=offset)
+
+
+# ==========================================
+# Matching & Deduplicated Analytics
+# ==========================================
+
+@app.post("/match", response_model=MatchRunResponse, tags=["Matching"])
 async def match_influencers(
-    request: MatchRunRequest, 
+    request: Request,
+    payload: MatchRunRequest,
     db: AsyncSession = Depends(get_db),
-    current_user_id: str = Depends(get_current_user)
+    current_user_id: UUID = Depends(get_current_user_id),
 ):
-    """
-    The core matching endpoint. Takes a campaign ID, fetches real details,
-    queries ChromaDB, and scores them using PostgreSQL metrics.
-    """
+    verify_csrf(request)
     try:
-        results = await MatchingOrchestrator.find_best_matches(db, request, current_user_id)
-        
-        return {
-            "campaign_id": str(request.campaign_id),
-            "matches_found": len(results),
-            "results": results
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        match_run_id, results = await MatchingOrchestrator.find_best_matches(db, payload, current_user_id)
+        return MatchRunResponse(
+            match_run_id=match_run_id,
+            campaign_id=payload.campaign_id,
+            matches_found=len(results),
+            results=results,
+        )
+    except LookupError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found.")
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except Exception as exc:
+        logger.error("Matching error for campaign %s: %s", payload.campaign_id, exc)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Matching execution failed.")
 
 
-@app.get("/campaigns/{campaign_id}/analytics")
+@app.get("/campaigns/{campaign_id}/analytics", tags=["Analytics"])
 async def get_campaign_analytics(
-    campaign_id: str,
+    campaign_id: UUID,
     db: AsyncSession = Depends(get_db),
-    current_user_id: str = Depends(get_current_user)
+    current_user_id: UUID = Depends(get_current_user_id),
 ):
     """
-    Analytics & Workspace Tracking Memory aggregation endpoint.
-    Returns pre-shaped payloads for charts and historical tracking.
+    Aggregates the LATEST MatchRun for the campaign so repeated /match calls never
+    inflate or duplicate chart data. Full run history is returned separately in history_logs.
     """
-    # Security & Ownership Check
-    result = await db.execute(
+    camp_res = await db.execute(
         select(Campaign).where(Campaign.id == campaign_id, Campaign.owner_id == current_user_id)
     )
-    campaign = result.scalar_one_or_none()
-    
+    campaign = camp_res.scalar_one_or_none()
     if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found")
-        
-    # Query & Join Optimization
-    result = await db.execute(
-        select(MatchResult)
-        .where(MatchResult.campaign_id == campaign_id)
-        .options(selectinload(MatchResult.influencer))
-        .order_by(MatchResult.created_at.desc())
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found.")
+
+    latest_run_res = await db.execute(
+        select(MatchRun)
+        .where(MatchRun.campaign_id == campaign_id)
+        .order_by(MatchRun.created_at.desc())
+        .limit(1)
     )
-    match_results = result.scalars().all()
-    
-    # Aggregate & Shape Output Payload
+    latest_run = latest_run_res.scalar_one_or_none()
+
+    if latest_run is not None:
+        latest_results_res = await db.execute(
+            select(MatchResult)
+            .where(MatchResult.match_run_id == latest_run.id)
+            .options(selectinload(MatchResult.influencer))
+            .order_by(MatchResult.rank.asc())
+        )
+        latest_results = latest_results_res.scalars().all()
+    else:
+        # Legacy fallback for pre-MatchRun rows (deduplicate by influencer_id keeping most recent)
+        legacy_res = await db.execute(
+            select(MatchResult)
+            .where(MatchResult.campaign_id == campaign_id)
+            .options(selectinload(MatchResult.influencer))
+            .order_by(MatchResult.created_at.desc())
+        )
+        seen = set()
+        latest_results = []
+        for mr in legacy_res.scalars().all():
+            if mr.influencer_id not in seen:
+                seen.add(mr.influencer_id)
+                latest_results.append(mr)
+
     fit_authenticity_map = []
     cpe_ranking_temp = []
     history_logs = []
-    
-    for mr in match_results:
-        influencer = mr.influencer
-        if not influencer:
+
+    for mr in latest_results:
+        inf = mr.influencer
+        if not inf:
             continue
-            
-        fit_authenticity_map.append({
-            "username": influencer.username,
-            "platform": influencer.platform,
-            "x_authenticity": mr.authenticity_score,
-            "y_composite_fit": mr.composite_score,
-            "z_reach": influencer.follower_count
-        })
-        
-        cpe_ranking_temp.append({
-            "username": influencer.username,
-            "platform": influencer.platform,
-            "cpe": mr.cpe,
-            "followers": influencer.follower_count
-        })
-        
-        history_logs.append({
-            "match_id": str(mr.id),
-            "username": influencer.username,
-            "platform": influencer.platform,
-            "rank": mr.rank,
-            "composite_score": mr.composite_score,
-            "authenticity_score": mr.authenticity_score,
-            "semantic_score": mr.semantic_score,
-            "cpe": mr.cpe,
-            "created_at": mr.created_at.isoformat() if mr.created_at else None
-        })
-        
-    # Sort cpe_ranking by cpe ascending (nulls/zeros last)
-    def cpe_sort_key(item):
-        val = item["cpe"]
-        if val is None or val == 0:
-            return float('inf')
-        return val
-        
-    cpe_ranking = sorted(cpe_ranking_temp, key=cpe_sort_key)
-    
+        fit_authenticity_map.append(
+            {
+                "username": inf.username,
+                "platform": inf.platform,
+                "x_authenticity": mr.authenticity_score,
+                "y_composite_fit": mr.composite_score,
+                "z_reach": inf.follower_count,
+                "budget_fit": mr.budget_fit,
+                "reach_fit": mr.reach_fit,
+            }
+        )
+        cpe_ranking_temp.append(
+            {
+                "username": inf.username,
+                "platform": inf.platform,
+                "cpe": mr.cpe,
+                "pricing_available": bool(mr.pricing_available),
+                "followers": inf.follower_count,
+            }
+        )
+        history_logs.append(
+            {
+                "match_id": str(mr.id),
+                "match_run_id": str(mr.match_run_id) if mr.match_run_id else None,
+                "username": inf.username,
+                "platform": inf.platform,
+                "rank": mr.rank,
+                "composite_score": mr.composite_score,
+                "authenticity_score": mr.authenticity_score,
+                "semantic_score": mr.semantic_score,
+                "cpe": mr.cpe,
+                "pricing_available": bool(mr.pricing_available),
+                "engagement_available": bool(mr.engagement_available),
+                "created_at": mr.created_at.isoformat() if mr.created_at else None,
+            }
+        )
+
+    cpe_ranking = sorted(
+        cpe_ranking_temp,
+        key=lambda item: float("inf") if (item["cpe"] is None or item["cpe"] <= 0) else item["cpe"],
+    )
+
     return {
         "campaign_id": str(campaign_id),
+        "latest_match_run_id": str(latest_run.id) if latest_run else None,
         "fit_authenticity_map": fit_authenticity_map,
         "cpe_ranking": cpe_ranking,
-        "history_logs": history_logs
+        "history_logs": history_logs,
     }
+
+
+# ==========================================
+# Single-Service Static SPA Serving (Production)
+# ==========================================
+
+_API_PREFIXES = ("auth", "campaigns", "influencers", "match", "health", "api", "docs", "redoc", "openapi.json")
+_dist_path = Path(settings.STATIC_DIST_DIR)
+
+if _dist_path.is_dir() and (_dist_path / "index.html").is_file():
+    assets_dir = _dist_path / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str):
+        first_seg = full_path.split("/", 1)[0]
+        if first_seg in _API_PREFIXES:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+        candidate = (_dist_path / full_path).resolve()
+        if full_path and str(candidate).startswith(str(_dist_path.resolve())) and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(_dist_path / "index.html"))
+else:
+    @app.get("/", tags=["Health"])
+    async def root_status():
+        return {"status": "online", "message": "MatchInfluence Engine V3 is running."}

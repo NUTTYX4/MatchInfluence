@@ -1,0 +1,62 @@
+name: MatchInfluence CI
+
+on:
+  push:
+    branches: [main, "production/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: matchinfluence_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ENVIRONMENT: test
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/matchinfluence_test
+      JWT_SECRET_KEY: ci-test-secret-key-at-least-32-characters-long
+      INTERNAL_INGEST_API_KEY: ci-internal-ingest-key-32-chars-minimum
+      RECAPTCHA_ENABLED: "false"
+      ENABLE_BACKGROUND_INGESTION: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install backend and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu
+          pip install -r requirements.txt pytest==8.3.5 pytest-asyncio==0.26.0 asgi-lifespan==2.1.0
+      - name: Run Alembic migrations on fresh PostgreSQL
+        run: alembic upgrade head
+      - name: Run pytest suite
+        run: pytest -v
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend-ui/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

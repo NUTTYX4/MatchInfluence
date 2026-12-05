@@ -1,0 +1,17 @@
+.git
+.github
+.agents
+.venv
+venv
+env
+__pycache__
+*.pyc
+.pytest_cache
+.vscode
+.env
+chroma_data
+frontend-ui/node_modules
+frontend-ui/dist
+SKILLS_INVENTORY.md
+docs/evidence
+output

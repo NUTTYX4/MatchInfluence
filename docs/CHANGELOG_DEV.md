@@ -1,6 +1,18 @@
 # MatchInfluence V3 — Development Changelog
 
 ## 2026-12-06 — `production/backend-hardening`
-- `[INIT-01]` Verified Windows/Docker/Git/Node/Python environment and installed 28 curated project-level skills under `.agents/skills/`.
-- `[INIT-01]` Verified `origin/main` baseline (`b2c605d`) and audited `origin/backend/ready` (confirmed superseded by `main`).
-- `[INIT-02]` Completed full repository audit, redacted git history secret scan, and established persistent continuity documentation (`AGENTS.md`, `docs/*`).
+- `[INIT-01]` Verified environment, installed 28 project-level skills under `.agents/skills/`, verified `main` (`b2c605d`) baseline.
+- `[INIT-02]` Completed full repository audit, redacted secret scan, and persistent continuity docs (`8a42bbb`).
+- `[DB-01]` Fixed `app/config.py` env precedence (`OS env > .env`), added production fail-fast startup validation, managed Postgres SSL/pooling, `SQL_ECHO=False`, lazy ChromaDB init, separated local DB bootstrap.
+- `[DB-02]` Added Alembic migration `9f4c2a1b8e30` (`user_sessions`, `auth_tokens`, `oauth_identities`, platform-scoped creator identities, `match_runs`, `vector_sync_outbox`, `ingestion_jobs`, indexes); verified fresh upgrade, downgrade, and existing-schema upgrade.
+- `[DB-03]` Implemented lazy `AIEngine` with strict 384-dim non-zero embedding validation, recoverable Postgres-to-Chroma outbox (`reconcile` / `rebuild`), concurrency-safe upserts, and price preservation on refresh.
+- `[AUTH-01]` Implemented Argon2id hashing with transparent legacy bcrypt rehash, consistent 10+ char password policy, hashed single-use expiring recovery & verification tokens, generic anti-enumeration responses, and SMTP transactional email service.
+- `[AUTH-02]` Implemented server-side sessions, 15m access JWT, refresh rotation with reuse family revocation, logout/password-reset revocation, remember-me (30d), double-submit CSRF, sliding-window rate limiting, strict explicit CORS, security headers, and server-side reCAPTCHA verification.
+- `[AUTH-03]` Fixed Google SSO using OIDC Authorization Code + PKCE + state + nonce + RS256 ID-token verification; removed `dev_` bypass.
+- `[AUTH-04]` Removed Apple SSO and `react-apple-signin-auth` completely; implemented Microsoft Entra ID OIDC with configurable tenant/account-type enforcement.
+- `[AUTH-05]` Enforced owner-scoped authorization across campaigns/matches/analytics; protected `/influencers/ingest` with `X-Internal-API-Key` or admin role; added pagination to `/influencers` and `/campaigns`.
+- `[AUTH-06]` Updated frontend auth compatibility (`/auth/me` session restore, removed fake Guest fallback & Apple UI, added single-flight refresh mutex, CSRF header, logout, remember-me, Microsoft SSO button, removed unsupported `95%` claim).
+- `[AI-01]`–`[AI-03]` Fixed deterministic scoring/matching math (budget/reach evaluation, explicit missing pricing & YouTube engagement, bounded cosine similarity), added `MatchRun` idempotency and deduplicated analytics, hardened LLM services with bounded concurrency/timeouts/retries/validation, and enforced confirmation on `/campaigns/generate`.
+- `[JOB-01]` Replaced unbounded crawlers with disabled-by-default bounded batch ingestion (`app/services/batch_ingestion.py`) with PostgreSQL advisory lock, stale-first refresh, and per-run/daily/monthly caps.
+- `[DEP-01]`–`[DEP-02]` Added multi-stage `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `railway.toml`, `vercel.json`, pinned `requirements.txt`, sanitized `.env.example`, `scripts/start.sh`, `/health/live`, `/health/ready`, structured JSON logging, SPA static serving, and `.github/workflows/ci.yml`; removed `keep_alive_loop`.
+- `[TEST-01]`–`[REV-01]` Built and ran 14-test isolated PostgreSQL `pytest` suite (14/14 PASS), verified frontend lint/build and live startup/health probes, completed Phase 9 Antigravity self-review, and reached the Backend Approval Gate.

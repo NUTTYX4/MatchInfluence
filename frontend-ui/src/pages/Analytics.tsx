@@ -66,8 +66,9 @@ export function Analytics({ campaignId }: AnalyticsProps) {
   const avgFit = data && data.history_logs.length > 0
     ? Math.round(data.history_logs.reduce((acc, r) => acc + r.composite_score, 0) / data.history_logs.length)
     : 0;
-  const bestCpe = data && data.cpe_ranking.length > 0
-    ? Math.min(...data.cpe_ranking.map(r => r.cpe)).toFixed(2)
+  const pricedCpes = (data?.cpe_ranking ?? []).map(r => r.cpe).filter((v): v is number => v !== null && v > 0);
+  const bestCpe = pricedCpes.length > 0
+    ? Math.min(...pricedCpes).toFixed(2)
     : '—';
   const totalReach = data && data.cpe_ranking.length > 0
     ? (data.cpe_ranking.reduce((acc, r) => acc + r.followers, 0) / 1000000).toFixed(1)
@@ -82,7 +83,9 @@ export function Analytics({ campaignId }: AnalyticsProps) {
     .filter(item => item.username.toLowerCase().includes(searchTerm.toLowerCase()) || item.platform.toLowerCase().includes(searchTerm.toLowerCase()))
     .sort((a, b) => {
       const multiplier = sortOrder === 'asc' ? 1 : -1;
-      return (a[sortField] - b[sortField]) * multiplier;
+      const aVal = a[sortField] ?? Number.POSITIVE_INFINITY;
+      const bVal = b[sortField] ?? Number.POSITIVE_INFINITY;
+      return (aVal - bVal) * multiplier;
     });
 
   const selectedCampaign = campaigns.find(c => c.id === selectedCampaignId);

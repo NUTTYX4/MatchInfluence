@@ -64,7 +64,7 @@ export function Creators({ campaignId }: CreatorsProps) {
     .filter(c => platformFilter === 'All' || c.platform === platformFilter)
     .sort((a, b) => {
       if (sortBy === 'fit') return b.composite_score - a.composite_score;
-      if (sortBy === 'cpe') return a.cpe - b.cpe;
+      if (sortBy === 'cpe') return (a.cpe ?? Number.POSITIVE_INFINITY) - (b.cpe ?? Number.POSITIVE_INFINITY);
       if (sortBy === 'followers') return b.follower_count - a.follower_count;
       if (sortBy === 'authenticity') return b.authenticity_score - a.authenticity_score;
       return 0;
@@ -73,9 +73,10 @@ export function Creators({ campaignId }: CreatorsProps) {
   const avgFit = filteredByPreferences.length > 0
     ? Math.round(filteredByPreferences.reduce((acc, curr) => acc + curr.composite_score, 0) / filteredByPreferences.length)
     : 0;
-  const avgCpe = filteredByPreferences.length > 0
-    ? (filteredByPreferences.reduce((acc, curr) => acc + curr.cpe, 0) / filteredByPreferences.length).toFixed(2)
-    : '0.00';
+  const pricedCreators = filteredByPreferences.filter((c): c is typeof c & { cpe: number } => c.cpe !== null && c.cpe > 0);
+  const avgCpe = pricedCreators.length > 0
+    ? (pricedCreators.reduce((acc, curr) => acc + curr.cpe, 0) / pricedCreators.length).toFixed(2)
+    : '—';
   const totalReach = (filteredByPreferences.reduce((acc, curr) => acc + curr.follower_count, 0) / 1000000).toFixed(1);
 
   const availablePlatforms = ['All', ...[
