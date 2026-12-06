@@ -80,3 +80,8 @@ Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks
 - Exposed V2 relevance/confidence fields across `/match`, `/analytics`, frontend types, and CSV export; implemented real independent RRF and embedding-based MMR diversity selection; hardened bounded shortlist optimizer.
 - Built fail-closed `AUTHORIZED_SOURCE_REGISTRY`, atomic PostgreSQL `PersistentQuotaService`, `PersistedIngestionPipeline` with TTL expiration propagation, and mocked YouTube/Instagram/First-Party fixture adapters.
 - Hardened shortlist/comparison/feedback APIs and shipped Serene Logic: Lavender Glass persistent shortlist, notes/clear, feedback, 2–4 creator comparison sheet, and Analytics data coverage UI (`51/51` pytest, `12/12` responsive viewports `0 px` overflow).
+
+## 2026-12-06 — CP-15A..J Release Engineering, Reproducible Lightweight Build & Scale Testing
+- Reorganized repository into `engineering/` and `docs/` subdirectories (`0fd1b19`) with `repo_hygiene.py` CI gate.
+- Upgraded `engineering/deployment/Dockerfile.lightweight` to a 3-stage clean-checkout build (Node 22 SPA + pinned HF ONNX FP32 SHA-256 verification + slim Python 3.11 runtime) and added dedicated `lightweight-onnx-pgvector` CI job.
+- Built deterministic synthetic catalogue generator (`50–5,000`) and verified scale & controlled failure modes (`docs/evidence/v2/scale_and_failure_benchmark.json`).

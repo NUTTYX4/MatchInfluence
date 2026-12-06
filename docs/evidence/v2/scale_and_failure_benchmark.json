@@ -1,0 +1,133 @@
+{
+  "benchmark_version": "cp15f-cp15h-v1",
+  "generated_at_utc": "2026-12-06T15:36:20.026067+00:00",
+  "image": "pgvector/pgvector:0.8.1-pg16",
+  "container_limits": {
+    "cpus": 1,
+    "memory_mib": 512
+  },
+  "scale_results": [
+    {
+      "size": 50,
+      "catalogue_summary": {
+        "total": 50,
+        "ids_sha256": "19a42d2b52bef7e3b876812a95be4e6301c4a7bbba1f4d670dfc4dbd7e7eadd4"
+      },
+      "insert_ms": 30.8,
+      "dense_exact_p50_ms": 0.56,
+      "dense_exact_p95_ms": 0.835,
+      "platform_filtered_p95_ms": 1.3,
+      "fts_tsvector_p95_ms": 0.878,
+      "table_mib": 0.164,
+      "indexes_mib": 0.062
+    },
+    {
+      "size": 100,
+      "catalogue_summary": {
+        "total": 100,
+        "ids_sha256": "b37a0d412c50402656c298a332728fc899d3b66f7549a82b049c33f515facdee"
+      },
+      "insert_ms": 27.94,
+      "dense_exact_p50_ms": 0.542,
+      "dense_exact_p95_ms": 1.008,
+      "platform_filtered_p95_ms": 0.739,
+      "fts_tsvector_p95_ms": 0.796,
+      "table_mib": 0.266,
+      "indexes_mib": 0.078
+    },
+    {
+      "size": 250,
+      "catalogue_summary": {
+        "total": 250,
+        "ids_sha256": "1a2f9a0209fb7e3929a24311ab712621e7bd26b5cf60b0b652032d880576c312"
+      },
+      "insert_ms": 54.42,
+      "dense_exact_p50_ms": 0.618,
+      "dense_exact_p95_ms": 0.894,
+      "platform_filtered_p95_ms": 1.818,
+      "fts_tsvector_p95_ms": 0.76,
+      "table_mib": 0.562,
+      "indexes_mib": 0.125
+    },
+    {
+      "size": 500,
+      "catalogue_summary": {
+        "generator_version": "cp15f-synthetic-v1",
+        "total": 500,
+        "domains": {
+          "technology_gadgets": 100,
+          "fashion_lifestyle": 100,
+          "food_restaurants": 100,
+          "education_coding": 100,
+          "travel_lifestyle": 100
+        },
+        "platforms": {
+          "youtube": 250,
+          "instagram": 250
+        },
+        "sparse_count": 50,
+        "hard_negative_count": 35,
+        "stale_count": 55,
+        "verified_rate_count": 150,
+        "missing_engagement_count": 100,
+        "deterministic_ids_sha256": "b466619a7f6df94ea6114160133f40f7907ea476d1316d030e6b7ed49e0687b1"
+      },
+      "insert_ms": 105.87,
+      "dense_exact_p50_ms": 0.743,
+      "dense_exact_p95_ms": 1.13,
+      "platform_filtered_p95_ms": 0.896,
+      "fts_tsvector_p95_ms": 0.678,
+      "table_mib": 1.055,
+      "indexes_mib": 0.227
+    },
+    {
+      "size": 1000,
+      "catalogue_summary": {
+        "total": 1000,
+        "ids_sha256": "04c3cd4f6494ca7419db54150b048c99d4631447c9a8315782633e05df70817f"
+      },
+      "insert_ms": 213.43,
+      "dense_exact_p50_ms": 0.954,
+      "dense_exact_p95_ms": 1.401,
+      "platform_filtered_p95_ms": 1.089,
+      "fts_tsvector_p95_ms": 0.763,
+      "table_mib": 2.039,
+      "indexes_mib": 0.391
+    },
+    {
+      "size": 5000,
+      "catalogue_summary": {
+        "total": 5000,
+        "ids_sha256": "c0340ef4dbd4939e9ea6dd7b9700edebf51e28cd04f28445cbd1b50959d39a5c"
+      },
+      "insert_ms": 1123.5,
+      "dense_exact_p50_ms": 3.196,
+      "dense_exact_p95_ms": 3.953,
+      "platform_filtered_p95_ms": 3.481,
+      "fts_tsvector_p95_ms": 1.925,
+      "table_mib": 9.945,
+      "indexes_mib": 1.781,
+      "backup_5000_ms": 1031.62,
+      "restore_5000_ms": 477.55,
+      "restore_5000_count_ok": true
+    }
+  ],
+  "controlled_failures": {
+    "checks": {
+      "wrong_dim_rejected": true,
+      "nan_rejected": true,
+      "zero_vector_rejected": true,
+      "fail_closed_provider_rejected": true,
+      "quota_exhaustion_blocked": true,
+      "optimizer_duplicate_rejected": true,
+      "optimizer_scaling_ok": true,
+      "db_unavailable_detected": true
+    },
+    "optimizer_irregular_budget_ms": {
+      "n_10_ms": 0.165,
+      "n_25_ms": 0.309,
+      "n_50_ms": 0.309
+    },
+    "all_passed": true
+  }
+}

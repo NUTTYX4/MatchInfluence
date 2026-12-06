@@ -41,6 +41,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu
           pip install -r requirements.txt pytest==9.2.0 pytest-asyncio==1.5.0 asgi-lifespan==2.1.0 pip-audit==2.8.0
+      - name: Repository hygiene validation
+        run: python engineering/validation/repo_hygiene.py
       - name: Backend dependency vulnerability scan (pip-audit — strict gate)
         # Only explicitly documented no-upstream-fix chromadb server-mode advisories are waived (review date 2027-01-05, see docs/SECURITY.md).
         run: >-
@@ -168,3 +170,106 @@ jobs:
           docker rm -f mi-app mi-pg
           docker volume rm mi-chroma-ci
           docker network rm mi-ci-net
+
+  lightweight-onnx-pgvector:
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Zero-waiver lightweight dependency audit (no ChromaDB)
+        run: |
+          pip install --no-cache-dir pip-audit==2.8.0
+          pip-audit -r requirements-lightweight.txt --desc off
+      - name: Build reproducible multi-stage lightweight image (ONNX FP32 + pgvector)
+        run: |
+          docker build -f engineering/deployment/Dockerfile.lightweight -t matchinfluence-lightweight:ci .
+          docker images matchinfluence-lightweight:ci --format "IMAGE={{.Repository}}:{{.Tag}} SIZE={{.Size}}"
+      - name: Verify absence of legacy ML and ChromaDB packages
+        run: |
+          docker run --rm matchinfluence-lightweight:ci python -c "
+          import importlib.util, json
+          mods = {m: bool(importlib.util.find_spec(m)) for m in ['torch','sentence_transformers','transformers','chromadb','onnxruntime','tokenizers']}
+          print(json.dumps(mods))
+          assert not mods['torch'] and not mods['sentence_transformers'] and not mods['transformers'] and not mods['chromadb']
+          assert mods['onnxruntime'] and mods['tokenizers']
+          "
+      - name: Lightweight ONNX FP32 + pgvector end-to-end smoke, matching, shortlist, restart & backup test
+        run: |
+          docker network create mi-lw-net
+          docker run -d --name mi-lw-pg --network mi-lw-net \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=matchinfluence \
+            pgvector/pgvector:0.8.1-pg16
+          for i in $(seq 1 30); do
+            docker exec mi-lw-pg pg_isready -U postgres -d matchinfluence && break
+            sleep 1
+          done
+          docker run -d --name mi-lw-app --network mi-lw-net \
+            --cpus=1 --memory=512m --memory-swap=512m \
+            -p 127.0.0.1:8001:8000 \
+            -e ENVIRONMENT=test \
+            -e RUN_MIGRATIONS_ON_START=true \
+            -e DATABASE_URL=postgresql+asyncpg://postgres:postgres@mi-lw-pg:5432/matchinfluence \
+            -e JWT_SECRET_KEY=ci-lightweight-jwt-secret-key-32-chars-minimum-01 \
+            -e INTERNAL_INGEST_API_KEY=ci-lightweight-ingest-key-32-chars-minimum-01 \
+            -e EMBEDDING_BACKEND=onnx \
+            -e VECTOR_BACKEND=pgvector \
+            -e ONNX_VERIFY_CHECKSUM=true \
+            -e RECAPTCHA_ENABLED=false \
+            -e ENABLE_BACKGROUND_INGESTION=false \
+            -e COOKIE_SECURE=false \
+            -e LLM_PROVIDER=disabled \
+            matchinfluence-lightweight:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8001/health/ready && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8001/health/ready | grep -q '"vector_backend":"pgvector"'
+          curl -fsS http://127.0.0.1:8001/ | grep -qi '<!doctype html>'
+          # Seed 2 synthetic creators, rebuild pgvector via ONNX FP32, exercise auth + /match + /shortlist + restart + backup
+          docker exec mi-lw-pg psql -U postgres -d matchinfluence -c "
+            INSERT INTO influencers (id, username, platform, platform_user_id, full_name, follower_count, following_count, total_likes, total_comments, post_count, has_engagement_metrics, has_pricing, bio, niche_tags, created_at, updated_at)
+            VALUES
+              ('10000000-0000-0000-0000-000000000001', 'ci_synth_tech_1', 'youtube', 'UC_CI_1', 'CI Synth Tech 1', 50000, 100, 5000, 200, 10, true, false, 'Wireless headphones and ergonomic desk reviews for software engineers', ARRAY['tech','headphones'], NOW(), NOW()),
+              ('10000000-0000-0000-0000-000000000002', 'ci_synth_tech_2', 'instagram', 'IG_CI_2', 'CI Synth Tech 2', 35000, 120, 3200, 140, 10, true, false, 'Minimalist desk setups and Bluetooth audio gear tests', ARRAY['tech','audio'], NOW(), NOW());
+          "
+          docker exec mi-lw-app python -m app.services.vector_sync rebuild
+          python -c "
+          import json, urllib.request
+          from http.cookiejar import CookieJar
+          cj = CookieJar()
+          op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+          def req(m, p, body=None):
+              h = {'Content-Type': 'application/json'}
+              if m in ('POST','PUT','PATCH','DELETE'):
+                  for c in cj:
+                      if c.name == 'csrf_token': h['X-CSRF-Token'] = c.value
+              r = urllib.request.Request('http://127.0.0.1:8001' + p, data=json.dumps(body).encode() if body else None, headers=h, method=m)
+              with op.open(r, timeout=20) as resp:
+                  raw = resp.read().decode()
+                  return resp.status, json.loads(raw) if raw else None
+          assert req('POST', '/auth/register', {'email':'ci@example.com','password':'StrongPassword!2026','full_name':'CI User'})[0] in (200,201)
+          assert req('POST', '/auth/login', {'email':'ci@example.com','password':'StrongPassword!2026'})[0] == 200
+          st, camp = req('POST', '/campaigns', {'niche':'Wireless headphones','audience':'Software engineers','budget':100000,'currency':'USD','target_reach':20000,'platforms':['youtube','instagram'],'platform_mode':'preferred'})
+          assert st == 201
+          st, m = req('POST', '/match', {'campaign_id':camp['id'],'num_results':5,'include_explanations':False})
+          assert st == 200 and m['matches_found'] >= 1
+          assert m['results'][0]['relevance_score'] is not None
+          st, sl = req('POST', f\"/campaigns/{camp['id']}/shortlist\", {'influencer_id': m['results'][0]['influencer_id'], 'status':'approved', 'notes':'CI verified'})
+          assert st == 201
+          print('LW_CI_FLOW=OK matches=', m['matches_found'])
+          "
+          docker restart mi-lw-app
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8001/health/ready && break
+            sleep 1
+          done
+          docker exec mi-lw-pg pg_dump -U postgres -Fc -f /tmp/lw.dump matchinfluence
+          docker exec mi-lw-pg createdb -U postgres matchinfluence_restore
+          docker exec mi-lw-pg pg_restore -U postgres -d matchinfluence_restore /tmp/lw.dump
+          docker exec mi-lw-pg psql -U postgres -d matchinfluence_restore -tAc "SELECT count(*) FROM influencer_vectors;" | grep -qx "2"
+          docker stats --no-stream --format "LW_CONTAINER={{.Name}} CPU={{.CPUPerc}} MEM={{.MemUsage}}" mi-lw-app
+          docker rm -f mi-lw-app mi-lw-pg
+          docker network rm mi-lw-net

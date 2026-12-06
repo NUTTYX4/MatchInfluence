@@ -1,12 +1,43 @@
 # ==========================================
-# MatchInfluence Lightweight Production Candidate (CP-14C / CP-14D)
-# Runtime: FastAPI + ONNX Runtime FP32 + PostgreSQL/pgvector
-# Excludes: PyTorch, sentence-transformers, transformers, ChromaDB
+# MatchInfluence Lightweight Production Image (CP-15C)
+# Fully reproducible from a clean Git checkout:
+#   Stage 1: Build React SPA (npm ci && npm run build)
+#   Stage 2: Download & SHA-256 verify pinned ONNX FP32 model artifacts
+#   Stage 3: Lean Python 3.11 runtime (ONNX FP32 + pgvector, ZERO PyTorch/ChromaDB)
 # ==========================================
-FROM ubuntu:22.04 AS runtime
 
-ENV DEBIAN_FRONTEND=noninteractive \
-    PYTHONDONTWRITEBYTECODE=1 \
+# Stage 1: Build React Frontend (Vite)
+FROM node:22-alpine AS frontend-builder
+WORKDIR /frontend
+COPY frontend-ui/package.json frontend-ui/package-lock.json ./
+RUN npm ci
+COPY frontend-ui/ ./
+RUN npm run build
+
+# Stage 2: Fetch & SHA-256 Verify Pinned ONNX FP32 Artifacts (Zero Runtime Downloads)
+FROM python:3.11-slim AS model-fetcher
+WORKDIR /artifacts
+COPY model_artifacts/all-MiniLM-L6-v2-onnx/manifest.json ./manifest.json
+COPY model_artifacts/all-MiniLM-L6-v2-onnx/LICENSE_NOTICE.txt ./LICENSE_NOTICE.txt
+RUN python -c "\
+import hashlib, json, urllib.request; \
+from pathlib import Path; \
+m = json.loads(Path('manifest.json').read_text(encoding='utf-8')); \
+base = m['source_base_url'].rstrip('/'); \
+for local_name, remote_path in m['files'].items(): \
+    url = f'{base}/{remote_path}'; \
+    print(f'Downloading {url} -> {local_name}'); \
+    urllib.request.urlretrieve(url, local_name); \
+    h = hashlib.sha256(Path(local_name).read_bytes()).hexdigest(); \
+    exp = m['sha256'][local_name]; \
+    assert h == exp, f'SHA256 mismatch for {local_name}: {h} != {exp}'; \
+    print(f'Verified {local_name}: {h}'); \
+"
+
+# Stage 3: Lean Production FastAPI Runtime (ONNX FP32 + pgvector)
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     EMBEDDING_BACKEND=onnx \
@@ -15,30 +46,24 @@ ENV DEBIAN_FRONTEND=noninteractive \
     ONNX_MODEL_FILENAME=model_fp32.onnx \
     ONNX_VERIFY_CHECKSUM=true \
     STATIC_DIST_DIR=/app/frontend-ui/dist \
+    UVICORN_WORKERS=1 \
     PORT=8000
 
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3.11 \
-    python3.11-venv \
     curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && python3.11 -m venv /opt/venv
-
-ENV PATH="/opt/venv/bin:$PATH"
+    && rm -rf /var/lib/apt/lists/*
 
 COPY requirements-lightweight.txt ./
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements-lightweight.txt
+RUN pip install --no-cache-dir -r requirements-lightweight.txt
 
-# Copy backend source, Alembic migrations, startup script, compiled SPA, and verified ONNX FP32 artifacts
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./alembic.ini
 COPY scripts/start.sh ./scripts/start.sh
-COPY frontend-ui/dist ./frontend-ui/dist
-COPY model_artifacts/all-MiniLM-L6-v2-onnx ./model_artifacts/all-MiniLM-L6-v2-onnx
+COPY --from=frontend-builder /frontend/dist ./frontend-ui/dist
+COPY --from=model-fetcher /artifacts ./model_artifacts/all-MiniLM-L6-v2-onnx
 
 RUN useradd -m -u 10001 appuser && \
     chown -R appuser:appuser /app && \

@@ -267,3 +267,11 @@ CP-11 Chrome passed 20 isolated control groups, 12 latest discovery/analytics vi
    - Staging 221-creator parity: `221/221` embedded (`0` orphans), `1.0000` canonical top-10 parity vs ChromaDB, `pg_dump`/`pg_restore` MD5 parity `4e8f89600eabded65428a649ec116320`.
 6. **6-Viewport Headless Chromium Browser E2E (`node scripts/verify_v2_workflows_browser.mjs` -> `docs/evidence/v2/browser_workflows.json`):**
    - Shortlist reload persistence, explicit note clearing, feedback submission, side-by-side comparison sheet, Analytics data coverage, and **`12 / 12` viewport checks (`0 px` overflow)** across `320×568`–`1920×1080`, **`0` console errors**, **`0` page errors**.
+
+## CP-15 Release Engineering & Scale Verification · 2026-12-06
+
+1. **Repository Hygiene (`engineering/validation/repo_hygiene.py`):** `REPO_HYGIENE_OK (0 violations)`.
+2. **Backend Regression (`pytest -q`):** `51/51` passed (`29.31s`).
+3. **Synthetic Scale Benchmark (`engineering/benchmarks/benchmark_scale_and_failures_v2.py` -> `docs/evidence/v2/scale_and_failure_benchmark.json`):**
+   - `N=50..5000` on disposable `pgvector/pgvector:0.8.1-pg16` (`1 vCPU`, `512 MiB`): dense p95 `0.835 ms` (`N=50`) -> `1.130 ms` (`N=500`) -> `3.953 ms` (`N=5,000`); FTS p95 `0.678–1.925 ms`; `5,000`-row `pg_dump`/`pg_restore` verified.
+   - Controlled failures (`7/7` passed): DB unavailable, wrong-dim/NaN/zero embeddings, fail-closed unknown provider, quota exhaustion, optimizer duplicate & irregular-budget scaling.

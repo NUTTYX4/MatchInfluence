@@ -185,3 +185,16 @@ Additive Chroma repair and vector coverage are VERIFIED. One direct Gemini gener
 | `CP-11D` | Public `MatchResultItem` V2 fields, analytics/CSV coverage, real RRF + MMR diversity, bounded shortlist optimizer | `VERIFIED` | `docs/V2_SAAS_WORKFLOWS.md`, `tests/test_v2_integration.py` (`51/51` pytest) |
 | `CP-12B` | Fail-closed source registry, atomic PostgreSQL quotas, persisted provenance/batch pipeline, TTL propagation, fixture adapters | `VERIFIED` | `docs/V2_DATA_PIPELINE_ACCEPTANCE.md`, `tests/test_v2_integration.py` |
 | `CP-13B` | Hardened shortlist/compare/feedback API + customer-facing Lavender Glass shortlist, notes, feedback & 2–4 creator comparison UI | `VERIFIED` | `docs/V2_SAAS_WORKFLOWS.md`, `docs/evidence/v2/browser_workflows.json`, `docs/evidence/v2/screenshots/*.png` (`12/12` viewports `0 px` overflow) |
+
+## CP-15 Release Engineering & Pre-Production (`CP-15A`–`CP-15J`)
+
+| Task ID | Scope | Status | Evidence |
+| :--- | :--- | :--- | :--- |
+| `CP-15A` | Branch inventory & release strategy (`production/pre-production-testing`) | `VERIFIED` | `docs/operations/RELEASE_READINESS.md` |
+| `CP-15B` | Repository cleanup (`engineering/`, `docs/`), `.gitignore`, `repo_hygiene.py` | `VERIFIED` | Commit `0fd1b19`, `REPO_HYGIENE_OK (0 violations)`, `51/51` pytest |
+| `CP-15C` | Reproducible 3-stage `Dockerfile.lightweight` (SPA + SHA-256 pinned ONNX FP32 + slim runtime) | `VERIFIED` | `engineering/deployment/Dockerfile.lightweight`, `model_artifacts/.../manifest.json` |
+| `CP-15D` | Dedicated `lightweight-onnx-pgvector` GitHub Actions job + hygiene gate | `VERIFIED` | `.github/workflows/ci.yml` |
+| `CP-15E/I` | Security readiness matrix & Railway vs Vercel hosting feasibility | `VERIFIED` | `docs/operations/RELEASE_READINESS.md` |
+| `CP-15F/G/H` | Reusable synthetic generator (`50–5,000`) & local scale + failure benchmark | `VERIFIED` | `docs/evidence/v2/scale_and_failure_benchmark.json` |
+| `CP-15J` | Promote CI-verified commit to `production/pre-production-testing` | `IN_PROGRESS` | Pending green CI on current push |
+| `CP-15K/L` | Private Railway staging deployment & cloud scale testing | `BLOCKED_AUTH` | Requires owner Railway CLI/MCP auth & staging secrets |

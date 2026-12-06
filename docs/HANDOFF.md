@@ -100,3 +100,10 @@ Use the existing QA markers for the populated recheck with `CP11_LIVE_AUDIT=1` a
 - **New Evidence & Docs:** `docs/V2_RUNTIME_INTEGRATION.md`, `docs/V2_VECTOR_MIGRATION.md`, `docs/V2_SAAS_WORKFLOWS.md`, `docs/V2_DATA_PIPELINE_ACCEPTANCE.md`, `docs/evidence/v2/lightweight_app_benchmark.json`, `docs/evidence/v2/browser_workflows.json`, `docs/evidence/v2/screenshots/*.png`.
 - **Untouched / Preserved:** `.env.example` (user's uncommitted edit NOT staged or reverted), live PostgreSQL `221` creators, live `chroma_data/`, legacy `Dockerfile` & `requirements.txt` (for rollback), `VECTOR_BACKEND=chroma` & `EMBEDDING_BACKEND=torch` & `MATCHING_ALGORITHM=cp11_default` defaults.
 - **Remaining Blockers Before Public Production Cutover:** (1) Owner approval for lightweight ONNX FP32 + `pgvector` staging deployment & hosting selection; (2) Company admin authorization for live YouTube Data API v3 / Instagram Graph API / creator portal data collection; (3) Production security checklist items in `docs/SECURITY.md` (credential rotation, verified sender domain, live OAuth/reCAPTCHA staging tests).
+
+## CP-15 Release Engineering Handoff · 2026-12-06
+
+- **Development Branch:** `production/frontend-experience`
+- **Release Candidate Branch:** `production/pre-production-testing` (created/updated only after clean-checkout `lightweight-onnx-pgvector` CI passes!)
+- **Pause Gate (`CP-15K` Private Railway Staging):** `railway` CLI is not installed and no Railway MCP server is connected in this session. Once the owner connects Railway and provides independent staging secrets (`JWT_SECRET_KEY`, `INTERNAL_INGEST_API_KEY`, private staging access policy), deploy directly from `production/pre-production-testing` using `railway.toml` (`engineering/deployment/Dockerfile.lightweight`).
+- **Preserved Untouched:** `.env.example`, live `221` creators, live `chroma_data/`, `main` branch (`b2c605d`).
