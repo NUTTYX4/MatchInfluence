@@ -232,6 +232,10 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
       if (cacheKey) {
         const cached = getCachedMatchResponse(cacheKey);
         if (cached) {
+          // A cached selection supersedes any outstanding request for the previous selection.
+          ++matchRequest.current;
+          inFlightMatchKeyRef.current = null;
+          setSelectedCreator(null);
           setCreators(cached.results ?? []);
           setLatestMatchRunId(cached.match_run_id);
           setAlgorithmVersion(cached.ranking_algorithm_version ?? null);
@@ -255,6 +259,8 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
     matchAPI
       .run(id, prefs.defaultResults)
       .then((res) => {
+        // Obsolete responses must not change the active context or repopulate the cache.
+        if (request !== matchRequest.current) return;
         const nextCtx = res.matching_context_version ?? null;
         if (nextCtx && matchingContextVersionRef.current && nextCtx !== matchingContextVersionRef.current) {
           clearSessionMatchCache();
@@ -262,14 +268,13 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
         if (nextCtx) {
           matchingContextVersionRef.current = nextCtx;
         }
-        const resolvedCtx = nextCtx ?? matchingContextVersionRef.current;
+        const resolvedCtx = nextCtx;
         if (hasRevision && resolvedCtx) {
           setCachedMatchResponse(
             `${id}:r${activeRevision}:n${prefs.defaultResults}:ctx=${resolvedCtx}`,
             res,
           );
         }
-        if (request !== matchRequest.current) return;
         setCreators(res.results ?? []);
         setLatestMatchRunId(res.match_run_id);
         setAlgorithmVersion(res.ranking_algorithm_version ?? null);
@@ -281,12 +286,19 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
         setCreators([]);
       })
       .finally(() => {
+        if (request !== matchRequest.current) return;
         if (inFlightMatchKeyRef.current === requestKey) {
           inFlightMatchKeyRef.current = null;
         }
-        if (request === matchRequest.current) setLoading(false);
+        setLoading(false);
       });
   }, [activeRevision, prefs.defaultResults]);
+
+  useEffect(() => () => {
+    // Ignore responses arriving after navigation or logout.
+    ++matchRequest.current;
+    inFlightMatchKeyRef.current = null;
+  }, []);
 
   useEffect(() => {
     if (selectedCampaignId && campaignsLoaded) {
