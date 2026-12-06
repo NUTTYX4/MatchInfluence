@@ -75,6 +75,6 @@
 
 | Task ID | Phase | Description | Priority | Status | Blockers |
 | :--- | :---: | :--- | :---: | :---: | :--- |
-| `FE-01` | 10 | Create `production/frontend-experience`; 3 Hallmark SaaS design directions & `DESIGN.md` | High | `DEFERRED` | Blocked by Backend Approval Gate |
-| `FE-02` | 10–11 | Redesign & integrate all screens + Playwright multi-viewport verification | High | `DEFERRED` | Blocked by Backend Approval Gate |
-| `REL-01` | 12–13 | Final company deployment handover & Phase 13 release review | High | `DEFERRED` | Blocked by Backend Approval Gate |
+| `FE-01` | 10 | Create `production/frontend-experience`; 3 Hallmark SaaS design directions, baseline audit, screenshots & `DESIGN.md` | High | `VERIFIED` (awaiting user direction selection) | `CP-05` |
+| `FE-02` | 10–11 | Redesign & integrate all screens + Playwright multi-viewport verification | High | `DEFERRED` | Blocked by Design Direction Approval Gate |
+| `REL-01` | 12–13 | Final company deployment handover & Phase 13 release review | High | `DEFERRED` | Blocked by Phase 11 & Production Security Backlog |

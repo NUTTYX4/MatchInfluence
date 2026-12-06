@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MatchInfluence — Concept 2: Graphite Instrument (Synthetic Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* Hallmark: Graphite Instrument | Calibrated dark telemetry workbench | Zero neon glows, zero gradients */
+:root {
+  --bg-canvas: #0e1013;
+  --bg-surface: #15181d;
+  --bg-raised: #1c2027;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --accent: #e09f3e;
+  --cta-bg: #f3f4f6;
+  --cta-text: #0e1013;
+  --positive: #34d399;
+  --danger: #f87171;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow-x: clip; background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-sans); font-size: 13.5px; line-height: 1.5; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.demo-strip { background: var(--bg-raised); border-bottom: 1px solid var(--border-hairline); padding: 8px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--text-secondary); }
+.demo-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-tab { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-strong); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-family: var(--font-sans); font-size: 12px; }
+.demo-tab.active { background: var(--cta-bg); color: var(--cta-text); border-color: var(--cta-bg); font-weight: 500; }
+
+.view { display: none; }
+.view.active { display: block; }
+
+.shell { display: grid; grid-template-columns: 204px minmax(0, 1fr); min-height: calc(100vh - 40px); max-width: 1440px; margin: 0 auto; }
+.rail { border-right: 1px solid var(--border-hairline); padding: 16px 12px; display: flex; flex-direction: column; gap: 16px; background: var(--bg-surface); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding: 4px 8px; }
+.brand-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+.nav-item { display: flex; align-items: center; height: 34px; padding: 0 10px; border-radius: 6px; color: var(--text-secondary); background: transparent; border: none; cursor: pointer; font-family: var(--font-sans); font-size: 13px; text-align: left; width: 100%; }
+.nav-item.active { background: var(--bg-raised); color: var(--text-primary); border: 1px solid var(--border-hairline); }
+
+.main { padding: 24px 28px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border-hairline); margin-bottom: 20px; }
+h1, h2, h3 { margin: 0; font-weight: 500; }
+.title { font-size: 22px; letter-spacing: -0.02em; }
+.sub { color: var(--text-secondary); font-size: 12.5px; margin: 4px 0 0; }
+
+.btn { height: 34px; padding: 0 14px; border-radius: 6px; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid transparent; }
+.btn-primary { background: var(--cta-bg); color: var(--cta-text); }
+.btn-secondary { background: var(--bg-raised); color: var(--text-primary); border-color: var(--border-strong); }
+
+.workbench { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
+.panel { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: 8px; padding: 18px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-hairline); font-size: 12.5px; }
+.stat-row:last-child { border-bottom: none; }
+
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 12px; color: var(--text-secondary); font-weight: 500; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border-hairline); }
+td { padding: 12px; border-bottom: 1px solid var(--border-hairline); font-size: 13px; }
+.gauge { width: 72px; height: 6px; background: var(--bg-raised); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 8px; }
+.gauge-fill { height: 100%; background: var(--accent); }
+.tag-ok { color: var(--positive); font-family: var(--font-mono); font-size: 12px; }
+.tag-muted { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
+.tag-over { color: var(--danger); font-family: var(--font-mono); font-size: 12px; }
+
+.auth-wrap { max-width: 960px; margin: 40px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 400px; gap: 36px; align-items: center; }
+.input { width: 100%; background: var(--bg-canvas); border: 1px solid var(--border-strong); border-radius: 6px; padding: 9px 12px; color: var(--text-primary); font-family: var(--font-sans); font-size: 13.5px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 5px; }
+
+@media (max-width: 860px) {
+  .shell, .workbench, .auth-wrap { grid-template-columns: 1fr; }
+  .rail { border-right: none; border-bottom: 1px solid var(--border-hairline); flex-direction: row; overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<div class="demo-strip">
+  <span><strong style="color:var(--text-primary);">Concept 2 · Graphite Instrument</strong> — Synthetic demonstration data</span>
+  <div class="demo-tabs">
+    <button class="demo-tab active" data-target="workspace">Workbench &amp; Matrix</button>
+    <button class="demo-tab" data-target="auth">Authentication</button>
+  </div>
+</div>
+
+<section id="view-workspace" class="view active">
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand"><span class="brand-dot"></span> MatchInfluence</div>
+      <button class="nav-item active" data-target="workspace">Match workbench</button>
+      <button class="nav-item" data-target="auth">Sign-in screen</button>
+    </aside>
+    <main class="main">
+      <div class="head">
+        <div>
+          <h1 class="title">Q1 Developer Hardware Launch</h1>
+          <p class="sub mono">run_id=4a9f · vectors=384d · budget=$4,500 · target_reach=120,000</p>
+        </div>
+        <button class="btn btn-primary">Re-run deterministic match</button>
+      </div>
+      <div class="workbench">
+        <div class="panel">
+          <h3 style="font-size:14px;margin-bottom:12px;">Active campaign constraints</h3>
+          <div class="stat-row"><span style="color:var(--text-secondary);">Niche</span><span>Developer hardware</span></div>
+          <div class="stat-row"><span style="color:var(--text-secondary);">Budget ceiling</span><span class="mono">$4,500</span></div>
+          <div class="stat-row"><span style="color:var(--text-secondary);">Target reach</span><span class="mono">120,000</span></div>
+          <div class="stat-row"><span style="color:var(--text-secondary);">Weights</span><span class="mono">45/30/15/10</span></div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-hairline);text-align:center;">
+            <svg width="160" height="96" viewBox="-80 -48 160 96" aria-hidden="true">
+              <polygon fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" points="0,-36 60,-6 0,24 -60,-6"/>
+              <polygon fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" points="0,-20 34,-6 0,8 -34,-6"/>
+              <polyline fill="none" stroke="#e09f3e" stroke-width="1.6" points="-28,-8 0,-22 24,-2 8,12"/>
+            </svg>
+            <div style="font-size:11.5px;color:var(--text-secondary);">Hairline vector-lattice signal</div>
+          </div>
+        </div>
+        <div class="panel" style="padding:0;overflow-x:auto;">
+          <table>
+            <thead><tr><th>Creator</th><th>Composite</th><th>Auth</th><th>Reach</th><th>Est. CPE</th><th>Budget</th></tr></thead>
+            <tbody>
+              <tr><td><strong>@arjun_builds</strong><div style="color:var(--text-secondary);font-size:11.5px;">YouTube</div></td><td class="mono"><span class="gauge"><span class="gauge-fill" style="width:91%"></span></span>91</td><td class="mono">88</td><td class="mono">215k</td><td class="mono">$0.042</td><td><span class="tag-ok">FIT</span></td></tr>
+              <tr><td><strong>@claire.codes</strong><div style="color:var(--text-secondary);font-size:11.5px;">Instagram</div></td><td class="mono"><span class="gauge"><span class="gauge-fill" style="width:86%"></span></span>86</td><td class="mono">92</td><td class="mono">148k</td><td class="mono">$0.058</td><td><span class="tag-ok">FIT</span></td></tr>
+              <tr><td><strong>@devdesk_daily</strong><div style="color:var(--text-secondary);font-size:11.5px;">YouTube</div></td><td class="mono"><span class="gauge"><span class="gauge-fill" style="width:81%"></span></span>81</td><td class="mono">74</td><td class="mono">310k</td><td class="mono">—</td><td><span class="tag-muted">NO PRICE</span></td></tr>
+              <tr><td><strong>@studio_kieran</strong><div style="color:var(--text-secondary);font-size:11.5px;">YouTube</div></td><td class="mono"><span class="gauge"><span class="gauge-fill" style="width:78%"></span></span>78</td><td class="mono">85</td><td class="mono">520k</td><td class="mono">$0.114</td><td><span class="tag-over">OVER</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section id="view-auth" class="view">
+  <div class="auth-wrap">
+    <div>
+      <div class="brand" style="padding:0;margin-bottom:16px;"><span class="brand-dot"></span> MatchInfluence</div>
+      <h1 style="font-size:32px;line-height:1.2;margin-bottom:10px;">Quantitative creator discovery workbench.</h1>
+      <p style="color:var(--text-secondary);max-width:420px;">Built for performance marketing teams who inspect every score component, CPE denominator, and budget constraint.</p>
+    </div>
+    <div class="panel" style="padding:28px;">
+      <h2 style="font-size:18px;margin-bottom:16px;">Sign in</h2>
+      <div class="field"><label>Work email</label><input class="input" value="maya@northwind.demo" /></div>
+      <div class="field"><label>Password</label><input class="input" type="password" value="••••••••••••" /></div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:10px;">Sign in</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-secondary">Google</button><button class="btn btn-secondary">Microsoft</button></div>
+    </div>
+  </div>
+</section>
+
+<script>
+function show(name) {
+  ['workspace','auth'].forEach(v => document.getElementById('view-' + v).classList.toggle('active', v === name));
+  document.querySelectorAll('.demo-tab').forEach(b => b.classList.toggle('active', b.dataset.target === name));
+}
+document.querySelectorAll('[data-target]').forEach(b => b.addEventListener('click', () => show(b.dataset.target)));
+const qv = new URLSearchParams(location.search).get('view');
+if (qv === 'auth' || qv === 'workspace') show(qv);
+</script>
+</body>
+</html>

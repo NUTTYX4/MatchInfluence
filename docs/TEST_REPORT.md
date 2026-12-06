@@ -87,6 +87,16 @@
   - `docker-build-and-smoke` (clean Linux multi-stage CPU-only image build, non-root `uid 10001`, LF `scripts/start.sh`, **production-mode** startup with synthetic credentials, `/health/live`, `/health/ready`, SPA `/`, `/auth/config`, actual ChromaDB 384-dim vector insertion & retrieval before and after `docker restart`, PostgreSQL `pg_dump`/`psql` backup & restore on disposable data, container stats, graceful `docker stop`): **PASSED (`success`)**
 - **Overall Conclusion:** **`success`** (all 3 jobs completed successfully)
 
+### Run 008 — `CP-05` Part A Security Maintenance Verification (2026-12-06)
+- **Tested Revision:** `dda30348ab8980af84d75691fdc3dfaf74ce629a` (`production/backend-hardening`)
+- **Executed Commands & Outcomes:**
+  1. `.\.venv\Scripts\python.exe -m pip_audit --desc off --ignore-vuln PYSEC-2026-311 --ignore-vuln PYSEC-2026-3813 --ignore-vuln PYSEC-2026-3814 --ignore-vuln PYSEC-2026-3815`
+     - **Result:** **PASSED (`exit 0`)** — `No known vulnerabilities found, 4 ignored` (26 fixable vulnerabilities resolved across `PyJWT`, `starlette`, `python-dotenv`, `pytest`).
+  2. `.\.venv\Scripts\pytest.exe -v`
+     - **Result:** **PASSED** — `27 passed in 18.75s` (0 warnings).
+  3. Headless Chrome Visual Capture (1440×900 & 390×844)
+     - **Result:** **PASSED** — 2 baseline PNGs + 11 concept PNGs saved under `docs/evidence/frontend/`.
+
 ---
 
 ## External Provider Live Verification Matrix (Company Credentials Required)

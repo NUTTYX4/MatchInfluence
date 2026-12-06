@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MatchInfluence — Concept 1: Editorial Ledger (Synthetic Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* Hallmark: Editorial Ledger | Calm warm paper-and-ink agency dossier | Zero gradients, zero glows */
+:root {
+  --bg-canvas: #f8f7f4;
+  --bg-surface: #ffffff;
+  --bg-inset: #f1efea;
+  --border-hairline: rgba(24, 24, 22, 0.11);
+  --border-strong: rgba(24, 24, 22, 0.22);
+  --text-primary: #181816;
+  --text-secondary: #575652;
+  --text-muted: #76746e;
+  --accent: #b84a27;
+  --accent-hover: #9a3d1f;
+  --accent-soft: #f7eae4;
+  --on-accent: #ffffff;
+  --positive: #1f6b48;
+  --positive-bg: #e7f4ed;
+  --danger: #a62c3b;
+  --danger-bg: #fbecee;
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow-x: clip; background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.demo-strip { background: var(--text-primary); color: var(--bg-surface); padding: 8px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; }
+.demo-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-tab { background: transparent; color: #d6d4ce; border: 1px solid rgba(255,255,255,0.2); padding: 4px 10px; border-radius: var(--radius-sm); cursor: pointer; font-family: var(--font-sans); font-size: 12px; }
+.demo-tab.active { background: var(--bg-surface); color: var(--text-primary); border-color: var(--bg-surface); font-weight: 500; }
+
+.view { display: none; }
+.view.active { display: block; }
+
+/* Shell */
+.shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: calc(100vh - 40px); max-width: 1440px; margin: 0 auto; }
+.rail { border-right: 1px solid var(--border-hairline); padding: 20px 16px; display: flex; flex-direction: column; gap: 20px; background: var(--bg-canvas); }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
+.brand-mark { width: 24px; height: 24px; border: 1.5px solid var(--text-primary); border-radius: 5px; display: grid; place-items: center; font-family: var(--font-mono); font-size: 11px; }
+.nav-list { display: flex; flex-direction: column; gap: 4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--text-secondary); background: transparent; border: none; cursor: pointer; font-family: var(--font-sans); font-size: 13.5px; text-align: left; }
+.nav-item:hover { background: var(--bg-inset); color: var(--text-primary); }
+.nav-item.active { background: var(--bg-surface); color: var(--text-primary); font-weight: 500; border: 1px solid var(--border-hairline); }
+.rail-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-hairline); font-size: 12px; color: var(--text-secondary); }
+
+.main { padding: 28px 32px; max-width: 1120px; width: 100%; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border-hairline); margin-bottom: 24px; }
+h1, h2, h3 { margin: 0; font-weight: 500; overflow-wrap: break-word; min-width: 0; }
+.display-title { font-family: var(--font-display); font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; }
+.subtitle { color: var(--text-secondary); margin: 4px 0 0; font-size: 13.5px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: var(--radius-sm); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid transparent; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-strong); }
+.btn-secondary:hover { background: var(--bg-inset); }
+
+/* Metrics Strip */
+.kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.kpi { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 16px 20px; }
+.kpi-label { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 6px; }
+.kpi-val { font-family: var(--font-mono); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.kpi-meta { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+/* Brief Builder Split */
+.split { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr); gap: 24px; align-items: start; }
+.sheet { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 24px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 6px; }
+.input, textarea { width: 100%; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 10px 12px; font-family: var(--font-sans); font-size: 14px; background: var(--bg-surface); color: var(--text-primary); }
+textarea { min-height: 108px; resize: vertical; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Dossier Table */
+.table-wrap { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); padding: 12px 16px; border-bottom: 1px solid var(--border-hairline); background: var(--bg-inset); }
+td { padding: 14px 16px; border-bottom: 1px solid var(--border-hairline); vertical-align: middle; font-size: 13.5px; }
+tr:last-child td { border-bottom: none; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+.pill-ok { background: var(--positive-bg); color: var(--positive); }
+.pill-warn { background: var(--bg-inset); color: var(--text-secondary); }
+.pill-over { background: var(--danger-bg); color: var(--danger); }
+
+/* Hairline Figure Container */
+.hairline-box { background: var(--bg-inset); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.hairline-caption { font-size: 12px; color: var(--text-secondary); text-align: center; }
+.hl-svg { width: 180px; height: 130px; overflow: visible; }
+.hl-svg .sil { fill: none; stroke: var(--text-primary); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.hl-svg .hi { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Auth Split */
+.auth-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); min-height: calc(100vh - 40px); max-width: 1200px; margin: 0 auto; align-items: center; gap: 48px; padding: 32px; }
+.auth-card { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 32px; }
+
+/* Analytics Bars */
+.bar-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 72px; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-hairline); }
+.bar-row:last-child { border-bottom: none; }
+.bar-track { height: 8px; background: var(--bg-inset); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: 1fr; }
+  .rail { border-right: none; border-bottom: 1px solid var(--border-hairline); flex-direction: row; align-items: center; overflow-x: auto; padding: 12px 16px; }
+  .nav-list { flex-direction: row; }
+  .rail-footer { display: none; }
+  .main { padding: 20px 16px; }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .split, .auth-grid, .field-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="demo-strip">
+  <span><strong>Concept 1 · Editorial Ledger</strong> — Synthetic demonstration data</span>
+  <div class="demo-tabs" role="tablist">
+    <button class="demo-tab active" data-target="workspace">Workspace &amp; Matching</button>
+    <button class="demo-tab" data-target="auth">Authentication</button>
+    <button class="demo-tab" data-target="brief">Brief Builder</button>
+    <button class="demo-tab" data-target="analytics">Analytics</button>
+  </div>
+</div>
+
+<!-- VIEW 1: WORKSPACE & CREATOR MATCHING -->
+<section id="view-workspace" class="view active">
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand"><span class="brand-mark">M</span> MatchInfluence</div>
+      <nav class="nav-list" aria-label="Primary">
+        <button class="nav-item" data-jump="brief">Brief builder</button>
+        <button class="nav-item active" data-jump="workspace">Creator matches</button>
+        <button class="nav-item" data-jump="analytics">Analytics</button>
+        <button class="nav-item" data-jump="auth">Sign-in screen</button>
+      </nav>
+      <div class="rail-footer">Workspace: Northwind Media<br/>Synthetic demo dataset</div>
+    </aside>
+    <main class="main">
+      <div class="page-head">
+        <div>
+          <h1 class="display-title">Q1 Developer Hardware Launch</h1>
+          <p class="subtitle">Deterministic ranking · Budget $4,500 · Target reach 120,000 · Run #4a9f</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary">Export CSV</button>
+          <button class="btn btn-primary" data-jump="brief">Edit brief</button>
+        </div>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi"><div class="kpi-label">Shortlisted creators</div><div class="kpi-val">12</div><div class="kpi-meta">From 384-D vector index</div></div>
+        <div class="kpi"><div class="kpi-label">Mean composite fit</div><div class="kpi-val">84</div><div class="kpi-meta">Semantic 45% · Auth 30%</div></div>
+        <div class="kpi"><div class="kpi-label">Lowest verified CPE</div><div class="kpi-val">$0.042</div><div class="kpi-meta">3 creators missing rate card</div></div>
+        <div class="kpi"><div class="kpi-label">Combined reach</div><div class="kpi-val">1.42M</div><div class="kpi-meta">Across YouTube &amp; Instagram</div></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Creator</th><th>Platform</th><th class="num">Fit</th><th class="num">Auth</th><th class="num">Reach</th><th class="num">Est. CPE</th><th>Budget fit</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>@arjun_builds</strong><div style="color:var(--text-secondary);font-size:12px;">Workstation teardown &amp; silicon benchmarks</div></td><td>YouTube</td><td class="num">91</td><td class="num">88</td><td class="num">215,000</td><td class="num">$0.042</td><td><span class="pill pill-ok">Within budget</span></td></tr>
+            <tr><td><strong>@claire.codes</strong><div style="color:var(--text-secondary);font-size:12px;">Frontend tooling &amp; mechanical keyboards</div></td><td>Instagram</td><td class="num">86</td><td class="num">92</td><td class="num">148,000</td><td class="num">$0.058</td><td><span class="pill pill-ok">Within budget</span></td></tr>
+            <tr><td><strong>@devdesk_daily</strong><div style="color:var(--text-secondary);font-size:12px;">Minimal desk setups &amp; indie SaaS workflows</div></td><td>YouTube</td><td class="num">81</td><td class="num">74</td><td class="num">310,000</td><td class="num">—</td><td><span class="pill pill-warn">Pricing unavailable</span></td></tr>
+            <tr><td><strong>@studio_kieran</strong><div style="color:var(--text-secondary);font-size:12px;">Cinema hardware &amp; creator workstation reviews</div></td><td>YouTube</td><td class="num">78</td><td class="num">85</td><td class="num">520,000</td><td class="num">$0.114</td><td><span class="pill pill-over">Over budget</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- VIEW 2: AUTHENTICATION -->
+<section id="view-auth" class="view">
+  <div class="auth-grid">
+    <div>
+      <div class="brand" style="margin-bottom:20px;"><span class="brand-mark">M</span> MatchInfluence</div>
+      <h1 class="display-title" style="font-size:38px;margin-bottom:12px;">Creator matching grounded in verifiable metrics.</h1>
+      <p class="subtitle" style="max-width:440px;margin-bottom:28px;">Semantic vector retrieval paired with transparent budget, reach, and authenticity scoring. No opaque black-box percentages.</p>
+      <div class="hairline-box" id="hl-stage">
+        <svg class="hl-svg" viewBox="-90 -65 180 130" aria-hidden="true">
+          <g id="hl-prism">
+            <polygon class="sil" points="0,-42 54,-14 0,14 -54,-14"/>
+            <polyline class="sil" points="-54,-14 -54,18 0,46 54,18 54,-14"/>
+            <line class="sil" x1="0" y1="14" x2="0" y2="46"/>
+            <polygon class="hi" points="0,-24 28,-10 0,4 -28,-10"/>
+          </g>
+        </svg>
+        <div class="hairline-caption">Hairline isometric signal prism — responds subtly to pointer movement</div>
+      </div>
+    </div>
+    <div class="auth-card">
+      <h2 class="display-title" style="font-size:24px;margin-bottom:6px;">Sign in to your workspace</h2>
+      <p class="subtitle" style="margin-bottom:20px;">Protected by Argon2id, session rotation, and Google reCAPTCHA v3.</p>
+      <div class="field"><label for="c1-email">Work email</label><input id="c1-email" class="input" type="email" value="maya@northwind.demo" /></div>
+      <div class="field"><label for="c1-pass">Password</label><input id="c1-pass" class="input" type="password" value="••••••••••••" /></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:13px;">
+        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" checked /> Remember for 30 days</label>
+        <span style="color:var(--accent);">Forgot password</span>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:12px;">Sign in</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-secondary">Google</button>
+        <button class="btn btn-secondary">Microsoft</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VIEW 3: BRIEF BUILDER -->
+<section id="view-brief" class="view">
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand"><span class="brand-mark">M</span> MatchInfluence</div>
+      <nav class="nav-list"><button class="nav-item active" data-jump="brief">Brief builder</button><button class="nav-item" data-jump="workspace">Creator matches</button><button class="nav-item" data-jump="analytics">Analytics</button></nav>
+    </aside>
+    <main class="main">
+      <div class="page-head">
+        <div><h1 class="display-title">Campaign brief builder</h1><p class="subtitle">Describe your campaign in plain language; confirm extracted constraints before saving.</p></div>
+      </div>
+      <div class="split">
+        <div class="sheet">
+          <div class="field"><label>Campaign brief</label><textarea>Launching an ergonomic mechanical keyboard for software engineers in India and Europe. Budget is $4,500 targeting 120,000 reach across YouTube and Instagram tech reviewers.</textarea></div>
+          <div class="field-grid">
+            <div class="field"><label>Niche</label><input class="input" value="Developer hardware &amp; desk setups" /></div>
+            <div class="field"><label>Audience</label><input class="input" value="Software engineers 24–38" /></div>
+            <div class="field"><label>Budget (USD)</label><input class="input" value="4500" /></div>
+            <div class="field"><label>Target reach</label><input class="input" value="120000" /></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:8px;">
+            <button class="btn btn-secondary">Analyze brief</button>
+            <button class="btn btn-primary" data-jump="workspace">Confirm &amp; run match</button>
+          </div>
+        </div>
+        <div class="sheet" style="background:var(--bg-inset);">
+          <h3 style="font-size:15px;margin-bottom:8px;">Extraction summary</h3>
+          <p class="subtitle" style="margin-bottom:16px;">All 4 required constraints extracted explicitly. Zero invented defaults.</p>
+          <div class="pill pill-ok" style="margin-bottom:12px;">Ready to confirm</div>
+          <p style="font-size:13px;color:var(--text-secondary);margin:0;">Deterministic scoring weights: Semantic 45%, Authenticity 30%, Reach fit 15%, Budget fit 10%. Missing creator pricing is flagged rather than treated as free.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- VIEW 4: ANALYTICS -->
+<section id="view-analytics" class="view">
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand"><span class="brand-mark">M</span> MatchInfluence</div>
+      <nav class="nav-list"><button class="nav-item" data-jump="brief">Brief builder</button><button class="nav-item" data-jump="workspace">Creator matches</button><button class="nav-item active" data-jump="analytics">Analytics</button></nav>
+    </aside>
+    <main class="main">
+      <div class="page-head">
+        <div><h1 class="display-title">Campaign analytics</h1><p class="subtitle">Deduplicated latest match run (#4a9f) · Synthetic demo data</p></div>
+      </div>
+      <div class="sheet">
+        <h3 style="font-size:16px;margin-bottom:12px;">Cost per engagement ranking (priced creators only)</h3>
+        <div class="bar-row"><span>@arjun_builds</span><div class="bar-track"><div class="bar-fill" style="width:92%"></div></div><span class="num">$0.042</span></div>
+        <div class="bar-row"><span>@claire.codes</span><div class="bar-track"><div class="bar-fill" style="width:76%"></div></div><span class="num">$0.058</span></div>
+        <div class="bar-row"><span>@studio_kieran</span><div class="bar-track"><div class="bar-fill" style="width:41%"></div></div><span class="num">$0.114</span></div>
+        <div class="bar-row"><span style="color:var(--text-muted)">@devdesk_daily</span><div class="bar-track"><div class="bar-fill" style="width:0%"></div></div><span class="num" style="color:var(--text-muted)">Unpriced</span></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<script>
+const views = ['workspace','auth','brief','analytics'];
+function showView(name) {
+  views.forEach(v => document.getElementById('view-' + v)?.classList.toggle('active', v === name));
+  document.querySelectorAll('.demo-tab').forEach(b => b.classList.toggle('active', b.dataset.target === name));
+}
+document.querySelectorAll('.demo-tab').forEach(b => b.addEventListener('click', () => showView(b.dataset.target)));
+document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => showView(b.dataset.jump)));
+const qv = new URLSearchParams(location.search).get('view');
+if (qv && views.includes(qv)) showView(qv);
+
+const stage = document.getElementById('hl-stage');
+const prism = document.getElementById('hl-prism');
+if (stage && prism && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  stage.addEventListener('pointermove', (e) => {
+    const r = stage.getBoundingClientRect();
+    const dx = ((e.clientX - r.left) / r.width - 0.5) * 10;
+    const dy = ((e.clientY - r.top) / r.height - 0.5) * 8;
+    prism.setAttribute('transform', `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`);
+  });
+  stage.addEventListener('pointerleave', () => prism.setAttribute('transform', 'translate(0, 0)'));
+}
+</script>
+</body>
+</html>

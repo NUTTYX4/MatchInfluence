@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MatchInfluence — Concept 3: Nordic Studio (Synthetic Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+/* Hallmark: Nordic Studio | Daylight architectural top-nav workspace | Zero gradients, zero glows */
+:root {
+  --bg-canvas: #f5f7f9;
+  --bg-surface: #ffffff;
+  --bg-recessed: #ebf0f5;
+  --border: #dce3eb;
+  --text-primary: #14212e;
+  --text-secondary: #4b5e71;
+  --accent: #1d4ed8;
+  --accent-soft: #e8f0fe;
+  --positive: #15803d;
+  --positive-bg: #dcfce7;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow-x: clip; background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.demo-strip { background: var(--text-primary); color: #fff; padding: 8px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; }
+.demo-tabs { display: flex; gap: 6px; }
+.demo-tab { background: transparent; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.22); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-family: var(--font-sans); font-size: 12px; }
+.demo-tab.active { background: #fff; color: var(--text-primary); font-weight: 500; }
+
+.view { display: none; }
+.view.active { display: block; }
+
+.topbar { background: var(--bg-surface); border-bottom: 1px solid var(--border); height: 56px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.nav-links { display: flex; gap: 6px; }
+.nav-link { padding: 6px 12px; border-radius: 6px; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; font-family: var(--font-sans); font-size: 13.5px; }
+.nav-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+
+.container { max-width: 1240px; margin: 0 auto; padding: 28px; }
+.grid-12 { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
+.card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+.cards-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.btn { height: 36px; padding: 0 14px; border-radius: 8px; font-family: var(--font-sans); font-size: 13.5px; font-weight: 500; cursor: pointer; border: 1px solid transparent; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-secondary { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border); }
+
+.creator-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+.score-badge { background: var(--accent-soft); color: var(--accent); font-family: var(--font-mono); font-weight: 500; padding: 4px 10px; border-radius: 6px; font-size: 13px; }
+.metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); margin-top: 12px; }
+.metric-label { font-size: 11.5px; color: var(--text-secondary); }
+.metric-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500; }
+.pill-ok { background: var(--positive-bg); color: var(--positive); }
+.pill-muted { background: var(--bg-recessed); color: var(--text-secondary); }
+.pill-over { background: var(--danger-bg); color: var(--danger); }
+
+.auth-center { max-width: 440px; margin: 48px auto; padding: 0 16px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 5px; }
+.input { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: var(--font-sans); font-size: 14px; }
+
+@media (max-width: 900px) {
+  .grid-12, .cards-2 { grid-template-columns: 1fr; }
+  .container { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="demo-strip">
+  <span><strong>Concept 3 · Nordic Studio</strong> — Synthetic demonstration data</span>
+  <div class="demo-tabs">
+    <button class="demo-tab active" data-target="workspace">Workspace &amp; Portfolio Grid</button>
+    <button class="demo-tab" data-target="auth">Authentication</button>
+  </div>
+</div>
+
+<section id="view-workspace" class="view active">
+  <header class="topbar">
+    <strong style="font-size:16px;">MatchInfluence</strong>
+    <nav class="nav-links">
+      <button class="nav-link active" data-target="workspace">Campaigns &amp; matches</button>
+      <button class="nav-link" data-target="auth">Sign-in screen</button>
+    </nav>
+    <button class="btn btn-primary">New brief</button>
+  </header>
+  <main class="container">
+    <div class="grid-12">
+      <aside class="card">
+        <h2 style="font-size:18px;margin:0 0 6px;">Q1 Developer Hardware</h2>
+        <p style="color:var(--text-secondary);font-size:13px;margin:0 0 16px;">Ergonomic mechanical keyboard launch across YouTube &amp; Instagram.</p>
+        <div class="field"><label>Budget ceiling</label><input class="input mono" value="$4,500" readonly /></div>
+        <div class="field"><label>Target reach</label><input class="input mono" value="120,000" readonly /></div>
+        <div style="background:var(--bg-recessed);border-radius:8px;padding:16px;text-align:center;margin-top:16px;">
+          <svg width="150" height="84" viewBox="-75 -42 150 84" aria-hidden="true">
+            <rect x="-42" y="-22" width="60" height="36" rx="4" fill="none" stroke="#14212e" stroke-width="1.4" transform="skewY(-8)"/>
+            <rect x="-26" y="-12" width="60" height="36" rx="4" fill="none" stroke="#1d4ed8" stroke-width="1.6" transform="skewY(-8)"/>
+          </svg>
+          <div style="font-size:11.5px;color:var(--text-secondary);margin-top:4px;">Hairline brief-riffle figure</div>
+        </div>
+      </aside>
+      <div class="cards-2">
+        <article class="card">
+          <div class="creator-head"><div><strong>@arjun_builds</strong><div style="font-size:12px;color:var(--text-secondary);">YouTube · Hardware</div></div><span class="score-badge">91 fit</span></div>
+          <span class="pill pill-ok">Within budget</span>
+          <div class="metric-row"><div><div class="metric-label">Reach</div><div class="metric-val">215k</div></div><div><div class="metric-label">Auth</div><div class="metric-val">88</div></div><div><div class="metric-label">Est. CPE</div><div class="metric-val">$0.042</div></div></div>
+        </article>
+        <article class="card">
+          <div class="creator-head"><div><strong>@claire.codes</strong><div style="font-size:12px;color:var(--text-secondary);">Instagram · Tooling</div></div><span class="score-badge">86 fit</span></div>
+          <span class="pill pill-ok">Within budget</span>
+          <div class="metric-row"><div><div class="metric-label">Reach</div><div class="metric-val">148k</div></div><div><div class="metric-label">Auth</div><div class="metric-val">92</div></div><div><div class="metric-label">Est. CPE</div><div class="metric-val">$0.058</div></div></div>
+        </article>
+        <article class="card">
+          <div class="creator-head"><div><strong>@devdesk_daily</strong><div style="font-size:12px;color:var(--text-secondary);">YouTube · Desk setups</div></div><span class="score-badge">81 fit</span></div>
+          <span class="pill pill-muted">Pricing unavailable</span>
+          <div class="metric-row"><div><div class="metric-label">Reach</div><div class="metric-val">310k</div></div><div><div class="metric-label">Auth</div><div class="metric-val">74</div></div><div><div class="metric-label">Est. CPE</div><div class="metric-val">—</div></div></div>
+        </article>
+        <article class="card">
+          <div class="creator-head"><div><strong>@studio_kieran</strong><div style="font-size:12px;color:var(--text-secondary);">YouTube · Reviews</div></div><span class="score-badge">78 fit</span></div>
+          <span class="pill pill-over">Over budget</span>
+          <div class="metric-row"><div><div class="metric-label">Reach</div><div class="metric-val">520k</div></div><div><div class="metric-label">Auth</div><div class="metric-val">85</div></div><div><div class="metric-label">Est. CPE</div><div class="metric-val">$0.114</div></div></div>
+        </article>
+      </div>
+    </div>
+  </main>
+</section>
+
+<section id="view-auth" class="view">
+  <div class="auth-center">
+    <div class="card" style="padding:32px;">
+      <strong style="font-size:18px;display:block;margin-bottom:6px;">MatchInfluence</strong>
+      <p style="color:var(--text-secondary);font-size:13px;margin:0 0 20px;">Sign in to your campaign studio.</p>
+      <div class="field"><label>Work email</label><input class="input" value="maya@northwind.demo" /></div>
+      <div class="field"><label>Password</label><input class="input" type="password" value="••••••••••••" /></div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:10px;">Sign in</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-secondary">Google</button><button class="btn btn-secondary">Microsoft</button></div>
+    </div>
+  </div>
+</section>
+
+<script>
+function show(name) {
+  ['workspace','auth'].forEach(v => document.getElementById('view-' + v).classList.toggle('active', v === name));
+  document.querySelectorAll('.demo-tab').forEach(b => b.classList.toggle('active', b.dataset.target === name));
+}
+document.querySelectorAll('[data-target]').forEach(b => b.addEventListener('click', () => show(b.dataset.target)));
+const qv = new URLSearchParams(location.search).get('view');
+if (qv === 'auth' || qv === 'workspace') show(qv);
+</script>
+</body>
+</html>
