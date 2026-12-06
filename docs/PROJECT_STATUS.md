@@ -119,3 +119,7 @@ Render Free plus Supabase Free in Singapore is the preferred arrangement subject
 ## CP-15 MCP staging preparation · 2026-12-06
 
 GitHub confirms `production/pre-production-testing` at `6e4353580f95d461c75ecc25aefc3a3f6c06aa91` after the authorized fast-forward. Render MCP planned `matchinfluence-staging` from that exact SHA with automatic sync disabled. The draft is awaiting approval and no service is provisioned. The existing Supabase project is in Sydney. MCP verified PostgreSQL 17.12, no public base tables and available pgvector 0.8.2. A disposable PostgreSQL 17.10 and pgvector 0.8.2 migration passed. The hosted migration, credential setup and cloud acceptance remain blocked. [Render plan](https://dashboard.render.com/blueprint/exs-dcapsac0916s73d2ump0/sync/exe-dcapsas0916s73d2uo40)
+
+## CP-15 Hosted rollout inspection · 2026-12-06
+
+All four release-branch checks passed. Render now has one Free Singapore service, `matchinfluence-staging`, tied to the existing Blueprint. Its first sync attempted the verified SHA and failed during startup while loading the configured PostgreSQL CA file. The live database still has zero public application tables and pgvector is not installed. Hosted acceptance awaits a credentialed migration runner, runtime credentials and remaining security gates. [Release CI](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47680482264) · [Render service](https://dashboard.render.com/web/srv-dcaq0n2vcj2c73ari3o0)

@@ -102,3 +102,4 @@ Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks
 ## 2026-12-06 — MCP staging preparation
 
 - Promoted the exact CI-tested release SHA. Prepared one unapproved Render Blueprint and validated Alembic against PostgreSQL 17 with pgvector 0.8.2 in a disposable database. Inspected the target Sydney project through the read-only MCP connection.
+- Recorded the existing Free service and failed first sync. Verified green release-branch CI and identified the missing CA file and staging credential prerequisites for a controlled retry.

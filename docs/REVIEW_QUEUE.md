@@ -188,3 +188,4 @@ CP-11A backend and benchmark are published. CP-11B isolated browser evidence is 
 
 - Release now points to CI-verified `6e4353580f95d461c75ecc25aefc3a3f6c06aa91`. The first Render sync was planned at the same SHA, with automatic sync disabled. [Render plan](https://dashboard.render.com/blueprint/exs-dcapsac0916s73d2ump0/sync/exe-dcapsas0916s73d2uo40)
 - PostgreSQL 17 with pgvector 0.8.2 passed disposable Alembic verification. Hosted migration and deployment await authorized secrets, Data API and network controls, and live verification. No application URL or cloud acceptance results yet.
+- The first Render sync provisioned one service but failed during PostgreSQL CA loading. Use the existing service for recovery. Company review should confirm historical credential rotation and decide whether public repository visibility is intentional before broader access. [Security backlog](security/SECURITY.md)
