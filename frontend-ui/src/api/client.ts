@@ -21,14 +21,17 @@ function getCookie(name: string): string | null {
 }
 
 async function performSingleFlightRefresh(): Promise<boolean> {
+  const csrf = getCookie('csrf_token');
+  if (!csrf) {
+    return false;
+  }
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const csrf = getCookie('csrf_token');
         const res = await fetch(`${API_BASE}/auth/refresh`, {
           method: 'POST',
           credentials: 'include',
-          headers: csrf ? { 'X-CSRF-Token': csrf } : {},
+          headers: { 'X-CSRF-Token': csrf },
         });
         return res.ok;
       } catch {

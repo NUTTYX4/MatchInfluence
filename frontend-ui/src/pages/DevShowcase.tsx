@@ -14,70 +14,88 @@ import {
 import { HairlineIllustration } from '../components/ui/HairlineIllustration';
 
 /**
- * Development-only Lavender Glass material & primitive showcase (/__showcase).
+ * Development-only Lavender Liquid Glass material, refraction & spring-lens showcase (/__showcase).
  */
 export function DevShowcase() {
-  const [tab, setTab] = useState<'table' | 'grid'>('table');
+  const [lensVal, setLensVal] = useState<'overview' | 'creators' | 'analytics' | 'settings'>('overview');
   const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
       <header>
-        <h1 className="text-headline-lg">Serene Logic: Lavender Glass — Material Showcase (Dev Only)</h1>
+        <h1 className="text-headline-lg">Serene Logic: Lavender Liquid Glass — Optical Showcase (Dev)</h1>
         <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>
-          Inspect optical depth, frosted surfaces, edge highlights, Hairline SVGs, and interactive states.
+          Verify translucent color transmission, localized SVG refraction, masked specular rims, and velocity-preserving spring lens physics.
         </p>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-        <GlassSubtle style={{ padding: 18 }}>
-          <strong>GlassSubtle</strong>
-          <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>Secondary containers and calm ambient framing.</p>
-        </GlassSubtle>
-        <GlassFloating style={{ padding: 18 }}>
-          <strong>GlassFloating</strong>
-          <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>Navigation bars, toolbars, and floating panels.</p>
-        </GlassFloating>
-        <GlassElevated style={{ padding: 18 }}>
-          <strong>GlassElevated</strong>
-          <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>Auth card, popovers, and command palette.</p>
-        </GlassElevated>
-        <GlassLavenderTint style={{ padding: 18 }}>
-          <strong>GlassLavenderTint</strong>
-          <p className="text-body-sm" style={{ marginTop: 4, color: 'var(--color-on-primary-container)' }}>Brand-tinted highlights and active brief cues.</p>
-        </GlassLavenderTint>
-        <SolidEditorial style={{ padding: 18 }}>
-          <strong>SolidEditorial</strong>
-          <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>Opaque high-contrast tables, charts, and forms.</p>
-        </SolidEditorial>
+      {/* Patterned Oatmeal-Lavender Refraction Test Bed */}
+      <div
+        style={{
+          position: 'relative',
+          padding: 28,
+          borderRadius: 'var(--radius-xl)',
+          overflow: 'hidden',
+          background:
+            'repeating-linear-gradient(125deg, #e6d6fa 0px, #e6d6fa 28px, #eee0d5 28px, #eee0d5 56px, #faf9f5 56px, #faf9f5 84px)',
+          border: '1px solid var(--color-border-hairline)',
+        }}
+      >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 16 }}>
+          <GlassSubtle style={{ padding: 18 }}>
+            <strong>GlassSubtle</strong>
+            <p className="text-body-sm" style={{ marginTop: 4 }}>
+              48%–28% translucent gradient + specular rim over striped substrate.
+            </p>
+          </GlassSubtle>
+          <GlassFloating style={{ padding: 18 }}>
+            <strong>GlassFloating + Refraction</strong>
+            <p className="text-body-sm" style={{ marginTop: 4 }}>
+              Localized SVG displacement refraction + 180% backdrop saturation.
+            </p>
+          </GlassFloating>
+          <GlassElevated style={{ padding: 18 }}>
+            <strong>GlassElevated</strong>
+            <p className="text-body-sm" style={{ marginTop: 4 }}>
+              Deep optical shadow + crisp AA+ charcoal typography.
+            </p>
+          </GlassElevated>
+          <GlassLavenderTint style={{ padding: 18 }}>
+            <strong>GlassLavenderTint</strong>
+            <p className="text-body-sm" style={{ marginTop: 4 }}>
+              Lavender-transmitting brand accent layer.
+            </p>
+          </GlassLavenderTint>
+        </div>
       </div>
 
       <GlassToolbar>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <GlassButton variant="primary">Primary Action</GlassButton>
-          <GlassButton variant="glass">Glass Button</GlassButton>
-          <GlassButton variant="lavender">Lavender Tint</GlassButton>
-          <GlassButton variant="ghost">Ghost</GlassButton>
-          <GlassButton variant="glass" onClick={() => setSheetOpen(true)}>Open GlassSheet</GlassButton>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+          <strong style={{ fontSize: '0.85rem', paddingLeft: 4 }}>Moving Optical Lens:</strong>
           <GlassSegmentedControl
-            ariaLabel="Demo layout toggle"
-            value={tab}
-            onChange={setTab}
+            ariaLabel="Optical lens stress test"
+            value={lensVal}
+            onChange={setLensVal}
             options={[
-              { value: 'table', label: 'Table' },
-              { value: 'grid', label: 'Grid' },
+              { value: 'overview', label: 'Overview' },
+              { value: 'creators', label: 'Creator Matrix' },
+              { value: 'analytics', label: 'Telemetry' },
+              { value: 'settings', label: 'Preferences' },
             ]}
           />
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <GlassButton variant="primary" onClick={() => setSheetOpen(true)}>
+            Open Coordinated GlassSheet
+          </GlassButton>
           <GlassPopover
-            ariaLabel="Demo popover"
-            trigger={<GlassButton variant="glass" size="sm">Popover</GlassButton>}
+            ariaLabel="Optical popover"
+            trigger={<GlassButton variant="glass">GlassPopover</GlassButton>}
           >
             {(close) => (
-              <div style={{ padding: 8 }}>
-                <p className="text-body-sm">Floating glass menu content.</p>
-                <GlassButton variant="primary" size="sm" onClick={close} style={{ marginTop: 8 }}>Done</GlassButton>
+              <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <p className="text-body-sm">Coordinated spring entrance and smooth exit.</p>
+                <GlassButton variant="primary" size="sm" onClick={close}>Dismiss</GlassButton>
               </div>
             )}
           </GlassPopover>
@@ -94,11 +112,13 @@ export function DevShowcase() {
       <GlassSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
-        title="Creator Dossier Sheet"
-        subtitle="Floating glass frame + opaque readable content"
-        footer={<GlassButton variant="primary" onClick={() => setSheetOpen(false)}>Close</GlassButton>}
+        title="Optical Glass Frame + Opaque Reading Sheet"
+        subtitle="Includes focus trap, Escape dismissal, and exit transition"
+        footer={<GlassButton variant="primary" onClick={() => setSheetOpen(false)}>Close Sheet</GlassButton>}
       >
-        <p className="text-body-sm">Content inside GlassSheet sits on an opaque white surface for AA+ readability.</p>
+        <p className="text-body-sm">
+          Notice how the outer frame transmits background hues while this inner reading surface stays opaque white for effortless reading.
+        </p>
       </GlassSheet>
     </div>
   );

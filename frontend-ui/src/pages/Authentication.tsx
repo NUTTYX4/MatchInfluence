@@ -290,20 +290,24 @@ export function Authentication({ onLogin }: AuthenticationProps) {
         </GlassLavenderTint>
       </section>
 
-      <GlassElevated className="auth-card">
-        {(authMode === 'login' || authMode === 'signup') && (
-          <GlassSegmentedControl
-            ariaLabel="Authentication mode"
-            value={authMode}
-            onChange={(m) => switchMode(m)}
-            options={[
-              { value: 'login', label: 'Sign In' },
-              { value: 'signup', label: 'Create Account' },
-            ]}
-          />
-        )}
+      <div className="auth-ambient-stage">
+        <div className="auth-ambient-orb-lavender" aria-hidden="true" />
+        <div className="auth-ambient-orb-oatmeal" aria-hidden="true" />
+        <GlassElevated className="auth-card lg-refract-surface">
+          {(authMode === 'login' || authMode === 'signup') && (
+            <GlassSegmentedControl
+              ariaLabel="Authentication mode"
+              value={authMode}
+              onChange={(m) => switchMode(m)}
+              options={[
+                { value: 'login', label: 'Sign In' },
+                { value: 'signup', label: 'Create Account' },
+              ]}
+            />
+          )}
 
-        <div className="auth-card-head">
+          <div className="auth-mode-body" key={authMode}>
+            <div className="auth-card-head">
           <h2 className="text-headline-md">
             {authMode === 'login' && 'Sign in to your workspace'}
             {authMode === 'signup' && 'Create your workspace account'}
@@ -590,7 +594,9 @@ export function Authentication({ onLogin }: AuthenticationProps) {
             Protected by Google reCAPTCHA ({captchaReady ? 'active' : 'initializing'}). Google Privacy Policy and Terms of Service apply.
           </p>
         )}
-      </GlassElevated>
+          </div>
+        </GlassElevated>
+      </div>
     </main>
   );
 }

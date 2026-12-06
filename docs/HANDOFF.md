@@ -22,3 +22,11 @@
 ## Next Action
 
 - **STOPPED AT FINAL EXTERNAL REVIEW GATE.** Do not merge to `main`, provision paid infrastructure, or deploy publicly until user & ChatGPT external review approve `CP-07`.
+
+
+## CP-08 Handoff (2026-12-06)
+
+- Branch `production/frontend-experience`, starting checkpoint `44304a2`.
+- Changes: new `useSpringRect` hook and `LiquidGlassFilters`, rewritten glass CSS and primitives, shell/auth/palette/creators refinements, one client change (`api/client.ts` skips `/auth/refresh` when no CSRF cookie exists). No backend changes.
+- Reproduce evidence: build `frontend-ui`, then run `node scripts/verify_liquid_glass_cp08.mjs` from the repository root (needs local PostgreSQL test DB, `.venv`, installed Chrome, `playwright-core` dev dependency).
+- Next action: stop at the final visual approval gate; do not merge to `main` or deploy.

@@ -4,6 +4,17 @@
 
 ---
 
+## Checkpoint 08 - Liquid Glass Optical and Motion Refinement (`CP-08`)
+
+- **Branch:** `production/frontend-experience`; starting checkpoint `44304a2`; CI for the starting checkpoint: run `47624102147`.
+- **Summary:** translucent multi-layer glass with specular rims and progressive Chromium SVG refraction; one shared spring lens for all segmented controls, the sidebar and the command palette; exit transitions and focus trap for sheet, popover and palette; scroll-edge topbar; expanding quick search; compact mobile metric grid.
+- **Evidence:** `docs/evidence/frontend/liquid-glass-refinement/` (7 `.webm`, begin/mid/settled PNGs, `cp08-verification-metrics.json`); script `scripts/verify_liquid_glass_cp08.mjs`.
+- **Results:** lint 0/0, build OK, `npm audit` 0, pytest 27/27, 36/36 viewport checks, 0 console errors.
+- **Open limits:** Firefox/WebKit not run; composited contrast not measured; no Chrome trace; card-to-detail is a view-transition crossfade; refraction not visually isolated.
+- **Review Status:** `AWAITING_FINAL_VISUAL_APPROVAL`
+
+---
+
 ## Checkpoint 07 — Serene Logic: Lavender Glass Complete Frontend Redesign & Integration (`CP-07`)
 
 - **Checkpoint Name:** `CP-07: Serene Logic Lavender Glass React Implementation, Live API Integration & 6-Viewport E2E Verification`

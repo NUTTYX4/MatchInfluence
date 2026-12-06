@@ -17,3 +17,17 @@ All reusable primitives live in `frontend-ui/src/components/ui/` and can be revi
 | `HairlineIllustration` | `HairlineIllustration.tsx` | Pointer/touch-reactive lavender & charcoal isometric SVG (`auth`, `brief`, `matching`, `empty`), reduced-motion aware. |
 | `CommandPalette` | `CommandPalette.tsx` | Global `Ctrl/Cmd+K` keyboard dialog (`role="dialog"`, `role="listbox"`, ArrowUp/ArrowDown/Enter/Escape). |
 | `Icons` | `Icons.tsx` | 18 crisp inline SVG icons (zero emoji icons in UI chrome). |
+
+
+## CP-08 Changes
+
+| Component | Change |
+| :--- | :--- |
+| `LiquidGlassFilters` (`LiquidGlassFilters.tsx`) | New. Hidden SVG displacement filters (`lg-refract-subtle`, `lg-refract-lens`); sets `data-refraction="supported"` on Chromium. |
+| `useSpringRect` (`hooks/useSpringRect.ts`) | New. Velocity-preserving spring rectangle for moving lenses. |
+| `GlassSegmentedControl` | Rewritten around one shared `.lg-optical-lens` with arrow, Home and End key support. |
+| `GlassSheet` | Exit transition, cached content, focus trap, scroll lock, focus restoration, mobile grabber. |
+| `GlassPopover` | Coordinated exit transition. |
+| `CommandPalette` | Exit transition, moving active-item lens, opaque input and list wells over frosted frame. |
+| `AppLayout` | Shared nav lens, scroll-edge topbar, expanding quick search routing to `/creators?q=` or `/briefs?q=`. |
+| Glass surfaces | Translucent multi-stop fills, masked specular rim (`::after`), calibrated saturation. |

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Authentication } from './pages/Authentication';
 import { AppLayout } from './layouts/AppLayout';
+import { LiquidGlassFilters } from './components/ui/LiquidGlassFilters';
 import { ShapeABrief } from './pages/ShapeABrief';
 import { Creators } from './pages/Creators';
 import { MyBriefs } from './pages/MyBriefs';
@@ -96,15 +97,22 @@ function App() {
   }
 
   if (!isAuthenticated) {
-    return <Authentication onLogin={handleLogin} />;
+    return (
+      <>
+        <LiquidGlassFilters />
+        <Authentication onLogin={handleLogin} />
+      </>
+    );
   }
 
   return (
-    <AppLayout
-      onLogout={handleLogout}
-      userProfile={userProfile}
-      activeCampaignId={activeCampaignId}
-    >
+    <>
+      <LiquidGlassFilters />
+      <AppLayout
+        onLogout={handleLogout}
+        userProfile={userProfile}
+        activeCampaignId={activeCampaignId}
+      >
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route
@@ -134,7 +142,8 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-    </AppLayout>
+      </AppLayout>
+    </>
   );
 }
 

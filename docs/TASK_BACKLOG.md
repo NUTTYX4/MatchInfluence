@@ -78,3 +78,19 @@
 | `FE-01` | 10 | Create `production/frontend-experience`; 3 Hallmark SaaS design directions, baseline audit, screenshots & `DESIGN.md` | High | `VERIFIED` (awaiting user direction selection) | `CP-05` |
 | `FE-02` | 10–11 | Redesign & integrate all screens + Playwright multi-viewport verification | High | `DEFERRED` | Blocked by Design Direction Approval Gate |
 | `REL-01` | 12–13 | Final company deployment handover & Phase 13 release review | High | `DEFERRED` | Blocked by Phase 11 & Production Security Backlog |
+
+
+---
+
+## CP-07 / CP-08 Frontend Tasks
+
+| Task ID | Description | Status | Evidence |
+| :--- | :--- | :---: | :--- |
+| `FE-02` | Lavender Glass React redesign and live API integration (`CP-07`, `44304a2`) | `VERIFIED` (CI verified, run `47624102147`; externally reviewed: functional foundation accepted, visual approval withheld) | 36/36 viewport checks, 27/27 pytest |
+| `CP8-01` | Optical glass material system: translucent multi-stop fills, masked specular rims, progressive Chromium SVG refraction (`LiquidGlassFilters.tsx`), reduced-transparency fallbacks | `IMPLEMENTED` + locally `VERIFIED` (screenshots inspected) | `docs/evidence/frontend/liquid-glass-refinement/` |
+| `CP8-02` | Shared moving spring lens (`useSpringRect.ts`) for segmented controls, platform filter, sidebar nav and command palette | `IMPLEMENTED` + locally `VERIFIED` (rapid-reversal test) | `cp08-verification-metrics.json` |
+| `CP8-03` | Shell refinements: scroll-edge topbar, expanding quick search, popover/sheet/palette exit transitions, focus trap | `IMPLEMENTED` + locally `VERIFIED` | Playwright scenarios 01, 04, 05 |
+| `CP8-04` | Mobile density: compact 2x2 metric grid, search and results above the fold at 390x844 | `IMPLEMENTED` + locally `VERIFIED` | `searchTop=412`, `tableTop=692` |
+| `CP8-05` | Reproducible Playwright motion suite (`scripts/verify_liquid_glass_cp08.mjs`) and 7 `.webm` recordings | `IMPLEMENTED` + locally `VERIFIED` | 36/36 viewports, 0 console errors |
+| `CP8-06` | Firefox/WebKit fallback verification | `BLOCKED` (browsers not installed locally) | Not executed |
+| `CP8-07` | Final visual approval | `AWAITING_EXTERNAL_REVIEW` | Not reviewed |

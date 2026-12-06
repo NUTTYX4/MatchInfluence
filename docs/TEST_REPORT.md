@@ -151,3 +151,18 @@
 | Google reCAPTCHA | **PASSED** (`test_auth_security.py`) | `BLOCKED` | Requires company reCAPTCHA site/secret keys |
 | LLM Provider / Gemini | **PASSED** (resilience/fallback) | `BLOCKED` | Requires company-approved API keys & budget |
 | YouTube Data API / Apify | **PASSED** (bounded job caps) | `BLOCKED` | Requires company-approved API keys & spending limits |
+
+
+### Run 012 - CP-08 Liquid Glass Optical and Motion Refinement (2026-12-06)
+- **Branch:** `production/frontend-experience` (starting checkpoint `44304a2`).
+- **Commands and outcomes:**
+  1. `npm run lint` (`oxlint`): 0 warnings, 0 errors.
+  2. `npm run build`: passed; main JS 319.39 kB (95.33 kB gzip), CSS 46.01 kB (8.58 kB gzip), lazy Analytics 381.16 kB (109.71 kB gzip).
+  3. `npm audit --omit=dev`: 0 vulnerabilities.
+  4. `pytest -q`: 27 passed (17.61 s).
+  5. `node scripts/verify_liquid_glass_cp08.mjs` (Playwright, installed Chrome, live FastAPI + PostgreSQL + ChromaDB + real MiniLM): **36/36 viewport overflow checks passed** (320x568, 390x844, 768x1024, 1024x768, 1440x900, 1920x1080), **0 console errors**.
+     - Defects found and fixed during the run: 4 px overflow on auth at 1024 (ambient orb negative offset), faint heading bleed behind the command palette, a redundant `/auth/refresh` call without a CSRF cookie on cold boot.
+     - Scenario assertions: lens valid after rapid direction reversal (true); nav lens active (true); TikTok absent (true); drawer focus trap (true), `closing` class mid-exit (true), unmounted after exit (true); palette closes cleanly (true); mobile 390x844 search top 412 px and table top 692 px; Glass/Solid and Fluid/Reduced datasets applied.
+- **Measured rendering (headless Chrome with video recording on, per-scenario `requestAnimationFrame` deltas):** average frame interval 7.37-8.78 ms, CLS 0.0003-0.0016, 2-6 frames over 34 ms per scenario. Headless is not vsync-capped, so these figures are **not** a 60 FPS claim; no Chrome trace file was captured.
+- **Not verified:** Firefox and WebKit (not installed), composited text contrast ratios (not measured), that SVG `feDisplacementMap` backdrop refraction visibly renders (progressively enabled on Chromium; screenshots show translucency and rims, but displacement was not isolated), true shared-element morph (the card-to-detail change uses the View Transition API as a root crossfade), Docker CI (pending push).
+- **Evidence:** `docs/evidence/frontend/liquid-glass-refinement/` (7 `.webm`, begin/mid/settled PNGs, `cp08-verification-metrics.json`).

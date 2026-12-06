@@ -52,3 +52,14 @@ Glass belongs primarily to the **navigation and interaction layer** (floating si
 - Motion System: `docs/design/MOTION_SYSTEM.md`
 - Component Inventory: `docs/design/COMPONENT_INVENTORY.md`
 - Screen Status Matrix: `docs/FRONTEND_STATUS.md`
+
+
+---
+
+## 5. CP-08 Liquid Glass Refinement (supersedes opacity values in section 3)
+
+- Palette unchanged. Glass fills are now translucent gradients (about 28-54% for subtle and floating layers, 58-84% for modal layers) over an oatmeal-lavender ambient field, with 165-190% backdrop saturation and a masked specular rim.
+- Dense content (tables, charts, forms, drawer body, palette wells) stays near-opaque.
+- A single moving spring lens marks the selection in every segmented control, the sidebar and the command palette.
+- Chromium gets progressive SVG refraction on glass bars; other engines get blur plus saturation. Reduced transparency swaps all fills for solid surfaces and removes rims.
+- Known limits: native Apple rendering is not reproducible in a browser; Firefox/WebKit and composited contrast were not measured; card-to-detail is a root view-transition crossfade.

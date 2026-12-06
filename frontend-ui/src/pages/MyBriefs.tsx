@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { campaignAPI, type Campaign } from '../api/client';
 import { GlassButton, GlassToolbar, SolidEditorial } from '../components/ui/GlassPrimitives';
 import { HairlineIllustration } from '../components/ui/HairlineIllustration';
@@ -13,12 +13,18 @@ interface MyBriefsProps {
 
 export function MyBriefs({ onSelect }: MyBriefsProps) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const prefs = getPreferences();
 
   const [briefs, setBriefs] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null) setSearchQuery(qParam);
+  }, [searchParams]);
 
   const loadBriefs = () => {
     setLoading(true);

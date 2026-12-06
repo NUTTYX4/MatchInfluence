@@ -26,3 +26,18 @@
 - `10-analytics-desktop-1440.png`
 - `11-settings-desktop-1440.png`, `12-settings-reduced-solid-1440.png`
 - `13-command-palette-desktop-1440.png`
+
+
+## CP-08 Status (Liquid Glass Refinement)
+
+| Area | Implemented | Browser verified (Chromium) | Responsive (6 viewports) | Accessibility | Performance | Externally reviewed |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Glass primitives and moving lens | YES | YES | YES (36/36) | Keyboard and focus trap tested; contrast not measured | Frame deltas sampled, no trace | PENDING |
+| App shell, sidebar lens, scroll-edge topbar | YES | YES | YES | Partial | Sampled | PENDING |
+| Authentication | YES | YES | YES (overflow at 1024 fixed) | Partial | Sampled | PENDING |
+| Command palette | YES | YES | YES | Escape and arrows tested | Sampled | PENDING |
+| Creator detail drawer and mobile sheet | YES | YES | YES | Focus trap, Escape, restore tested | Sampled | PENDING |
+| Mobile density (390x844) | YES | YES | YES | Partial | Sampled | PENDING |
+| Firefox and WebKit | n/a | NOT RUN | n/a | n/a | n/a | n/a |
+
+Evidence: `docs/evidence/frontend/liquid-glass-refinement/`; reproducible script `scripts/verify_liquid_glass_cp08.mjs`.

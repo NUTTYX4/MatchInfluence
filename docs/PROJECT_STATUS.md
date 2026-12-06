@@ -13,3 +13,11 @@
 - **Backend Hardening & Security Closure (`production/backend-hardening`):** `100%` complete (`27/27` pytest passing, strict `pip-audit` passing with `0` unwaived findings, `requirements.lock` committed, real CPU `all-MiniLM-L6-v2` + ChromaDB benchmark verified, Linux CI + production Docker smoke green).
 - **Frontend Redesign (`production/frontend-experience` — `FE-02`):** `100%` implemented in `frontend-ui/src/` using the user-approved **Serene Logic: Lavender Glass** design system (`#847796` / `#5A4E6B` / `#E6D6FA` / `#FAF9F5` / `#EEE0D5`), integrated with live FastAPI cookie/CSRF endpoints, and verified end-to-end across `6` viewports (`320×568` through `1920×1080`, `36/36` zero overflow) with `14` visually inspected screenshots in `docs/evidence/frontend/lavender-glass/`.
 - **Production Release (`REL-01`):** Held at the Final External Review Gate; all production security blockers remain explicitly tracked in `docs/SECURITY.md` (historical credential rotation, 4 no-upstream-fix `chromadb` advisories pending owner approval, email recovery token handling, provider quota enforcement, trusted proxy config, live OAuth/SMTP/reCAPTCHA staging tests).
+
+
+## CP-08 Update (2026-12-06)
+
+- Phase: Liquid Glass optical and motion refinement implemented on `production/frontend-experience`; **awaiting final visual approval**.
+- Locally verified: lint 0/0, build, `npm audit` 0 vulnerabilities, 27/27 pytest, 36/36 viewport checks, 0 console errors.
+- Not verified: Firefox/WebKit, composited contrast, Chrome trace profiling, visible SVG refraction in isolation.
+- Backend and all production security blockers unchanged (see `docs/SECURITY.md`).

@@ -16,3 +16,7 @@
 - `[JOB-01]` Replaced unbounded crawlers with disabled-by-default bounded batch ingestion (`app/services/batch_ingestion.py`) with PostgreSQL advisory lock, stale-first refresh, and per-run/daily/monthly caps.
 - `[DEP-01]`–`[DEP-02]` Added multi-stage `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `railway.toml`, `vercel.json`, pinned `requirements.txt`, sanitized `.env.example`, `scripts/start.sh`, `/health/live`, `/health/ready`, structured JSON logging, SPA static serving, and `.github/workflows/ci.yml`; removed `keep_alive_loop`.
 - `[TEST-01]`–`[REV-01]` Built and ran 14-test isolated PostgreSQL `pytest` suite (14/14 PASS), verified frontend lint/build and live startup/health probes, completed Phase 9 Antigravity self-review, and reached the Backend Approval Gate.
+
+
+## CP-08 (2026-12-06)
+- Liquid Glass optical refinement, shared spring lens, exit transitions, mobile density, reproducible Playwright motion suite and `scripts/seed_e2e_creators.py` (refuses to run in production).

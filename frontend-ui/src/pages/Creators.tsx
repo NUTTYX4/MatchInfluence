@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { flushSync } from 'react-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { campaignAPI, matchAPI, type Campaign, type MatchResult } from '../api/client';
 import {
   GlassButton,
@@ -66,6 +67,7 @@ function BudgetStatusBadge({ creator }: { creator: MatchResult }) {
 
 export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(campaignId);
 
@@ -73,7 +75,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [platformFilter, setPlatformFilter] = useState<'All' | 'YouTube' | 'Instagram'>('All');
   const [budgetFilter, setBudgetFilter] = useState<'all' | 'fit' | 'unknown' | 'over'>('all');
   const [sortBy, setSortBy] = useState<'fit' | 'followers' | 'cpe' | 'authenticity'>('fit');
@@ -116,6 +118,34 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
       setSelectedCampaignId(campaignId);
     }
   }, [campaignId]);
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null) {
+      setSearch(qParam);
+      setPage(1);
+    }
+  }, [searchParams]);
+
+  const openCreatorDetail = (creator: MatchResult) => {
+    const canTransition =
+      typeof document !== 'undefined' &&
+      'startViewTransition' in document &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      document.documentElement.dataset.motion !== 'reduced';
+
+    if (canTransition) {
+      (document as Document & { startViewTransition: (cb: () => void) => void }).startViewTransition(() => {
+        flushSync(() => setSelectedCreator(creator));
+      });
+    } else {
+      setSelectedCreator(creator);
+    }
+  };
+
+  const closeCreatorDetail = () => {
+    setSelectedCreator(null);
+  };
 
   useEffect(() => {
     setShortlist(loadLocalShortlist(selectedCampaignId));
@@ -332,19 +362,17 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
             </div>
           </GlassToolbar>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label="Filter by platform">
-              {(['All', 'YouTube', 'Instagram'] as const).map((plat) => (
-                <button
-                  key={plat}
-                  type="button"
-                  className={`lg-chip ${platformFilter === plat ? 'active' : ''}`}
-                  onClick={() => { setPlatformFilter(plat); setPage(1); }}
-                >
-                  {plat === 'All' ? 'All platforms' : plat}
-                </button>
-              ))}
-            </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+            <GlassSegmentedControl
+              ariaLabel="Filter by platform"
+              value={platformFilter}
+              onChange={(plat) => { setPlatformFilter(plat); setPage(1); }}
+              options={[
+                { value: 'All', label: 'All platforms' },
+                { value: 'YouTube', label: 'YouTube', icon: <YouTubeIcon style={{ width: 14, height: 14 }} /> },
+                { value: 'Instagram', label: 'Instagram', icon: <InstagramIcon style={{ width: 14, height: 14 }} /> },
+              ]}
+            />
             <span className="text-muted" style={{ fontSize: '0.76rem' }}>
               Shortlist selections are stored locally in this browser.
             </span>
@@ -387,9 +415,14 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
                 <tbody>
                   {pagedCreators.map((c) => {
                     const isSaved = shortlist.includes(c.influencer_id);
+                    const isSelected = selectedCreator?.influencer_id === c.influencer_id;
                     const score = Math.round(c.composite_score);
                     return (
-                      <tr key={c.influencer_id} onClick={() => setSelectedCreator(c)}>
+                      <tr
+                        key={c.influencer_id}
+                        data-selected={isSelected ? 'true' : undefined}
+                        onClick={() => openCreatorDetail(c)}
+                      >
                         <td>
                           <div className="creator-id-cell">
                             <div className="creator-avatar">{c.username.replace('@', '').slice(0, 2).toUpperCase()}</div>
@@ -433,9 +466,15 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
             <div className="creators-grid">
               {pagedCreators.map((c) => {
                 const isSaved = shortlist.includes(c.influencer_id);
+                const isSelected = selectedCreator?.influencer_id === c.influencer_id;
                 const score = Math.round(c.composite_score);
                 return (
-                  <SolidEditorial key={c.influencer_id} className="creator-card" onClick={() => setSelectedCreator(c)}>
+                  <SolidEditorial
+                    key={c.influencer_id}
+                    className="creator-card"
+                    data-selected={isSelected ? 'true' : undefined}
+                    onClick={() => openCreatorDetail(c)}
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                       <div className="creator-id-cell">
                         <div className="creator-avatar">{c.username.replace('@', '').slice(0, 2).toUpperCase()}</div>
@@ -512,7 +551,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
       {/* Signature Creator Detail Drawer / Mobile Sheet */}
       <GlassSheet
         open={Boolean(selectedCreator)}
-        onClose={() => setSelectedCreator(null)}
+        onClose={closeCreatorDetail}
         title={selectedCreator ? `@${selectedCreator.username.replace('@', '')}` : ''}
         subtitle={selectedCreator ? `${selectedCreator.platform} · Rank #${selectedCreator.rank}` : undefined}
         footer={
