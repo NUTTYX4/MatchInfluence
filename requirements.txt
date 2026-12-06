@@ -1,4 +1,4 @@
-# Pinned Production Backend Dependencies (Python 3.11 — CP-05 Security Maintenance)
+# Pinned Production Backend Dependencies (Python 3.11 — CP-06 Security Closure)
 fastapi==0.165.2
 starlette==1.10.0
 uvicorn[standard]==0.55.0
@@ -7,7 +7,8 @@ alembic==1.15.2
 asyncpg==0.30.0
 psycopg2-binary==2.9.10
 chromadb==1.5.9
-sentence-transformers==4.1.0
+sentence-transformers==6.3.0
+transformers==5.26.0
 httpx==0.29.0
 pydantic-settings==2.16.4
 email-validator==2.2.0

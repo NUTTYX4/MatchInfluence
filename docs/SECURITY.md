@@ -9,6 +9,8 @@
 | `starlette` / `fastapi` | `0.46.2` / `0.115.12` | `1.10.0` / `0.165.2` | **7** (100% resolved) | Eliminated multipart/range/middleware CVEs |
 | `python-dotenv` | `1.1.0` | `1.2.4` | **1** (100% resolved) | Fixed `PYSEC-2026-2270` (`CVE-2026-28684`) |
 | `pytest` (CI/dev) | `8.3.5` | `9.2.0` (`pytest-asyncio==1.5.0`) | **1** (100% resolved) | Fixed `PYSEC-2026-1845` (`CVE-2025-71176`) |
+| `sentence-transformers` | `4.1.0` | `6.3.0` | **1** (100% resolved) | Fixed ML dependency advisory in `CP-06` |
+| `transformers` | `4.57.6` | `5.26.0` | **6** (100% resolved) | Fixed all 6 HuggingFace Transformers advisories in `CP-06` |
 | `react-router` / `react-router-dom` | `7.18.2` | Resolved via `npm audit fix` | **2** (100% resolved) | `npm audit --omit=dev` reports **0 vulnerabilities** |
 
 ### Explicitly Documented No-Upstream-Fix Advisories (CI Strict Gate Exceptions)

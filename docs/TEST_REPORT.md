@@ -87,6 +87,30 @@
   - `docker-build-and-smoke` (clean Linux multi-stage CPU-only image build, non-root `uid 10001`, LF `scripts/start.sh`, **production-mode** startup with synthetic credentials, `/health/live`, `/health/ready`, SPA `/`, `/auth/config`, actual ChromaDB 384-dim vector insertion & retrieval before and after `docker restart`, PostgreSQL `pg_dump`/`psql` backup & restore on disposable data, container stats, graceful `docker stop`): **PASSED (`success`)**
 - **Overall Conclusion:** **`success`** (all 3 jobs completed successfully)
 
+### Run 008 — Remote GitHub Actions Strict Audit Check on `CP-05` (`dda3034` / `5373dc5`) — 2026-12-06
+- **CI Runs:**
+  - Backend (`production/backend-hardening`): https://github.com/NUTTYX4/MatchInfluence/actions/runs/47619526957
+  - Frontend (`production/frontend-experience`): https://github.com/NUTTYX4/MatchInfluence/actions/runs/47619862889
+- **Results:**
+  - `frontend-build`: **PASSED (`success`)**
+  - `backend-tests` (`pip-audit` strict gate): **FAILED** — 1 advisory on `sentence-transformers==4.1.0` and 6 advisories on `transformers==4.57.6` (4 no-upstream-fix `chromadb` advisories explicitly waived pending owner approval).
+- **Remediation:** Upgraded to `sentence-transformers==6.3.0` and `transformers==5.26.0` in CP-06 Part A.
+
+### Run 009 — Local `CP-06` Part A ML Security Closure, Strict Audit & Real Embedding Benchmark (2026-12-06)
+- **Tested Revision:** `CP-06` Part A working tree on `production/backend-hardening` (based on `dda3034`)
+- **Resolved Dependency Set:** `torch==2.6.0+cpu`, `sentence-transformers==6.3.0`, `transformers==5.26.0`, `huggingface-hub==2.6.0`, `tokenizers==0.23.3`, `chromadb==1.5.9`, `fastapi==0.165.2`, `starlette==1.10.0`, `PyJWT==2.15.1`, `python-dotenv==1.2.4` (full 149-package resolved lock saved in `requirements.lock`).
+- **Executed Commands & Outcomes:**
+  1. `pip-audit -r requirements.txt --desc off --ignore-vuln PYSEC-2026-311 --ignore-vuln PYSEC-2026-3813 --ignore-vuln PYSEC-2026-3814 --ignore-vuln PYSEC-2026-3815`
+     - **Result:** **PASSED (`exit 0`)** — `No known vulnerabilities found, 4 ignored` (0 vulnerabilities in `sentence-transformers==6.3.0`, `transformers==5.26.0`, `torch==2.6.0+cpu`, `PyJWT==2.15.1`, `starlette==1.10.0`, `fastapi==0.165.2`).
+  2. `pytest -v` (isolated PostgreSQL 16 `matchinfluence_test_ci`)
+     - **Passed:** `27` | **Failed:** `0` | **Skipped:** `0` | **Duration:** `17.89s`
+  3. Real CPU ML Workload (`all-MiniLM-L6-v2` real model load, 384-dim embedding generation, ChromaDB `PersistentClient` upsert, cosine similarity query & top-match assertion):
+     - **Result:** **PASSED (`exit 0`)** — `top_match = creator-tech` (`cosine_dist = 0.2908`, 384-dim validated).
+     - **Cold Model Load + First Embedding:** `6746.8 ms` (`6.75 s`)
+     - **Warm Embedding Latency (avg):** `8.0 ms`
+     - **End-to-End Query Embed + ChromaDB Match Latency:** `11.7 ms`
+     - **Memory Footprint (Windows Working Set RSS):** Base `67.7 MB` -> Post-Load `512.1 MB` -> Peak `512.1 MB` (delta `+444.4 MB`).
+
 ---
 
 ## External Provider Live Verification Matrix (Company Credentials Required)
