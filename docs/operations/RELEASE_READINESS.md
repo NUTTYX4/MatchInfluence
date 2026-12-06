@@ -81,7 +81,7 @@ Measured in `docs/evidence/v2/scale_and_failure_benchmark.json` on disposable `p
 ### 5. Rollback Instructions
 1. **Runtime rollback:** Switch `railway.toml` `dockerfilePath` back to root `Dockerfile`, set `EMBEDDING_BACKEND=torch`, `VECTOR_BACKEND=chroma`, `MATCHING_ALGORITHM=cp11_default`.
 2. **Schema rollback:** `python -m alembic downgrade e5f6a7b8c9d0` (drops `influencer_vectors`, `ingestion_provider_quotas`, `creator_provenance_records` without touching `influencers` or dropping the shared `vector` extension).
-3. **Git rollback:** Reset `production/pre-production-testing` to prior verified SHA (e.g., `a694f7963c82c5f4749b571d49d1f225759605fa`).
+3. **Application rollback:** Redeploy a prior verified image or SHA after checking schema compatibility. Record any Git rollback as a new revert commit on the appropriate branch.
 
 ### 6. Authorized Real Creator Pilot Plan (`CP-16` Ready)
 - Target: `50` unique validated creators (`10` per niche across Tech, Fashion, Food, Education/Coding, Travel) using `app/services/ingestion_v2/` (`youtube_data_api_v3` 30-day TTL, `instagram_graph_api` OAuth consent, `first_party_creator_portal`), expanding in bounded batches toward `500` ONLY after written company admin approval of provider terms, derived-metric permissions, retention/deletion, and daily quota budgets.

@@ -97,3 +97,4 @@ Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks
 - Added versioned campaign embedding and explanation caches with tenant-scoped keys. Fresh runs query the current catalogue. Removed redundant auth and match reads, skipped the warm pgvector count and batched match-result inserts.
 - Enforced verified TLS, required reCAPTCHA, gated the staging SPA and API, separated migration credentials and disabled staging auto-deploy, inference and background ingestion.
 - Updated the existing Render benchmark with offline ONNX creator vectors, cgroup and process attribution, SQL counts, catalogue change, edit/rematch, four simultaneous campaigns and restart checks.
+- Confirmed four green candidate CI jobs for `6e43535` and recorded the provider account access blockers. [Run 47677238547](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47677238547)
