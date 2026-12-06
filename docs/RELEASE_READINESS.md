@@ -16,3 +16,7 @@ The CP-08 regression rerun passed 36 viewport checks and recorded zero console e
 INR support remains open. The campaign and creator schemas store numeric monetary amounts without currency metadata. Changing the reporting symbol does not establish comparable amounts. A live INR comparison and analytics export require persisted currency and a decision on historic creator pricing units.
 
 Production blockers include historical credential rotation, ChromaDB advisory exception review, trusted proxy configuration, recovery token storage and expiry, provider billing and quota enforcement, production sender domain, OAuth callbacks and CAPTCHA settings, and Railway staging validation. [Security backlog](SECURITY.md) · [Local test plan](LOCAL_TEST_PLAN.md)
+
+## CP-09C Gmail acceptance · 2026-12-06
+
+Gmail local authentication and real verification passed. The QA account remains the existing account, now verified. Recovery email SMTP acceptance passed. Inbox confirmation, reset and browser session acceptance remain pending. The local Gmail adapter does not change the verified-domain requirement for production Resend.

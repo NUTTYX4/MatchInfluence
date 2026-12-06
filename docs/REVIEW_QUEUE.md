@@ -131,3 +131,7 @@ Review the startup smoke, fixture regression and scope of legacy email scrubbing
 ## CP-09E local gates · Awaiting independent review
 
 Docker and the fixture browser regression passed. Live QA and final acceptance are still open. Review the updated layout evidence and the exact provider distinction. [Test report](TEST_REPORT.md) · [Readiness](RELEASE_READINESS.md)
+
+## CP-09C Gmail acceptance · 2026-12-06
+
+Gmail local transport check is ready for independent review. SMTP 235, one-attempt verification send, receipt confirmation and verified database state were observed. Password recovery send passed at the SMTP boundary. Password reset, browser session and production readiness remain open.

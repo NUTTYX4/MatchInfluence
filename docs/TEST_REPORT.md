@@ -190,3 +190,7 @@ Windows Docker Desktop Linux engine 29.9.3. `docker --context desktop-linux buil
 Latest Chrome sidebar checks passed after removing the collapse timer that could interrupt the lens. Two repetitions observed 23 and 22 intermediate frames. The recorded repetition observed 18. Final lint and TypeScript/Vite build passed.
 
 Live email resend returned app HTTP 200 and provider HTTP 403. One outbox attempt, failed status, body absent. Live delivery failed. [Provider report](PROVIDER_VERIFICATION.md)
+
+## CP-09C Gmail acceptance · 2026-12-06
+
+The restarted localhost backend passed liveness, PostgreSQL and ChromaDB readiness, and the verification and reset routes returned HTTP 200. The read-only PostgreSQL startup preflight confirmed Alembic head. Gmail SMTP passed validated STARTTLS and authentication. One verification email and one recovery email were accepted in one attempt each. Both outbox rows lacked a message body, and both issued tokens were hashed and matched configured lifetimes. The owner confirmed receipt and completed verification, corroborated by a read-only database check. Anonymous profile returned 401. Recovery completion and authenticated browser checks await owner action.

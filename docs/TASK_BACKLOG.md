@@ -122,3 +122,7 @@ CP-09B sidebar, shared lens and navigation/authentication copy are implemented a
 ## Latest CP-09 gate outcomes
 
 CP-09C real send is `FAILED` for the configured sender and `BLOCKED` for further attempts pending an authorized alternative. CP-09E Docker build and local smoke are `VERIFIED`. Complete release acceptance remains `BLOCKED` by the live QA journey, provider consent and CP-09D. Repository search found Gemini configuration fields but no runtime Gemini discovery adapter in the current Python application. CP-09D requires an adapter and an authorized model in addition to the currency work. [Release readiness](RELEASE_READINESS.md)
+
+## CP-09C Gmail acceptance · 2026-12-06
+
+CP-09C Gmail SMTP authentication and email verification are VERIFIED. Password recovery email send is VERIFIED at the SMTP boundary. Reset completion, session persistence, Remember Me, invalid password, profile and logout are IN_PROGRESS. Gemini model selection and runtime integration stay open.

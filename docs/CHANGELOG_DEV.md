@@ -36,3 +36,7 @@ Added a read-only Windows startup preflight and same-origin build launcher, docu
 ## CP-09 local gates follow-up
 
 Removed a delayed sidebar refresh that could interrupt an ongoing route transition, clarified estimated cost-per-engagement and reporting currency copy, and excluded nested local env files from the Docker context. Verified the local production image and recorded one unsuccessful live email attempt.
+
+## CP-09C Gmail acceptance · 2026-12-06
+
+Configured local Gmail sender alignment and recorded live STARTTLS, verification and recovery-mail evidence. Kept the HTTPS transactional email adapter available for production.

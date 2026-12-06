@@ -29,3 +29,9 @@ No inference request was sent after the failed catalog/model checks. Gemini quot
 ## CP-09C transactional delivery follow-up
 
 The QA application account exists and remains unverified. The app's resend endpoint returned its generic HTTP 200 response. The new outbox record shows one failed delivery, provider HTTP 403 and an empty message body. The provider response body was excluded from the evidence. Resend’s test-domain recipient policy is a likely cause. Check the exact reason in the provider dashboard and supply an authorized sender or approved transport before repeating the request. [Resend Logs and 403 guidance](https://resend.com/changelog/improved-logs-visibility)
+
+## CP-09C Gmail acceptance · 2026-12-06
+
+Gmail SMTP replaced Resend for local acceptance. The configured Gmail mailbox authenticated with SMTP 235 on port 587 after STARTTLS 220 with certificate validation and TLS 1.3. The local From address was aligned to the authenticated mailbox. The app accepted one verification resend and one recovery request. Each outbox row recorded one attempt, sent status, and an empty body. The owner confirmed verification email receipt and completed the localhost link. PostgreSQL confirmed the existing QA account is verified. Recovery SMTP acceptance passed. Inbox receipt and completion remain pending.
+
+Gemini authenticated catalog returned HTTP 200, but the configured model was absent from the generation-capable results and its direct metadata lookup returned 404. Select an eligible model before attempting inference. Runtime Google and Microsoft flags are enabled and callbacks match the expected localhost routes. The Microsoft authority and tenant allowlist were syntax-checked. CAPTCHA is enabled and permits localhost. Interactive OAuth and CAPTCHA evidence remain separate.

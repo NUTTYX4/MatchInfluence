@@ -8,3 +8,7 @@
 6. Run the backend audit, frontend lint and build, Chromium checks, other installed browser engines, and Docker smoke. Record failures and unexecuted checks in the test report. Publish the checkpoint for independent review.
 
 The Docker smoke can follow the production job in `.github/workflows/ci.yml` with fresh synthetic credentials, a disposable PostgreSQL container, and an internal local network. Use container-local probes to avoid publishing any port. Keep production credentials out of the build context and container environments.
+
+## CP-09C Gmail acceptance · 2026-12-06
+
+Use the verified QA account. After password recovery, verify login, Remember Me, survival across reload, profile retrieval and logout, then confirm an anonymous profile request returns 401. Run the invalid-password case with live CAPTCHA enabled. Confirm the recovery link in the inbox and test login with the newly set application password.

@@ -28,3 +28,7 @@ npm.cmd run dev -- --host localhost --port 5173 --strictPort
 ```
 
 Open `http://localhost:5173`. Keep registration and recovery acceptance on the same-origin URL. Configure a sender authorized by the selected transport, and enter QA credentials only through the local app. [Provider verification](PROVIDER_VERIFICATION.md)
+
+## CP-09C Gmail acceptance · 2026-12-06
+
+Gmail SMTP is for local testing. Set the SMTP transport, Gmail host, port 587, STARTTLS, and the same authorized mailbox in SMTP_USERNAME and SMTP_FROM_EMAIL. Use an app password in the ignored local configuration. Generate distinct values for JWT_SECRET_KEY and INTERNAL_INGEST_API_KEY. Restart the backend after replacing local values. Rotating the JWT signing secret invalidates existing signed access tokens. For production email, retain the Resend HTTPS API adapter and configure a verified sender domain authorized for the production recipients.

@@ -46,3 +46,7 @@ The latest `[CP-09C]` commit contains the Windows launcher and preflight, .env.e
 ## Latest local gate handoff
 
 Pushed CP-09A `2187f079237c76ba1de627825c6ad04b10f44f77`, CP-09B `9a9265be9b07583de2ed98a5e10050a9d7ba0825`, and CP-09C startup `843a24e08a7c0e4a8943b3f05200bcfa8030bb0c`. The latest follow-up is identified by `[CP-09E local gates]` in `git log`. It refines the sidebar timing and copy, updates Docker context exclusions, and records the live email and production smoke outcomes. Next task CP-09C real authentication. The existing unverified QA account received no email because Resend rejected the sole attempt. Check Logs, choose an authorized sender or provider, then resend once and pause for mailbox confirmation. See TEST_REPORT.md for reproduced commands and RELEASE_READINESS.md for remaining acceptance work. Use `git status --short --branch` before resuming.
+
+## CP-09C Gmail acceptance · 2026-12-06
+
+The local backend was restarted on the expected origin. Local SMTP credentials authenticated and the two newly generated secrets are separate and ignored. The owner received the verification email and the QA account is now verified. One password recovery message was accepted by Gmail. The next step is completing password reset and sign-in with Remember Me, then checking session persistence, profile and logout. Current Gemini model lookup returned 404 although the authorized catalog is available. Preserve the existing user edit to the example env file.
