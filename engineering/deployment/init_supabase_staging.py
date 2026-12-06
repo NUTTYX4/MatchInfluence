@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import ctypes
+from ctypes import wintypes
 import json
 import os
 import re
@@ -30,12 +32,16 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 import asyncpg
+from sqlalchemy import text as sa_text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
+
+from app.database import _build_connect_args
 
 EXPECTED_ALEMBIC_HEAD = "f6a7b8c9d0e1"
 DML_TABLES = (
@@ -59,6 +65,61 @@ DML_TABLES = (
 )
 EXPECTED_TABLES = ("alembic_version", *DML_TABLES)
 _ROLE_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
+_PROJECT_REF_RE = re.compile(r"^[a-z0-9]{10,32}$")
+DEFAULT_CA_PATH = REPO_ROOT / "tmp" / "supabase-ca.pem"
+_APPROVED_CRED_TARGETS = (
+    "MatchInfluence/MIGRATION_DATABASE_URL",
+    "MatchInfluence/RUNTIME_DATABASE_URL",
+    "MatchInfluence/DATABASE_URL",
+)
+
+
+def _read_explicit_win_generic_cred(target_name: str) -> str | None:
+    """Read ONLY an explicitly named Windows Generic Credential without enumeration."""
+    if sys.platform != "win32" or not target_name:
+        return None
+
+    class _FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+    class _CREDENTIALW(ctypes.Structure):
+        _fields_ = [
+            ("Flags", wintypes.DWORD),
+            ("Type", wintypes.DWORD),
+            ("TargetName", wintypes.LPWSTR),
+            ("Comment", wintypes.LPWSTR),
+            ("LastWritten", _FILETIME),
+            ("CredentialBlobSize", wintypes.DWORD),
+            ("CredentialBlob", ctypes.POINTER(ctypes.c_ubyte)),
+            ("Persist", wintypes.DWORD),
+            ("AttributeCount", wintypes.DWORD),
+            ("Attributes", ctypes.c_void_p),
+            ("TargetAlias", wintypes.LPWSTR),
+            ("UserName", wintypes.LPWSTR),
+        ]
+
+    advapi32 = ctypes.windll.advapi32
+    advapi32.CredReadW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(ctypes.POINTER(_CREDENTIALW))]
+    advapi32.CredReadW.restype = wintypes.BOOL
+    advapi32.CredFree.argtypes = [ctypes.c_void_p]
+    advapi32.CredFree.restype = None
+
+    cred_ptr = ctypes.POINTER(_CREDENTIALW)()
+    ok = advapi32.CredReadW(target_name, 1, 0, ctypes.byref(cred_ptr))
+    if not ok or not cred_ptr:
+        return None
+    try:
+        size = int(cred_ptr.contents.CredentialBlobSize or 0)
+        if size <= 0 or not cred_ptr.contents.CredentialBlob:
+            return None
+        raw = bytes(cred_ptr.contents.CredentialBlob[:size])
+        try:
+            text_val = raw.decode("utf-16-le").rstrip("\x00")
+        except UnicodeDecodeError:
+            text_val = raw.decode("utf-8", errors="ignore").rstrip("\x00")
+        return text_val.strip() or None
+    finally:
+        advapi32.CredFree(cred_ptr)
 
 
 def _normalize_asyncpg_dsn(raw_url: str) -> str:
@@ -70,14 +131,32 @@ def _normalize_asyncpg_dsn(raw_url: str) -> str:
     return url
 
 
+def parse_db_identity(raw_url: str) -> tuple[str | None, str | None]:
+    """Parse `(pg_role, project_ref)` including Supavisor `<role>.<project_ref>` usernames."""
+    parsed = urlparse(_normalize_asyncpg_dsn(raw_url))
+    username = unquote(parsed.username) if parsed.username else None
+    if not username:
+        return None, None
+    if "." in username:
+        pg_role, project_ref = username.split(".", 1)
+        clean_role = _validated_role(pg_role)
+        clean_ref = project_ref.strip().lower()
+        if not _PROJECT_REF_RE.match(clean_ref):
+            raise ValueError(f"Invalid Supabase project ref in DB username: {clean_ref!r}")
+        return clean_role, clean_ref
+    return _validated_role(username), None
+
+
 def _sanitize_dsn(raw_url: str) -> dict[str, Any]:
     parsed = urlparse(_normalize_asyncpg_dsn(raw_url))
+    pg_role, project_ref = parse_db_identity(raw_url)
     return {
         "scheme": parsed.scheme,
         "host": parsed.hostname,
         "port": parsed.port or 5432,
         "database": parsed.path.lstrip("/") or "postgres",
-        "username": parsed.username,
+        "role": pg_role,
+        "project_ref": project_ref,
     }
 
 
@@ -283,12 +362,54 @@ async def _inspect_state(
     }
 
 
+async def _ensure_runtime_role_exists(
+    conn: asyncpg.Connection,
+    *,
+    runtime_role: str | None,
+    runtime_password: str | None,
+) -> list[str]:
+    if not runtime_role:
+        return []
+    exists = await conn.fetchval("SELECT 1 FROM pg_roles WHERE rolname = $1", runtime_role)
+    if exists:
+        return []
+    if not runtime_password:
+        raise RuntimeError(
+            f"Runtime role '{runtime_role}' does not exist and no runtime password was provided "
+            "(supply password inside RUNTIME_DATABASE_URL or RUNTIME_DB_PASSWORD)."
+        )
+    async with conn.transaction():
+        await conn.fetchval("SELECT set_config('mi.runtime_role', $1, true)", runtime_role)
+        await conn.fetchval("SELECT set_config('mi.runtime_pw', $1, true)", runtime_password)
+        await conn.execute(
+            """
+            DO $$
+            DECLARE
+                r text := current_setting('mi.runtime_role');
+                p text := current_setting('mi.runtime_pw');
+            BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                    EXECUTE format(
+                        'CREATE ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS CONNECTION LIMIT 5 PASSWORD %L',
+                        r, p
+                    );
+                END IF;
+                EXECUTE format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), r);
+            END
+            $$;
+            """
+        )
+    return [f"created_runtime_role:{runtime_role}"]
+
+
 async def _apply_hardening_and_grants(
     conn: asyncpg.Connection,
     *,
     runtime_role: str | None,
+    runtime_password: str | None = None,
 ) -> dict[str, Any]:
     actions: list[str] = []
+    actions.extend(await _ensure_runtime_role_exists(conn, runtime_role=runtime_role, runtime_password=runtime_password))
     roles = [
         r["rolname"]
         for r in await conn.fetch(
@@ -373,6 +494,42 @@ async def _verify_runtime_connection(
         except asyncpg.InsufficientPrivilegeError:
             alembic_write_blocked = True
 
+        sa_url = (
+            runtime_url
+            if runtime_url.startswith("postgresql+asyncpg://")
+            else "postgresql+asyncpg://" + _normalize_asyncpg_dsn(runtime_url)[len("postgresql://"):]
+        )
+        cargs = _build_connect_args(
+            sa_url,
+            ssl_mode,
+            search_path=search_path,
+            statement_cache_size=cache_size,
+            root_cert=root_cert,
+        )
+        cargs["timeout"] = 10.0
+        cargs["command_timeout"] = 10.0
+        pool_engine = create_async_engine(
+            sa_url,
+            pool_size=2,
+            max_overflow=0,
+            pool_pre_ping=True,
+            pool_recycle=300,
+            connect_args=cargs,
+        )
+        try:
+            session_maker = async_sessionmaker(bind=pool_engine, expire_on_commit=False, class_=AsyncSession)
+
+            async def _probe_session() -> tuple[int, int]:
+                async with session_maker() as s:
+                    one = int((await s.execute(sa_text("SELECT 1"))).scalar() or 0)
+                    cnt = int((await s.execute(sa_text("SELECT count(*) FROM public.influencer_vectors"))).scalar() or 0)
+                    return one, cnt
+
+            r1, r2 = await asyncio.gather(_probe_session(), _probe_session())
+            bounded_pool_concurrent_ok = (r1[0] == 1 and r2[0] == 1 and r1[1] >= 0 and r2[1] >= 0)
+        finally:
+            await pool_engine.dispose()
+
         return {
             "sanitized_target": _sanitize_dsn(runtime_url),
             "tls": _extract_tls_info(rconn),
@@ -381,28 +538,82 @@ async def _verify_runtime_connection(
             "vector_count": vec_count,
             "ddl_blocked": ddl_blocked,
             "alembic_version_write_blocked": alembic_write_blocked,
+            "bounded_pool_concurrent_ok": bounded_pool_concurrent_ok,
         }
     finally:
         await rconn.close()
 
 
-async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
-    migration_url = (os.getenv("MIGRATION_DATABASE_URL") or "").strip()
-    if not migration_url:
-        raise RuntimeError("MIGRATION_DATABASE_URL environment variable is required.")
+def _is_local_host_url(raw_url: str) -> bool:
+    host = (urlparse(_normalize_asyncpg_dsn(raw_url)).hostname or "").lower()
+    return host in {"", "localhost", "127.0.0.1", "::1"}
 
-    runtime_url = (os.getenv("RUNTIME_DATABASE_URL") or "").strip() or None
-    runtime_role = _validated_role(os.getenv("RUNTIME_DB_ROLE"))
-    if runtime_role is None and runtime_url:
-        runtime_role = _validated_role(urlparse(_normalize_asyncpg_dsn(runtime_url)).username)
+
+async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
+    migration_url = (
+        (os.getenv("MIGRATION_DATABASE_URL") or "").strip()
+        or (_read_explicit_win_generic_cred("MatchInfluence/MIGRATION_DATABASE_URL") or "")
+    )
+    if not migration_url:
+        raise RuntimeError(
+            "MIGRATION_DATABASE_URL environment variable (or Windows Credential Manager 'MatchInfluence/MIGRATION_DATABASE_URL') is required."
+        )
 
     ssl_mode = (os.getenv("DATABASE_SSL_MODE") or "verify-full").strip().lower()
+    allow_local = bool(getattr(args, "allow_local_host", False) or ssl_mode == "disable")
+
+    runtime_url = (
+        (os.getenv("RUNTIME_DATABASE_URL") or "").strip()
+        or (_read_explicit_win_generic_cred("MatchInfluence/RUNTIME_DATABASE_URL") or "")
+    ) or None
+    if not runtime_url:
+        env_db = (os.getenv("DATABASE_URL") or "").strip()
+        if env_db and (allow_local or not _is_local_host_url(env_db)):
+            runtime_url = env_db
+        else:
+            cred_db = _read_explicit_win_generic_cred("MatchInfluence/DATABASE_URL") or ""
+            if cred_db and (allow_local or not _is_local_host_url(cred_db)):
+                runtime_url = cred_db
+
+    migration_role, migration_project_ref = parse_db_identity(migration_url)
+    runtime_role = _validated_role(os.getenv("RUNTIME_DB_ROLE"))
+    runtime_project_ref: str | None = None
+    runtime_password: str | None = (os.getenv("RUNTIME_DB_PASSWORD") or "").strip() or None
+    if runtime_url:
+        parsed_rt = urlparse(_normalize_asyncpg_dsn(runtime_url))
+        rt_role, runtime_project_ref = parse_db_identity(runtime_url)
+        if runtime_role is None:
+            runtime_role = rt_role
+        if runtime_password is None and parsed_rt.password:
+            runtime_password = unquote(parsed_rt.password)
+
+    if migration_role and runtime_role and runtime_role == migration_role:
+        raise RuntimeError("Runtime role must be a separate least-privilege role, not the migration role.")
+
     root_cert = (os.getenv("DATABASE_SSL_ROOT_CERT") or "").strip() or None
+    if not root_cert and ssl_mode != "disable" and DEFAULT_CA_PATH.is_file():
+        root_cert = str(DEFAULT_CA_PATH)
     search_path = (os.getenv("DATABASE_SEARCH_PATH") or "public,extensions").strip()
     cache_size = int(os.getenv("DATABASE_STATEMENT_CACHE_SIZE") or "0")
 
     target_info = _sanitize_dsn(migration_url)
     host = (target_info.get("host") or "").lower()
+    expected_ref = (
+        args.expected_project_ref.strip().lower()
+        if args.expected_project_ref is not None
+        else ("kwvvccntkfwksfzekjem" if host.endswith(".pooler.supabase.com") else "")
+    )
+    if expected_ref:
+        if migration_project_ref != expected_ref:
+            raise RuntimeError(
+                f"Target project ref mismatch for migration URL: expected '{expected_ref}', got '{migration_project_ref}'."
+            )
+        if runtime_url and (urlparse(_normalize_asyncpg_dsn(runtime_url)).hostname or "").lower().endswith(".pooler.supabase.com"):
+            if runtime_project_ref != expected_ref:
+                raise RuntimeError(
+                    f"Target project ref mismatch for runtime URL: expected '{expected_ref}', got '{runtime_project_ref}'."
+                )
+
     session_pooler_port_ok = (not host.endswith(".pooler.supabase.com")) or target_info.get("port") == 5432
     if not session_pooler_port_ok:
         raise RuntimeError(
@@ -456,7 +667,11 @@ async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
                 search_path=search_path,
                 cache_size=cache_size,
             )
-            hardening = await _apply_hardening_and_grants(conn, runtime_role=runtime_role)
+            hardening = await _apply_hardening_and_grants(
+                conn,
+                runtime_role=runtime_role,
+                runtime_password=runtime_password,
+            )
             apply_report["alembic_upgrade_exit_code"] = proc.returncode
             apply_report.update(hardening)
 
@@ -478,6 +693,7 @@ async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
         "script": "init_supabase_staging.py",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "mode": "apply" if args.apply else "check_only",
+        "confirmed_project_ref": migration_project_ref or (expected_ref or None),
         "migration_target": target_info,
         "ssl_mode": ssl_mode,
         "root_cert_configured": bool(root_cert),
@@ -496,6 +712,8 @@ def main() -> int:
     mode.add_argument("--check-only", action="store_true", help="Inspect connectivity, TLS, extensions, tables, and RLS without mutating")
     mode.add_argument("--apply", action="store_true", help="Enable pgvector, run alembic upgrade head, and apply least-privilege + RLS")
     parser.add_argument("--allow-existing-data", action="store_true", help="Allow running even if non-synthetic influencers exist")
+    parser.add_argument("--allow-local-host", action="store_true", help="Allow localhost DATABASE_URL fallback for local Docker rehearsals")
+    parser.add_argument("--expected-project-ref", type=str, default=None, help="Verify Supabase project reference in Supavisor username")
     parser.add_argument("--out-json", type=Path, default=None, help="Write sanitized verification report JSON")
     args = parser.parse_args()
 

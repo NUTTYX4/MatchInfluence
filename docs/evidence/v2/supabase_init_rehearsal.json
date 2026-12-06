@@ -1,13 +1,15 @@
 {
   "script": "init_supabase_staging.py",
-  "generated_at_utc": "2026-12-06T18:10:31.008764+00:00",
+  "generated_at_utc": "2026-12-06T18:40:42.797326+00:00",
   "mode": "apply",
+  "confirmed_project_ref": null,
   "migration_target": {
     "scheme": "postgresql",
     "host": "127.0.0.1",
-    "port": 55318,
+    "port": 64635,
     "database": "postgres",
-    "username": "postgres"
+    "role": "postgres",
+    "project_ref": null
   },
   "ssl_mode": "disable",
   "root_cert_configured": false,
@@ -61,14 +63,14 @@
     "anon_role_read_blocked": null,
     "roles_present": [
       "anon",
-      "authenticated",
-      "mi_runtime_user"
+      "authenticated"
     ]
   },
   "apply_report": {
     "mode": "apply",
     "alembic_upgrade_exit_code": 0,
     "actions": [
+      "created_runtime_role:mi_runtime_user",
       "revoked_public_table_and_sequence_privileges",
       "revoked_anon_table_and_sequence_privileges",
       "revoked_authenticated_table_and_sequence_privileges",
@@ -163,9 +165,10 @@
     "sanitized_target": {
       "scheme": "postgresql",
       "host": "127.0.0.1",
-      "port": 55318,
+      "port": 64635,
       "database": "postgres",
-      "username": "mi_runtime_user"
+      "role": "mi_runtime_user",
+      "project_ref": null
     },
     "tls": {
       "tls_active": false
@@ -174,6 +177,7 @@
     "vector_table_readable": true,
     "vector_count": 0,
     "ddl_blocked": true,
-    "alembic_version_write_blocked": true
+    "alembic_version_write_blocked": true,
+    "bounded_pool_concurrent_ok": true
   }
 }

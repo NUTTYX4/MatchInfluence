@@ -411,3 +411,30 @@ async def test_authorized_pilot_cli_requires_approval_and_executes_idempotent_tt
     purged = await pipe.propagate_expired_deletions(db_session, now=now)
     assert purged["expired_provenance_removed"] == 1
     assert purged["vectors_deleted"] == 1
+
+
+@pytest.mark.asyncio
+async def test_supabase_supavisor_identity_parsing_and_role_separation(monkeypatch):
+    from engineering.deployment import init_supabase_staging as supa_init
+
+    assert supa_init.parse_db_identity(
+        "postgresql+asyncpg://postgres.kwvvccntkfwksfzekjem:secret@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres"
+    ) == ("postgres", "kwvvccntkfwksfzekjem")
+    assert supa_init.parse_db_identity(
+        "postgresql+asyncpg://mi_runtime.kwvvccntkfwksfzekjem:pw%40123@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres"
+    ) == ("mi_runtime", "kwvvccntkfwksfzekjem")
+    assert supa_init._read_explicit_win_generic_cred("MatchInfluence/__nonexistent_test_target__") is None
+
+    # Role separation must reject using the privileged migration role as runtime role
+    monkeypatch.setenv(
+        "MIGRATION_DATABASE_URL",
+        "postgresql+asyncpg://postgres.kwvvccntkfwksfzekjem:secret@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres",
+    )
+    monkeypatch.setenv(
+        "RUNTIME_DATABASE_URL",
+        "postgresql+asyncpg://postgres.kwvvccntkfwksfzekjem:secret@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres",
+    )
+    with pytest.raises(RuntimeError, match="separate least-privilege role"):
+        await supa_init.run_cli(
+            SimpleNamespace(check_only=True, apply=False, allow_existing_data=False, allow_local_host=False, expected_project_ref=None, out_json=None)
+        )

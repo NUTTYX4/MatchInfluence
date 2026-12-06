@@ -110,3 +110,17 @@ Northflank advertises an always-on Sandbox with two services, two jobs, one data
 3. **Render Staging Secrets & Deploy (`CP-15S` / `CP-15T`):** On existing service `srv-dcaq0n2vcj2c73ari3o0` (`matchinfluence-staging`, Blueprint `exs-dcapsac0916s73d2ump0`), upload secret file `/etc/secrets/supabase-ca.pem` and populate all 11 `sync: false` environment variables (`EMAIL_API_URL`, `EMAIL_API_KEY`, `SMTP_FROM_EMAIL`, runtime `DATABASE_URL`, independent >=32-char `JWT_SECRET_KEY`, `STAGING_ACCESS_TOKEN` >=43 chars, `INTERNAL_INGEST_API_KEY`, `FRONTEND_URL`, `ALLOWED_ORIGINS`, `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY`). Deploy the CI-verified `production/pre-production-testing` commit.
 4. **Synthetic `50 -> 500` Cloud Acceptance (`CP-15V`):** From an operator environment targeting the initialized staging DB, execute `python engineering/validation/load_staging_synthetic_catalogue.py --stages 50,100,250,500 --env-label hosted_staging --out-json docs/evidence/v2/hosted_synthetic_scale_50_500.json`.
 5. **Security & Pilot Gates (`CP-16` / `CP-17`):** Review public GitHub repository visibility (`NUTTYX4/MatchInfluence`), rotate historical credentials tracked in `docs/security/SECURITY.md`, and run `python engineering/utilities/run_authorized_pilot_v2.py --admin-approval-ref <ID> ...` only after written provider approval.
+
+#### Zero-Echo PowerShell Secret Store & Initialization Commands (Windows)
+
+```powershell
+# 1. Prompt masked credentials without printing or saving to shell history as literals:
+$mig = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host "MIGRATION_DATABASE_URL" -AsSecureString)))
+$rt  = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host "RUNTIME_DATABASE_URL (separate mi_runtime role)" -AsSecureString)))
+cmdkey /generic:MatchInfluence/MIGRATION_DATABASE_URL /user:postgres.kwvvccntkfwksfzekjem /pass:$mig | Out-Null
+cmdkey /generic:MatchInfluence/DATABASE_URL /user:mi_runtime.kwvvccntkfwksfzekjem /pass:$rt | Out-Null
+Remove-Variable mig, rt
+
+# 2. Run hosted initialization against kwvvccntkfwksfzekjem (uses gitignored tmp/supabase-ca.pem + CredReadW automatically):
+.\.venv\Scripts\python.exe engineering/deployment/init_supabase_staging.py --apply --out-json tmp/supabase_init_hosted.json
+```

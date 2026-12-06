@@ -143,3 +143,8 @@ Reuse the sole existing `matchinfluence-staging` Render Free service (`srv-dcaq0
   1. Complete Antigravity OAuth sign-in for `render` and read-only `supabase` in **Additional Options (`...`) → MCP Servers**.
   2. Run `python engineering/deployment/init_supabase_staging.py --apply` with Supabase `kwvvccntkfwksfzekjem` session-pooler credentials and disable PostgREST Data API in Supabase Dashboard.
   3. Populate `/etc/secrets/supabase-ca.pem` and the 11 `sync: false` environment secrets on `srv-dcaq0n2vcj2c73ari3o0`, then deploy the promoted `production/pre-production-testing` SHA and run `load_staging_synthetic_catalogue.py` + live E2E against the staging URL.
+
+### Local Hosted-DB Init Support Handoff (`2026-12-06`)
+
+- **CA & Secret-Store Audit:** Verified official `Supabase Root 2021 CA` locally (SHA-256 `700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7`) and staged at gitignored `tmp/supabase-ca.pem`. Confirmed `MIGRATION_DATABASE_URL` and staging `DATABASE_URL` are absent from OS env and explicit `MatchInfluence/*` Windows Credential Manager entries (`.env` holds only local dev `localhost` `DATABASE_URL`).
+- **Initializer Hardening:** Updated `engineering/deployment/init_supabase_staging.py` with Supavisor `<role>.<project_ref>` verification, explicit `CredReadW` (`MatchInfluence/*`) lookup, automatic least-privilege runtime role creation, and concurrent bounded pool probing (`8/8` targeted tests + PG 17.10 auto-role rehearsal passed). Ready for operator credential provisioning; Render deploy NOT initiated (handed back to ChatGPT).
