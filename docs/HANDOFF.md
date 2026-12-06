@@ -131,7 +131,7 @@ Reuse the sole existing `matchinfluence-staging` Render Free service (`srv-dcaq0
 
 ## CP-15 Takeover & Staging-Readiness Handoff · 2026-12-06
 
-- **Active Development Branch:** `production/frontend-experience` | **Preserved Untouched:** `.env.example` (user's uncommitted edit), local `221` creators, live `chroma_data/`, and `main` (`b2c605d`).
+- **Active Development Branch:** `production/frontend-experience` (`9752b42` verified in 4-job CI [run `47684712143`](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47684712143)) | **Promoted Release Branch (`production/pre-production-testing`):** `9752b426698c57a82b09da86d5611fd143046784` (all 4 jobs `success` in [run `47685290169`](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47685290169)) | **Preserved Untouched:** `.env.example` (user's uncommitted edit), local `221` creators, live `chroma_data/`, and `main` (`b2c605d`).
 - **Engineering & Tooling Completed:**
   - `CP-15R` Turnkey Supabase initializer (`engineering/deployment/init_supabase_staging.py`) + deferred fail-closed CA startup check (`app/config.py`, `app/database.py`, `alembic/env.py`) verified against disposable PG 17.10 + `pgvector 0.8.2` (`docs/evidence/v2/supabase_init_rehearsal.json`).
   - `CP-15S` Multi-provider HTTPS email request builder (`app/services/email_service.py`: Resend, Postmark, Brevo, SendGrid + verified `EmailOutbox` scrubbing).

@@ -126,7 +126,8 @@ All four release-branch checks passed. Render now has one Free Singapore service
 
 ## CP-15 Takeover, Hardening, Cold-Start UX, Matching Evaluation & Pilot Tooling · 2026-12-06
 
-- **Active Development Branch:** `production/frontend-experience` (taking over cleanly from Codex checkpoint `6e4b390`).
+- **Active Development Branch:** `production/frontend-experience` (took over from Codex `6e4b390`; verified commit `9752b42` passed 4-job dev CI [run `47684712143`](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47684712143)).
+- **Release Branch (`production/pre-production-testing`):** Promoted via fast-forward to `9752b426698c57a82b09da86d5611fd143046784` — all 4 release CI jobs (`backend-tests`, `frontend-build`, `lightweight-onnx-pgvector`, `docker-build-and-smoke`) passed (`success`) in [run `47685290169`](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47685290169).
 - **Completed & Locally/Rehearsal-Verified (`CP-15R`–`CP-16` Tooling):**
   - `CP-15R` Hosted Supabase Initializer (`engineering/deployment/init_supabase_staging.py`) + deferred fail-closed CA startup validation (`app/config.py`, `app/database.py`, `alembic/env.py`) verified against disposable PG 17.10 + `pgvector 0.8.2` (`extensions.vector`, Alembic head `f6a7b8c9d0e1`, `18/18` RLS enabled, zero `PUBLIC`/`anon`/`authenticated` grants, `anon` read blocked, runtime role DDL & `alembic_version` writes blocked).
   - `CP-15S` Multi-provider HTTPS email adapter (`build_https_email_request` supporting Resend, Postmark, Brevo, SendGrid with outbox body scrubbing preserved).

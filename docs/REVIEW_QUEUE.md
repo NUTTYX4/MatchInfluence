@@ -192,7 +192,7 @@ CP-11A backend and benchmark are published. CP-11B isolated browser evidence is 
 
 ## CP-15 Takeover, Staging Hardening, Matching Evaluation & Pilot Readiness (`CP-15R`–`CP-16`) · Awaiting External Review · 2026-12-06
 
-- **Status:** `VERIFIED` locally & via PG 17.10 + `pgvector 0.8.2` disposable rehearsal + remote CI (awaiting hosted Supabase/Render administrator credentials & external ChatGPT review).
+- **Status:** `VERIFIED` locally & via PG 17.10 + `pgvector 0.8.2` disposable rehearsal + remote 4-job CI ([Dev CI `47684712143`](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47684712143) & [Release CI `47685290169`](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47685290169) on promoted candidate `9752b426698c57a82b09da86d5611fd143046784`, awaiting hosted Supabase/Render administrator credentials & external ChatGPT review).
 - **Review Artifacts:**
   - `engineering/deployment/init_supabase_staging.py` + `docs/evidence/v2/supabase_init_rehearsal.json`
   - `engineering/validation/load_staging_synthetic_catalogue.py` + `docs/evidence/v2/synthetic_scale_acceptance_50_500.json`
