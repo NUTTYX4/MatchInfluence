@@ -1,0 +1,179 @@
+{
+  "script": "init_supabase_staging.py",
+  "generated_at_utc": "2026-12-06T18:10:31.008764+00:00",
+  "mode": "apply",
+  "migration_target": {
+    "scheme": "postgresql",
+    "host": "127.0.0.1",
+    "port": 55318,
+    "database": "postgres",
+    "username": "postgres"
+  },
+  "ssl_mode": "disable",
+  "root_cert_configured": false,
+  "session_pooler_port_ok": true,
+  "statement_cache_size": 0,
+  "pre_state": {
+    "server_version": "17.10 (Debian 17.10-1.pgdg12+1)",
+    "current_user": "postgres",
+    "search_path": "public,extensions",
+    "tls": {
+      "tls_active": false
+    },
+    "pg_available_vector": {
+      "name": "vector",
+      "default_version": "0.8.2",
+      "installed_version": null
+    },
+    "pg_installed_vector": null,
+    "public_table_count": 0,
+    "public_tables": [],
+    "missing_expected_tables": [
+      "alembic_version",
+      "users",
+      "oauth_identities",
+      "user_sessions",
+      "auth_tokens",
+      "email_outbox",
+      "influencers",
+      "influencer_metric_logs",
+      "influencer_vectors",
+      "vector_sync_outbox",
+      "ingestion_jobs",
+      "ingestion_provider_quotas",
+      "creator_provenance_records",
+      "campaigns",
+      "match_runs",
+      "match_results",
+      "campaign_shortlist_items",
+      "recommendation_feedback"
+    ],
+    "alembic_version": null,
+    "alembic_head_matches": false,
+    "influencers_total": 0,
+    "non_synthetic_influencers": 0,
+    "influencer_vectors_embedding_type": null,
+    "influencer_vectors_indexes": [],
+    "influencer_vectors_constraints": [],
+    "rls_enabled_all_expected": false,
+    "rls_by_table": {},
+    "public_or_data_api_grants_count": 0,
+    "anon_role_read_blocked": null,
+    "roles_present": [
+      "anon",
+      "authenticated",
+      "mi_runtime_user"
+    ]
+  },
+  "apply_report": {
+    "mode": "apply",
+    "alembic_upgrade_exit_code": 0,
+    "actions": [
+      "revoked_public_table_and_sequence_privileges",
+      "revoked_anon_table_and_sequence_privileges",
+      "revoked_authenticated_table_and_sequence_privileges",
+      "enabled_rls_on_18_tables",
+      "configured_least_privilege_for_mi_runtime_user"
+    ]
+  },
+  "post_state": {
+    "server_version": "17.10 (Debian 17.10-1.pgdg12+1)",
+    "current_user": "postgres",
+    "search_path": "public,extensions",
+    "tls": {
+      "tls_active": false
+    },
+    "pg_available_vector": {
+      "name": "vector",
+      "default_version": "0.8.2",
+      "installed_version": "0.8.2"
+    },
+    "pg_installed_vector": {
+      "extname": "vector",
+      "extversion": "0.8.2",
+      "schema_name": "extensions"
+    },
+    "public_table_count": 18,
+    "public_tables": [
+      "alembic_version",
+      "auth_tokens",
+      "campaign_shortlist_items",
+      "campaigns",
+      "creator_provenance_records",
+      "email_outbox",
+      "influencer_metric_logs",
+      "influencer_vectors",
+      "influencers",
+      "ingestion_jobs",
+      "ingestion_provider_quotas",
+      "match_results",
+      "match_runs",
+      "oauth_identities",
+      "recommendation_feedback",
+      "user_sessions",
+      "users",
+      "vector_sync_outbox"
+    ],
+    "missing_expected_tables": [],
+    "alembic_version": "f6a7b8c9d0e1",
+    "alembic_head_matches": true,
+    "influencers_total": 0,
+    "non_synthetic_influencers": 0,
+    "influencer_vectors_embedding_type": "vector(384)",
+    "influencer_vectors_indexes": [
+      "influencer_vectors_pkey",
+      "ix_influencer_vectors_model_version",
+      "ix_influencer_vectors_platform",
+      "ix_influencer_vectors_search_tsv"
+    ],
+    "influencer_vectors_constraints": [
+      "influencer_vectors_influencer_id_fkey",
+      "influencer_vectors_pkey"
+    ],
+    "rls_enabled_all_expected": true,
+    "rls_by_table": {
+      "alembic_version": true,
+      "auth_tokens": true,
+      "campaign_shortlist_items": true,
+      "campaigns": true,
+      "creator_provenance_records": true,
+      "email_outbox": true,
+      "influencer_metric_logs": true,
+      "influencer_vectors": true,
+      "influencers": true,
+      "ingestion_jobs": true,
+      "ingestion_provider_quotas": true,
+      "match_results": true,
+      "match_runs": true,
+      "oauth_identities": true,
+      "recommendation_feedback": true,
+      "user_sessions": true,
+      "users": true,
+      "vector_sync_outbox": true
+    },
+    "public_or_data_api_grants_count": 0,
+    "anon_role_read_blocked": true,
+    "roles_present": [
+      "anon",
+      "authenticated",
+      "mi_runtime_user"
+    ]
+  },
+  "runtime_role_verification": {
+    "sanitized_target": {
+      "scheme": "postgresql",
+      "host": "127.0.0.1",
+      "port": 55318,
+      "database": "postgres",
+      "username": "mi_runtime_user"
+    },
+    "tls": {
+      "tls_active": false
+    },
+    "select_1_ok": true,
+    "vector_table_readable": true,
+    "vector_count": 0,
+    "ddl_blocked": true,
+    "alembic_version_write_blocked": true
+  }
+}

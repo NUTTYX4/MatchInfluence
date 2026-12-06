@@ -38,3 +38,8 @@ Use the checksum-verified FP32 image on Render Free and the IPv4 Supabase sessio
 ## DEC-V2-06 — Reuse the existing Sydney staging project · 2026-12-06
 
 Keep Supabase in Sydney and plan Render Free in Singapore for the initial staging candidate. Measure end-to-end network latency after the private instance and verified pooler are up before deciding whether to request a regional migration. The dedicated database and privileged migration path stay gated on credentials and network restrictions.
+
+## DEC-V2-07 — Defer Missing CA Startup Error to Validation & Retain `cp11_default` Staging Default (`CP-15R` / `CP-15X`, 2026-12-06)
+
+- **Decision:** Keep fail-closed TLS (`SSLContext(PROTOCOL_TLS_CLIENT)` with `CERT_REQUIRED` and zero CAs loaded) when `DATABASE_SSL_ROOT_CERT` is absent during module import so startup runs `Settings.validate_production_startup()` and reports all missing staging variables coherently rather than crashing with `FileNotFoundError` at import time (`dep-dcaq0nqvcj2c73ari7gg`).
+- **Decision (`CP-15X`):** Retain `MATCHING_ALGORITHM=cp11_default` as staging default while shipping `adaptive_qualified` (`+0.028` held-out NDCG@10 on `matching_cp15x.json`) and `fts_dense_rrf` behind config flags pending live synthetic and authorized pilot verification.

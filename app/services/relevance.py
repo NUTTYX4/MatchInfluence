@@ -36,3 +36,40 @@ def profile_relevance(
     if cosine >= semantic_floor:
         return ()
     return None
+
+
+def adaptive_profile_relevance(
+    niche: str,
+    bio: str | None,
+    tags: list[str] | None,
+    recent_posts: str | None,
+    topical_cosine: float,
+    context_cosine: float,
+    *,
+    semantic_floor: float = 0.46,
+) -> tuple[str, ...] | None:
+    """
+    Adaptive relevance gate (CP-15X):
+    - Multi-word niches require either >=2 overlapping domain terms or single-term overlap
+      corroborated by context semantic similarity (prevents polysemous single-word false
+      positives such as 'rail freight' for 'rail trips' or 'solar flare' for 'solar power').
+    - Zero-overlap paraphrases & multilingual profiles qualify via corroborated semantic floor.
+    """
+    description = " ".join([bio or "", *(tags or []), recent_posts or ""])
+    words = topic_words(description)
+    if len(words) < 2:
+        return None
+
+    niche_terms = topic_words(niche)
+    overlap = niche_terms & words
+    if overlap:
+        multi_or_single_niche = len(overlap) >= 2 or len(niche_terms) <= 1
+        if multi_or_single_niche:
+            if topical_cosine >= _TOPICAL_COSINE and context_cosine >= 0.20:
+                return tuple(sorted(overlap))
+        else:
+            if (topical_cosine >= 0.34 and context_cosine >= 0.28) or topical_cosine >= 0.42:
+                return tuple(sorted(overlap))
+    if topical_cosine >= semantic_floor and context_cosine >= 0.30:
+        return ()
+    return None

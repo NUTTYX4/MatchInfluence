@@ -5,7 +5,9 @@ import ssl
 import uuid
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
-from typing import Awaitable, Callable, Optional
+from email.utils import parseaddr
+from typing import Any, Awaitable, Callable, Optional
+from urllib.parse import urlparse
 
 import httpx
 from sqlalchemy import select, update
@@ -47,25 +49,103 @@ def _send_smtp_sync(to_email: str, subject: str, body: str) -> None:
         server.send_message(msg)
 
 
+def _parse_sender(raw: str) -> tuple[Optional[str], str]:
+    name, addr = parseaddr((raw or "").strip())
+    return (name or None), (addr or (raw or "").strip())
+
+
+def build_https_email_request(
+    to_email: str,
+    subject: str,
+    body: str,
+    *,
+    api_url: Optional[str] = None,
+    api_key: Optional[str] = None,
+    from_email: Optional[str] = None,
+    provider: Optional[str] = None,
+) -> tuple[str, dict[str, str], dict[str, Any]]:
+    """Build provider-specific headers and JSON payload for HTTPS email delivery."""
+    url = (api_url or settings.EMAIL_API_URL or "").strip()
+    key = api_key if api_key is not None else settings.EMAIL_API_KEY
+    sender_raw = (from_email or settings.SMTP_FROM_EMAIL or "").strip()
+    if not url or not key:
+        raise RuntimeError("EMAIL_API_URL and EMAIL_API_KEY are required for https_api transport.")
+
+    resolved = (provider or settings.EMAIL_API_PROVIDER or "auto").strip().lower()
+    if resolved == "auto":
+        host = (urlparse(url).hostname or "").lower()
+        if "postmarkapp.com" in host:
+            resolved = "postmark"
+        elif "brevo.com" in host or "sendinblue.com" in host:
+            resolved = "brevo"
+        elif "sendgrid.com" in host:
+            resolved = "sendgrid"
+        else:
+            resolved = "resend"
+
+    sender_name, sender_addr = _parse_sender(sender_raw)
+    sender_obj: dict[str, str] = {"email": sender_addr}
+    if sender_name:
+        sender_obj["name"] = sender_name
+
+    if resolved == "postmark":
+        headers = {
+            "X-Postmark-Server-Token": key,
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        payload: dict[str, Any] = {
+            "From": sender_raw,
+            "To": to_email,
+            "Subject": subject,
+            "TextBody": body,
+            "MessageStream": "outbound",
+        }
+    elif resolved == "brevo":
+        headers = {
+            "api-key": key,
+            "accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "sender": sender_obj,
+            "to": [{"email": to_email}],
+            "subject": subject,
+            "textContent": body,
+        }
+    elif resolved == "sendgrid":
+        headers = {
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "personalizations": [{"to": [{"email": to_email}]}],
+            "from": sender_obj,
+            "subject": subject,
+            "content": [{"type": "text/plain", "value": body}],
+        }
+    else:
+        headers = {
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "from": sender_raw,
+            "to": [to_email],
+            "subject": subject,
+            "text": body,
+        }
+    return url, headers, payload
+
+
 async def _send_https_api(to_email: str, subject: str, body: str) -> None:
     """
-    Transactional HTTPS Email API adapter (CP4-05) for platforms where outbound SMTP
-    is restricted. Compatible with Resend/Postmark-style JSON email endpoints.
+    Transactional HTTPS Email API adapter (CP4-05 / CP-15S) for platforms where outbound
+    SMTP is restricted. Supports Resend, Postmark, Brevo, and SendGrid payloads.
     """
-    if not settings.EMAIL_API_URL or not settings.EMAIL_API_KEY:
-        raise RuntimeError("EMAIL_API_URL and EMAIL_API_KEY are required for https_api transport.")
-    headers = {
-        "Authorization": f"Bearer {settings.EMAIL_API_KEY}",
-        "Content-Type": "application/json",
-    }
-    payload = {
-        "from": settings.SMTP_FROM_EMAIL,
-        "to": [to_email],
-        "subject": subject,
-        "text": body,
-    }
+    url, headers, payload = build_https_email_request(to_email, subject, body)
     async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as client:
-        resp = await client.post(settings.EMAIL_API_URL, headers=headers, json=payload)
+        resp = await client.post(url, headers=headers, json=payload)
         resp.raise_for_status()
 
 

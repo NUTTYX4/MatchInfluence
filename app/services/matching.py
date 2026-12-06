@@ -15,7 +15,7 @@ from app.models.campaign import Campaign, MatchResult, MatchRun
 from app.models.influencer import Influencer
 from app.services.ai import AIEngine, EMBEDDING_NORMALIZATION_VERSION
 from app.services.llm import generate_explanations
-from app.services.relevance import profile_relevance, topic_words
+from app.services.relevance import adaptive_profile_relevance, profile_relevance, topic_words
 from app.services.scoring import ScoringEngine
 from app.services.vector_repository import get_vector_repository
 
@@ -187,6 +187,33 @@ class MatchingOrchestrator:
         )
 
         valid_pairs: List[Tuple[uuid.UUID, float]] = [(n.influencer_id, n.distance) for n in neighbors]
+        fts_pre_hits: Optional[List[Tuple[uuid.UUID, float]]] = None
+        if settings.MATCHING_ALGORITHM == "fts_dense_rrf":
+            q_text_union = f"{db_campaign.niche} {db_campaign.audience}".strip()
+            fts_pre_hits = await repo.query_fts(
+                db=db,
+                query_text=q_text_union,
+                limit=fetch_k,
+                required_platforms=req_platforms,
+            )
+            seen_dense = {uid for uid, _ in valid_pairs}
+            extra_fts_ids = [uid for uid, _score in fts_pre_hits if uid not in seen_dense]
+            if extra_fts_ids:
+                extra_embs = await repo.get_embeddings(db, extra_fts_ids)
+                for uid in extra_fts_ids:
+                    vec = extra_embs.get(str(uid))
+                    if not vec or len(vec) != len(niche_vector):
+                        continue
+                    na = sum(x * x for x in vec) ** 0.5
+                    nn = sum(x * x for x in niche_vector) ** 0.5
+                    nq = sum(x * x for x in query_vector) ** 0.5
+                    if na <= 1e-12 or nn <= 1e-12 or nq <= 1e-12:
+                        continue
+                    topical_cos = max(-1.0, min(1.0, sum(a * b for a, b in zip(vec, niche_vector)) / (na * nn)))
+                    ctx_cos = max(-1.0, min(1.0, sum(a * b for a, b in zip(vec, query_vector)) / (na * nq)))
+                    valid_pairs.append((uid, 1.0 - topical_cos))
+                    context_cosines[str(uid)] = ctx_cos
+
         if not valid_pairs:
             db.add(match_run)
             await db.commit()
@@ -195,11 +222,39 @@ class MatchingOrchestrator:
         matched_uuids = [pair[0] for pair in valid_pairs]
         inf_res = await db.execute(select(Influencer).where(Influencer.id.in_(matched_uuids)))
         influencers_map = {inf.id: inf for inf in inf_res.scalars().all()}
-        topical_peak = max((
-            1.0 - distance for creator_id, distance in valid_pairs
-            if creator_id in influencers_map and (influencers_map[creator_id].bio or influencers_map[creator_id].niche_tags
-                                                    or influencers_map[creator_id].recent_posts)
-        ), default=0.0)
+        use_adaptive = settings.MATCHING_ALGORITHM in {"adaptive_qualified", "fts_dense_rrf"}
+        if use_adaptive:
+            niche_terms = topic_words(db_campaign.niche)
+            topical_peak = max(
+                (
+                    1.0 - distance
+                    for creator_id, distance in valid_pairs
+                    if creator_id in influencers_map
+                    and (
+                        len(
+                            niche_terms
+                            & topic_words(
+                                " ".join(
+                                    [
+                                        influencers_map[creator_id].bio or "",
+                                        *(influencers_map[creator_id].niche_tags or []),
+                                        influencers_map[creator_id].recent_posts or "",
+                                    ]
+                                )
+                            )
+                        )
+                        >= 2
+                        or context_cosines.get(str(creator_id), 0.0) >= 0.32
+                    )
+                ),
+                default=0.0,
+            )
+        else:
+            topical_peak = max((
+                1.0 - distance for creator_id, distance in valid_pairs
+                if creator_id in influencers_map and (influencers_map[creator_id].bio or influencers_map[creator_id].niche_tags
+                                                        or influencers_map[creator_id].recent_posts)
+            ), default=0.0)
 
         strict_budget = bool(getattr(request, "strict_budget", False))
         scored_candidates: List[dict] = []
@@ -214,11 +269,18 @@ class MatchingOrchestrator:
 
             topical_cosine = 1.0 - distance
             context_cosine = context_cosines.get(str(inf_uuid), 0.0)
-            semantic_floor = max(0.27, topical_peak - 0.08) if context_cosine >= 0.36 else 0.48
-            topics = profile_relevance(
-                db_campaign.niche, inf.bio, inf.niche_tags, inf.recent_posts, topical_cosine,
-                semantic_floor=semantic_floor,
-            )
+            if use_adaptive:
+                semantic_floor = max(0.28, topical_peak - 0.09) if context_cosine >= 0.32 else 0.46
+                topics = adaptive_profile_relevance(
+                    db_campaign.niche, inf.bio, inf.niche_tags, inf.recent_posts,
+                    topical_cosine, context_cosine, semantic_floor=semantic_floor,
+                )
+            else:
+                semantic_floor = max(0.27, topical_peak - 0.08) if context_cosine >= 0.36 else 0.48
+                topics = profile_relevance(
+                    db_campaign.niche, inf.bio, inf.niche_tags, inf.recent_posts, topical_cosine,
+                    semantic_floor=semantic_floor,
+                )
             if topics is None:
                 continue
             semantic_score = ScoringEngine.normalize_cosine_distance(1.0 - (topical_cosine + context_cosine) / 2)
@@ -269,8 +331,12 @@ class MatchingOrchestrator:
                 campaign_location=db_campaign.location,
             )
             # Relevance score is purely topical/semantic (never penalized by missing creator rates)
-            lexical_boost = min(0.08, 0.025 * len(topics)) if settings.MATCHING_ALGORITHM == "dense_lexical_boost" else 0.0
-            relevance_0_1 = min(1.0, max(0.0, semantic_score + lexical_boost))
+            if settings.MATCHING_ALGORITHM == "adaptive_qualified":
+                joint_sim = max(0.0, (topical_cosine + context_cosine) / 2.0)
+                relevance_0_1 = min(1.0, joint_sim + (0.03 * min(2, len(topics))))
+            else:
+                lexical_boost = min(0.08, 0.025 * len(topics)) if settings.MATCHING_ALGORITHM == "dense_lexical_boost" else 0.0
+                relevance_0_1 = min(1.0, max(0.0, semantic_score + lexical_boost))
             evidence_items: list[str] = []
             if topics:
                 evidence_items.append(f"Matched topical terms: {', '.join(topics)}")
@@ -304,7 +370,19 @@ class MatchingOrchestrator:
             )
 
         # Deterministic sort honoring selected algorithm
-        if settings.MATCHING_ALGORITHM in {"dense_qualified", "dense_lexical_boost"}:
+        if settings.MATCHING_ALGORITHM == "adaptive_qualified":
+            scored_candidates.sort(
+                key=lambda c: (
+                    db_campaign.platform_mode == "preferred" and c["inf"].platform.lower() not in selected_platforms,
+                    -round(c["relevance_score"] / 2.0),
+                    -c["composite_fit"],
+                    -c["data_confidence"],
+                    -c["relevance_score"],
+                    c["inf"].platform,
+                    c["inf"].username,
+                )
+            )
+        elif settings.MATCHING_ALGORITHM in {"dense_qualified", "dense_lexical_boost"}:
             scored_candidates.sort(
                 key=lambda c: (
                     -c["relevance_score"],
@@ -314,15 +392,19 @@ class MatchingOrchestrator:
                     c["inf"].username,
                 )
             )
-        elif settings.MATCHING_ALGORITHM in {"weighted_rrf", "weighted_rrf_mmr"}:
+        elif settings.MATCHING_ALGORITHM in {"weighted_rrf", "weighted_rrf_mmr", "fts_dense_rrf"}:
             # Independent lexical retrieval: use PostgreSQL tsvector FTS when available,
             # or independent token-overlap ranking across candidates.
             q_text = f"{db_campaign.niche} {db_campaign.audience}".strip()
-            fts_hits = await repo.query_fts(
-                db=db,
-                query_text=q_text,
-                limit=fetch_k,
-                required_platforms=req_platforms,
+            fts_hits = (
+                fts_pre_hits
+                if fts_pre_hits is not None
+                else await repo.query_fts(
+                    db=db,
+                    query_text=q_text,
+                    limit=fetch_k,
+                    required_platforms=req_platforms,
+                )
             )
             fts_rank_by_id: dict[uuid.UUID, int] = {
                 uid: rank_idx for rank_idx, (uid, _score) in enumerate(fts_hits, 1)

@@ -1,0 +1,127 @@
+{
+  "script": "load_staging_synthetic_catalogue.py",
+  "generated_at_utc": "2026-12-06T18:10:35.285470+00:00",
+  "environment": "local_disposable_supabase_rehearsal",
+  "generator_version": "cp15f-synthetic-v1",
+  "onnx_precompute_unique_creators": 900,
+  "onnx_precompute_ms": 667.24,
+  "final_influencer_vectors_mib": 2.6641,
+  "stages": [
+    {
+      "stage_size": 50,
+      "creator_count": 50,
+      "vector_count": 50,
+      "vector_coverage_ratio": 1.0,
+      "domain_counts": {
+        "technology_gadgets": 10,
+        "fashion_lifestyle": 10,
+        "food_restaurants": 10,
+        "education_coding": 10,
+        "travel_lifestyle": 10
+      },
+      "multilingual_creator_count": 9,
+      "matching_p50_ms": 30.83,
+      "matching_p95_ms": 255.08,
+      "fts_p95_ms": 5.81,
+      "required_platform_compliance_rate": 1.0,
+      "total_results_across_5_probes": 16,
+      "avg_relevance_score": 72.62,
+      "confidence_tiers_returned": {
+        "High": 11,
+        "Medium": 5,
+        "Low": 0
+      },
+      "embedding_backend": "onnx",
+      "vector_backend": "pgvector",
+      "embedding_normalization": "strip-mean-pool-l2-v1",
+      "stage_load_ms": 134.23
+    },
+    {
+      "stage_size": 100,
+      "creator_count": 100,
+      "vector_count": 100,
+      "vector_coverage_ratio": 1.0,
+      "domain_counts": {
+        "technology_gadgets": 20,
+        "fashion_lifestyle": 20,
+        "food_restaurants": 20,
+        "education_coding": 20,
+        "travel_lifestyle": 20
+      },
+      "multilingual_creator_count": 19,
+      "matching_p50_ms": 27.7,
+      "matching_p95_ms": 35.79,
+      "fts_p95_ms": 7.75,
+      "required_platform_compliance_rate": 1.0,
+      "total_results_across_5_probes": 30,
+      "avg_relevance_score": 72.83,
+      "confidence_tiers_returned": {
+        "High": 20,
+        "Medium": 10,
+        "Low": 0
+      },
+      "embedding_backend": "onnx",
+      "vector_backend": "pgvector",
+      "embedding_normalization": "strip-mean-pool-l2-v1",
+      "stage_load_ms": 154.85
+    },
+    {
+      "stage_size": 250,
+      "creator_count": 250,
+      "vector_count": 250,
+      "vector_coverage_ratio": 1.0,
+      "domain_counts": {
+        "technology_gadgets": 50,
+        "fashion_lifestyle": 50,
+        "food_restaurants": 50,
+        "education_coding": 50,
+        "travel_lifestyle": 50
+      },
+      "multilingual_creator_count": 46,
+      "matching_p50_ms": 24.52,
+      "matching_p95_ms": 26.71,
+      "fts_p95_ms": 3.49,
+      "required_platform_compliance_rate": 1.0,
+      "total_results_across_5_probes": 32,
+      "avg_relevance_score": 72.62,
+      "confidence_tiers_returned": {
+        "High": 22,
+        "Medium": 10,
+        "Low": 0
+      },
+      "embedding_backend": "onnx",
+      "vector_backend": "pgvector",
+      "embedding_normalization": "strip-mean-pool-l2-v1",
+      "stage_load_ms": 324.05
+    },
+    {
+      "stage_size": 500,
+      "creator_count": 500,
+      "vector_count": 500,
+      "vector_coverage_ratio": 1.0,
+      "domain_counts": {
+        "technology_gadgets": 100,
+        "fashion_lifestyle": 100,
+        "food_restaurants": 100,
+        "education_coding": 100,
+        "travel_lifestyle": 100
+      },
+      "multilingual_creator_count": 92,
+      "matching_p50_ms": 33.06,
+      "matching_p95_ms": 47.45,
+      "fts_p95_ms": 5.56,
+      "required_platform_compliance_rate": 1.0,
+      "total_results_across_5_probes": 34,
+      "avg_relevance_score": 72.29,
+      "confidence_tiers_returned": {
+        "High": 24,
+        "Medium": 10,
+        "Low": 0
+      },
+      "embedding_backend": "onnx",
+      "vector_backend": "pgvector",
+      "embedding_normalization": "strip-mean-pool-l2-v1",
+      "stage_load_ms": 656.63
+    }
+  ]
+}

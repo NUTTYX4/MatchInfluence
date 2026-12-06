@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import List, Literal, Optional
 from urllib.parse import urlparse
 
@@ -64,13 +65,15 @@ class Settings(BaseSettings):
     ONNX_VERIFY_CHECKSUM: bool = True
     ONNX_ENABLE_CPU_MEM_ARENA: bool = True
 
-    # --- Matching Intelligence V2 Feature Flags (CP-11C) ---
+    # --- Matching Intelligence V2 Feature Flags (CP-11C / CP-15X) ---
     MATCHING_ALGORITHM: Literal[
         "cp11_default",
         "dense_qualified",
         "dense_lexical_boost",
         "weighted_rrf",
         "weighted_rrf_mmr",
+        "adaptive_qualified",
+        "fts_dense_rrf",
     ] = "cp11_default"
     MATCHING_RRF_DENSE_WEIGHT: float = 0.70
     MATCHING_RRF_LEXICAL_WEIGHT: float = 0.30
@@ -125,8 +128,9 @@ class Settings(BaseSettings):
     MICROSOFT_REDIRECT_URI: str = "http://localhost:8000/auth/oauth/microsoft/callback"
     ALLOW_VERIFIED_EMAIL_AUTO_LINK: bool = False
 
-    # --- Transactional Email (EXT-07 / CP4-05) ---
+    # --- Transactional Email (EXT-07 / CP4-05 / CP-15S) ---
     EMAIL_TRANSPORT: str = "smtp"  # smtp | https_api
+    EMAIL_API_PROVIDER: Literal["auto", "resend", "postmark", "brevo", "sendgrid"] = "auto"
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
     SMTP_USERNAME: str = ""
@@ -262,6 +266,8 @@ class Settings(BaseSettings):
         # 2. Managed PostgreSQL & SQL logging
         if not self.DATABASE_URL or "localhost" in self.DATABASE_URL or "127.0.0.1" in self.DATABASE_URL:
             errors.append("DATABASE_URL must point to a managed PostgreSQL instance in production.")
+        if self.DATABASE_SSL_ROOT_CERT and not Path(self.DATABASE_SSL_ROOT_CERT).is_file():
+            errors.append(f"DATABASE_SSL_ROOT_CERT file does not exist: {self.DATABASE_SSL_ROOT_CERT}")
         if self.SQL_ECHO:
             errors.append("SQL_ECHO must be False in production.")
 

@@ -1,5 +1,6 @@
 import asyncio
 from logging.config import fileConfig
+from pathlib import Path
 
 from alembic import context
 from sqlalchemy import pool
@@ -42,6 +43,8 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 def _connect_args() -> dict:
+    if settings.DATABASE_SSL_ROOT_CERT and not Path(settings.DATABASE_SSL_ROOT_CERT).is_file():
+        raise RuntimeError(f"DATABASE_SSL_ROOT_CERT file does not exist: {settings.DATABASE_SSL_ROOT_CERT}")
     return _build_connect_args(
         _EFFECTIVE_MIGRATION_URL,
         settings.DATABASE_SSL_MODE,

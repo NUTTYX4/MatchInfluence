@@ -1,5 +1,6 @@
 import logging
 import ssl as ssl_lib
+from pathlib import Path
 from typing import Any, Optional
 
 from sqlalchemy import text
@@ -26,9 +27,15 @@ def _build_connect_args(
         if mode == "disable":
             args["ssl"] = False
         elif mode in {"require", "verify-ca", "verify-full"}:
-            ctx = ssl_lib.create_default_context()
             if root_cert:
-                ctx.load_verify_locations(cafile=root_cert)
+                if Path(root_cert).is_file():
+                    ctx = ssl_lib.create_default_context(cafile=root_cert)
+                else:
+                    # Defer error reporting to startup validation without trusting default system CAs.
+                    ctx = ssl_lib.SSLContext(ssl_lib.PROTOCOL_TLS_CLIENT)
+                    ctx.verify_mode = ssl_lib.CERT_REQUIRED
+            else:
+                ctx = ssl_lib.create_default_context()
             ctx.check_hostname = mode != "verify-ca"
             args["ssl"] = ctx
         else:

@@ -103,3 +103,11 @@ Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks
 
 - Promoted the exact CI-tested release SHA. Prepared one unapproved Render Blueprint and validated Alembic against PostgreSQL 17 with pgvector 0.8.2 in a disposable database. Inspected the target Sydney project through the read-only MCP connection.
 - Recorded the existing Free service and failed first sync. Verified green release-branch CI and identified the missing CA file and staging credential prerequisites for a controlled retry.
+
+## 2026-12-06 — CP-15 Takeover, Staging Initializer, Multi-Provider Email, Wake UX & CP-15X/CP-16 Tooling
+
+- Deferred missing `DATABASE_SSL_ROOT_CERT` `FileNotFoundError` at import time in `app/database.py` (while staying fail-closed with empty CAs) and added explicit CA path validation in `Settings.validate_production_startup()` and `alembic/env.py`.
+- Extended `app/services/email_service.py` with `build_https_email_request()` and `EMAIL_API_PROVIDER` supporting Resend, Postmark, Brevo, and SendGrid payloads while preserving `EmailOutbox` scrubbing.
+- Added `engineering/deployment/init_supabase_staging.py` (`extensions.vector`, Alembic `f6a7b8c9d0e1`, 18-table RLS, `PUBLIC`/`anon`/`authenticated` revocation, least-privilege runtime grants/checks) and `engineering/validation/load_staging_synthetic_catalogue.py` (`50 -> 500` synthetic ONNX FP32 stages).
+- Added `adaptive_profile_relevance` and opt-in `adaptive_qualified` / `fts_dense_rrf` challengers in `app/services/{relevance,matching}.py` (preserving `cp11_default` unchanged and default) and benchmarked all 9+ modes via `engineering/benchmarks/benchmark_matching_cp15x.py`.
+- Added cold-start wake notice, transient `502`/`503`/`504` session-preserving reconnection UI (`frontend-ui/src/{api/client.ts,App.tsx}`), and single-flight `sessionMatchCache` deduplication (`Creators.tsx`), plus fail-closed pilot CLI `engineering/utilities/run_authorized_pilot_v2.py` and `tests/test_cp15_staging_and_pilot.py`.

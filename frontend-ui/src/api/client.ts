@@ -1,5 +1,19 @@
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
+export class ApiError extends Error {
+  status: number;
+  isTransient: boolean;
+
+  constructor(message: string, status: number, isTransient: boolean = false) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.isTransient = isTransient;
+  }
+}
+
+const TRANSIENT_STATUSES = new Set([408, 502, 503, 504]);
+
 interface RequestOptions {
   method?: string;
   body?: unknown;
@@ -69,7 +83,24 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     return config;
   };
 
-  let response = await fetch(`${API_BASE}${endpoint}`, buildConfig());
+  const executeFetch = async (): Promise<Response> => {
+    try {
+      return await fetch(`${API_BASE}${endpoint}`, buildConfig());
+    } catch {
+      throw new ApiError(
+        'Unable to reach workspace. The service may be waking from idle.',
+        0,
+        true,
+      );
+    }
+  };
+
+  let response = await executeFetch();
+
+  if (method === 'GET' && TRANSIENT_STATUSES.has(response.status)) {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    response = await executeFetch();
+  }
 
   if (
     response.status === 401 &&
@@ -80,7 +111,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   ) {
     const refreshed = await performSingleFlightRefresh();
     if (refreshed) {
-      response = await fetch(`${API_BASE}${endpoint}`, buildConfig());
+      response = await executeFetch();
     } else if (sessionExpiredHandler) {
       sessionExpiredHandler();
     }
@@ -92,7 +123,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       typeof error.detail === 'string'
         ? error.detail
         : error.detail?.message || `HTTP ${response.status}`;
-    throw new Error(detail);
+    throw new ApiError(detail, response.status, TRANSIENT_STATUSES.has(response.status));
   }
 
   if (response.status === 204) {
@@ -300,6 +331,24 @@ export const matchAPI = {
       },
     }),
 };
+
+const _sessionMatchCache = new Map<string, MatchResponse>();
+
+export function getCachedMatchResponse(key: string): MatchResponse | undefined {
+  return _sessionMatchCache.get(key);
+}
+
+export function setCachedMatchResponse(key: string, value: MatchResponse): void {
+  if (_sessionMatchCache.size >= 32) {
+    const oldest = _sessionMatchCache.keys().next().value;
+    if (oldest !== undefined) _sessionMatchCache.delete(oldest);
+  }
+  _sessionMatchCache.set(key, value);
+}
+
+export function clearSessionMatchCache(): void {
+  _sessionMatchCache.clear();
+}
 
 // Analytics
 export interface DataCoverageSummary {
@@ -527,5 +576,13 @@ export const influencerAPI = {
     request('/influencers/ingest', {
       method: 'POST',
       body: { target_id: targetId, platform },
+    }),
+};
+
+export const healthAPI = {
+  ready: () =>
+    request<{ status: string }>('/health/ready', {
+      method: 'GET',
+      skipAuthRefresh: true,
     }),
 };

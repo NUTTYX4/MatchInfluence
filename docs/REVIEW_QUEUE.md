@@ -189,3 +189,15 @@ CP-11A backend and benchmark are published. CP-11B isolated browser evidence is 
 - Release now points to CI-verified `6e4353580f95d461c75ecc25aefc3a3f6c06aa91`. The first Render sync was planned at the same SHA, with automatic sync disabled. [Render plan](https://dashboard.render.com/blueprint/exs-dcapsac0916s73d2ump0/sync/exe-dcapsas0916s73d2uo40)
 - PostgreSQL 17 with pgvector 0.8.2 passed disposable Alembic verification. Hosted migration and deployment await authorized secrets, Data API and network controls, and live verification. No application URL or cloud acceptance results yet.
 - The first Render sync provisioned one service but failed during PostgreSQL CA loading. Use the existing service for recovery. Company review should confirm historical credential rotation and decide whether public repository visibility is intentional before broader access. [Security backlog](security/SECURITY.md)
+
+## CP-15 Takeover, Staging Hardening, Matching Evaluation & Pilot Readiness (`CP-15R`–`CP-16`) · Awaiting External Review · 2026-12-06
+
+- **Status:** `VERIFIED` locally & via PG 17.10 + `pgvector 0.8.2` disposable rehearsal + remote CI (awaiting hosted Supabase/Render administrator credentials & external ChatGPT review).
+- **Review Artifacts:**
+  - `engineering/deployment/init_supabase_staging.py` + `docs/evidence/v2/supabase_init_rehearsal.json`
+  - `engineering/validation/load_staging_synthetic_catalogue.py` + `docs/evidence/v2/synthetic_scale_acceptance_50_500.json`
+  - `engineering/benchmarks/benchmark_matching_cp15x.py` + `docs/evidence/v2/matching_cp15x.json`
+  - `app/{config,database}.py`, `alembic/env.py`, `app/services/{email_service,relevance,matching}.py`, `engineering/utilities/run_authorized_pilot_v2.py`
+  - `frontend-ui/src/{App.tsx,api/client.ts,pages/Creators.tsx}` + `docs/evidence/v2/browser_workflows.json`
+  - `tests/test_cp15_staging_and_pilot.py` (`60/60` pytest passed)
+- **Explicit Cloud Blockers:** Live Render/Supabase OAuth consent in Antigravity MCP UI, hosted Supabase `MIGRATION_DATABASE_URL` run, `/etc/secrets/supabase-ca.pem` + 11 `sync: false` Render secrets, and public GitHub repository visibility decision.

@@ -3,7 +3,9 @@ import { flushSync } from 'react-dom';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   campaignAPI,
+  getCachedMatchResponse,
   matchAPI,
+  setCachedMatchResponse,
   shortlistAPI,
   type Campaign,
   type CreatorComparisonResponse,
@@ -93,11 +95,14 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
   const { state } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [campaignsLoaded, setCampaignsLoaded] = useState(false);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(campaignId);
 
   const activeCampaign = campaigns.find((item) => item.id === selectedCampaignId);
   const activeCurrency = activeCampaign?.currency;
+  const activeRevision = activeCampaign?.revision;
   const matchRequest = useRef(0);
+  const inFlightMatchKeyRef = useRef<string | null>(null);
   const [creators, setCreators] = useState<MatchResult[]>([]);
   const [latestMatchRunId, setLatestMatchRunId] = useState<string | null>(null);
   const [algorithmVersion, setAlgorithmVersion] = useState<string | null>(null);
@@ -173,6 +178,9 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
       })
       .catch(() => {
         // Handled when running match
+      })
+      .finally(() => {
+        setCampaignsLoaded(true);
       });
   }, [onSelectCampaign]);
 
@@ -205,7 +213,25 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
       });
   }, []);
 
-  const runMatch = useCallback((id: string) => {
+  const runMatch = useCallback((id: string, forceRefresh: boolean = false) => {
+    const cacheKey = `${id}:${activeRevision ?? 'latest'}:${prefs.defaultResults}`;
+    if (!forceRefresh) {
+      const cached = getCachedMatchResponse(cacheKey);
+      if (cached) {
+        setCreators(cached.results ?? []);
+        setLatestMatchRunId(cached.match_run_id);
+        setAlgorithmVersion(cached.ranking_algorithm_version ?? null);
+        setError(null);
+        setLoading(false);
+        setPage(1);
+        return;
+      }
+      if (inFlightMatchKeyRef.current === cacheKey) {
+        return;
+      }
+    }
+
+    inFlightMatchKeyRef.current = cacheKey;
     const request = ++matchRequest.current;
     setCreators([]);
     setSelectedCreator(null);
@@ -214,6 +240,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
     matchAPI
       .run(id, prefs.defaultResults)
       .then((res) => {
+        setCachedMatchResponse(cacheKey, res);
         if (request !== matchRequest.current) return;
         setCreators(res.results ?? []);
         setLatestMatchRunId(res.match_run_id);
@@ -226,16 +253,19 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
         setCreators([]);
       })
       .finally(() => {
+        if (inFlightMatchKeyRef.current === cacheKey) {
+          inFlightMatchKeyRef.current = null;
+        }
         if (request === matchRequest.current) setLoading(false);
       });
-  }, [prefs.defaultResults]);
+  }, [activeRevision, prefs.defaultResults]);
 
   useEffect(() => {
-    if (selectedCampaignId) {
+    if (selectedCampaignId && campaignsLoaded) {
       runMatch(selectedCampaignId);
       loadWorkflowState(selectedCampaignId);
     }
-  }, [selectedCampaignId, runMatch, loadWorkflowState]);
+  }, [selectedCampaignId, campaignsLoaded, runMatch, loadWorkflowState]);
 
   const openCreatorDetail = (creator: MatchResult) => {
     const sl = shortlistByInfluencer.get(creator.influencer_id);
@@ -442,8 +472,8 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
           <GlassButton
             variant="primary"
             isLoading={loading}
-            disabled={!selectedCampaignId}
-            onClick={() => selectedCampaignId && runMatch(selectedCampaignId)}
+            disabled={!selectedCampaignId || loading}
+            onClick={() => selectedCampaignId && runMatch(selectedCampaignId, true)}
           >
             Refresh Matches
           </GlassButton>
@@ -456,7 +486,8 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
           <GlassButton
             variant="glass"
             size="sm"
-            onClick={() => selectedCampaignId && runMatch(selectedCampaignId)}
+            disabled={loading}
+            onClick={() => selectedCampaignId && runMatch(selectedCampaignId, true)}
           >
             Retry
           </GlassButton>

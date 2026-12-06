@@ -64,7 +64,7 @@ Executed via [`engineering/benchmarks/benchmark_render_cpu_v2.py`](../../enginee
 ### 3. Transactional Email Compatibility on Render Free
 
 - Render Free **blocks outbound SMTP ports 25, 465, and 587** (making Gmail SMTP unusable).
-- MatchInfluence already supports `EMAIL_TRANSPORT=https_api` (`app/services/email_service.py`) using HTTPS JSON APIs (e.g., Resend `https://api.resend.com/emails` or Postmark-compatible endpoints) with `EMAIL_API_URL`, `EMAIL_API_KEY`, and verified `SMTP_FROM_EMAIL`. Email verification, password recovery, and `EmailOutbox` remain 100% intact.
+- MatchInfluence supports `EMAIL_TRANSPORT=https_api` (`app/services/email_service.py`) with `EMAIL_API_PROVIDER=auto|resend|postmark|brevo|sendgrid` (auto-detected from `EMAIL_API_URL` host) using `EMAIL_API_KEY` and verified `SMTP_FROM_EMAIL`. Email verification, password recovery, and scrubbed `EmailOutbox` tracking remain 100% intact across all four providers.
 
 ### 4. Frontend Hosting Evaluation Matrix
 

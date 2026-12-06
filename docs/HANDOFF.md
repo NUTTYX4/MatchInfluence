@@ -127,4 +127,19 @@ Use the existing QA markers for the populated recheck with `CP11_LIVE_AUDIT=1` a
 
 ### Hosted rollout recovery
 
-Reuse the sole existing `matchinfluence-staging` Render Free service. Its Blueprint-triggered deploy of `6e4353580f95d461c75ecc25aefc3a3f6c06aa91` has status `update_failed`. The application hit a missing-file error at `load_verify_locations`. Supply `/etc/secrets/supabase-ca.pem`, an administrator-approved Alembic connection through the session pooler, separate runtime credentials and the remaining staged env secrets before any deploy retry. Record a single infrastructure operator for the retry. Historical credential rotation remains unverified. GitHub confirmed public visibility, which is pending company review. [Render service](https://dashboard.render.com/web/srv-dcaq0n2vcj2c73ari3o0)
+Reuse the sole existing `matchinfluence-staging` Render Free service (`srv-dcaq0n2vcj2c73ari3o0` under Blueprint `exs-dcapsac0916s73d2ump0`). Its Blueprint-triggered deploy of `6e4353580f95d461c75ecc25aefc3a3f6c06aa91` has status `update_failed`. The application hit a missing-file error at `load_verify_locations`. Supply `/etc/secrets/supabase-ca.pem`, an administrator-approved Alembic connection through the session pooler, separate runtime credentials and the remaining staged env secrets before any deploy retry. Record a single infrastructure operator for the retry. Historical credential rotation remains unverified. GitHub confirmed public visibility, which is pending company review. [Render service](https://dashboard.render.com/web/srv-dcaq0n2vcj2c73ari3o0)
+
+## CP-15 Takeover & Staging-Readiness Handoff · 2026-12-06
+
+- **Active Development Branch:** `production/frontend-experience` | **Preserved Untouched:** `.env.example` (user's uncommitted edit), local `221` creators, live `chroma_data/`, and `main` (`b2c605d`).
+- **Engineering & Tooling Completed:**
+  - `CP-15R` Turnkey Supabase initializer (`engineering/deployment/init_supabase_staging.py`) + deferred fail-closed CA startup check (`app/config.py`, `app/database.py`, `alembic/env.py`) verified against disposable PG 17.10 + `pgvector 0.8.2` (`docs/evidence/v2/supabase_init_rehearsal.json`).
+  - `CP-15S` Multi-provider HTTPS email request builder (`app/services/email_service.py`: Resend, Postmark, Brevo, SendGrid + verified `EmailOutbox` scrubbing).
+  - `CP-15V` Progressive `50 -> 100 -> 250 -> 500` synthetic staging loader (`engineering/validation/load_staging_synthetic_catalogue.py`, rehearsed in `docs/evidence/v2/synthetic_scale_acceptance_50_500.json`).
+  - `CP-15X` Champion vs challenger ONNX FP32 benchmark (`engineering/benchmarks/benchmark_matching_cp15x.py` -> `docs/evidence/v2/matching_cp15x.json`), keeping `cp11_default` as safe default while exposing `adaptive_qualified` (`0.614` vs `0.586` held-out NDCG@10) and `fts_dense_rrf`.
+  - `CP-15Y` / `CP-15Z` Cold-start wake hint, transient `502`/`503`/`504` session-preserving reconnection overlay (`frontend-ui/src/api/client.ts`, `App.tsx`), and single-flight `sessionMatchCache` deduplication (`Creators.tsx`).
+  - `CP-16A/B` Fail-closed authorized pilot runner (`engineering/utilities/run_authorized_pilot_v2.py`).
+- **Remaining Credential-Gated Steps (Administrator Action Required — See `docs/operations/RELEASE_READINESS.md`):**
+  1. Complete Antigravity OAuth sign-in for `render` and read-only `supabase` in **Additional Options (`...`) → MCP Servers**.
+  2. Run `python engineering/deployment/init_supabase_staging.py --apply` with Supabase `kwvvccntkfwksfzekjem` session-pooler credentials and disable PostgREST Data API in Supabase Dashboard.
+  3. Populate `/etc/secrets/supabase-ca.pem` and the 11 `sync: false` environment secrets on `srv-dcaq0n2vcj2c73ari3o0`, then deploy the promoted `production/pre-production-testing` SHA and run `load_staging_synthetic_catalogue.py` + live E2E against the staging URL.
