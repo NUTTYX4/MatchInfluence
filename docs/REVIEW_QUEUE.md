@@ -4,6 +4,16 @@
 
 ---
 
+## Checkpoint V2-Research — SaaS Intelligence Upgrade Architecture & Benchmarks (`CP-11`–`CP-17`)
+
+- **Branch:** `production/frontend-experience` (continuing from `ed3c025` CP-11B; accepted functional baseline `9276b96`)
+- **Deliverables:** `docs/V2_ARCHITECTURE.md`, `docs/V2_MATCHING_RESEARCH.md`, `docs/V2_DATA_SOURCE_AUDIT.md`, `docs/V2_FEATURE_ROADMAP.md`, `docs/V2_FREE_TIER_FEASIBILITY.md`, `docs/V2_ACCEPTANCE_CRITERIA.md`
+- **Reproducible Benchmark Scripts & Evidence:** `scripts/benchmark_matching_v2.py`, `scripts/benchmark_pgvector_v2.py`, `docs/evidence/v2/matching.json`, `docs/evidence/v2/pgvector.json`
+- **Guardrails Preserved:** Existing `221`-creator catalogue untouched; user's uncommitted `.env.example` edit preserved; zero scraping, zero paid services, zero destructive migration, zero public deployment.
+- **Review Status:** `AWAITING_EXTERNAL_REVIEW`
+
+---
+
 ## Checkpoint 08 - Liquid Glass Optical and Motion Refinement (`CP-08`)
 
 - **Branch:** `production/frontend-experience`; starting checkpoint `44304a2`; CI for the starting checkpoint: run `47624102147`.

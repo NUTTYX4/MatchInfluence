@@ -1,0 +1,38 @@
+{
+  "image": "pgvector/pgvector@sha256:33198da2828a14c30348d2ccb4750833d5ed9a44c88d840a0e523d7417120337",
+  "version": [
+    "PostgreSQL 16.12 (Debian 16.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "0.8.1"
+  ],
+  "container_cold_start_ms": 2218.95,
+  "limits": {
+    "cpu": 1,
+    "memory_mib": 512
+  },
+  "idle_docker_memory": "60.52MiB",
+  "runs": [
+    {
+      "rows": 500,
+      "import_client_ms": 335.55,
+      "hnsw_build_client_ms": 183.8,
+      "postgres_exact_p95_ms": 0.199,
+      "postgres_hnsw_p95_ms": 0.34,
+      "postgres_hnsw_recall10": 1.0,
+      "exact_table_bytes": 1114112,
+      "hnsw_bytes": 1032192,
+      "memory_snapshot": "70.26MiB"
+    },
+    {
+      "rows": 5000,
+      "import_client_ms": 3755.43,
+      "hnsw_build_client_ms": 1679.11,
+      "postgres_exact_p95_ms": 1.352,
+      "postgres_hnsw_p95_ms": 1.016,
+      "postgres_hnsw_recall10": 0.697,
+      "exact_table_bytes": 8552448,
+      "hnsw_bytes": 10248192,
+      "memory_snapshot": "142MiB"
+    }
+  ],
+  "backup_restore": "custom dump restored with all 5000 vectors and HNSW index"
+}

@@ -65,3 +65,11 @@ The owner confirmed independent acceptance of CP-10 five-campaign functionality.
 ## CP-11 browser and release checkpoint
 
 CP-11 matching and metric changes are verified. Isolated Chrome passed 20 control groups and the scoped contrast checks. The verified QA account was unavailable to the automation in two interactive windows, so the five-campaign CP-11 browser acceptance remains pending. [Control audit](CP11_CONTROL_AUDIT.md)
+
+
+## V2 SaaS Intelligence Research Checkpoint (`2026-12-06`)
+
+- **Branch:** `production/frontend-experience` (continuing from `ed3c025` CP-11B; accepted functional baseline `9276b96`).
+- **Completed:** Local V2 matching benchmark (`docs/evidence/v2/matching.json`), isolated Docker `pgvector 0.8.1` benchmark (`docs/evidence/v2/pgvector.json`), official Railway/Vercel/YouTube/Meta compliance audit, and all six V2 research deliverables (`docs/V2_ARCHITECTURE.md`, `docs/V2_MATCHING_RESEARCH.md`, `docs/V2_DATA_SOURCE_AUDIT.md`, `docs/V2_FEATURE_ROADMAP.md`, `docs/V2_FREE_TIER_FEASIBILITY.md`, `docs/V2_ACCEPTANCE_CRITERIA.md`).
+- **Preserved:** Existing `221`-creator catalogue untouched; user's uncommitted edit to `.env.example` preserved untouched; zero scraping, zero paid services, zero destructive migration, zero public deployment.
+- **Review Status:** `AWAITING_EXTERNAL_REVIEW` before starting `CP-11`–`CP-14` implementation.

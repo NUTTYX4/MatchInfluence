@@ -148,3 +148,20 @@ Additive Chroma repair and vector coverage are VERIFIED. One direct Gemini gener
 ## CP-11 browser and release checkpoint
 
 **VERIFIED** CP-11 isolated browser controls, analytics and CSV reconciliation, responsive checks, and sampled contrast. **BLOCKED** populated CP-11 rematch and full browser acceptance pending QA sign-in. Firefox and WebKit were unavailable.
+
+
+---
+
+## V2 SaaS Intelligence Upgrade Roadmap (`CP-11`–`CP-17`)
+
+| Task ID | Phase | Description | Priority | Status | Evidence |
+| :--- | :---: | :--- | :---: | :---: | :--- |
+| `V2-RES-01` | Research | Local offline V2 matching benchmark (`104` labeled profiles, dev + held-out, dense/BM25/RRF/MMR/cross-encoder) & `pgvector` Docker benchmark (`500` & `5,000` vectors + `pg_dump`/`pg_restore`) | High | `VERIFIED` (locally) | `docs/evidence/v2/{matching,pgvector}.json`, `scripts/benchmark_{matching,pgvector}_v2.py` |
+| `V2-RES-02` | Research | Author all 6 V2 architecture, matching, data audit, feature roadmap, free-tier feasibility & acceptance criteria docs | High | `IMPLEMENTED` (`AWAITING_EXTERNAL_REVIEW`) | `docs/V2_{ARCHITECTURE,MATCHING_RESEARCH,DATA_SOURCE_AUDIT,FEATURE_ROADMAP,FREE_TIER_FEASIBILITY,ACCEPTANCE_CRITERIA}.md` |
+| `CP11-V2` | CP-11 | Implement weighted hybrid retrieval (FTS + dense RRF), Relevance vs Data Confidence separation, MMR & Pareto shortlist optimizer | High | `TODO` | Gated on V2 research review |
+| `CP12-V2` | CP-12 | Provider-neutral ingestion pipeline, YouTube 3-unit recent-video engagement, UTF-8 normalizer, 30-day TTL & 50-profile authorized pilot | High | `TODO` | Gated on provider compliance approval |
+| `CP13-V2` | CP-13 | Persistent shortlists, creator comparison, feedback loop, rate-card management, reports, creator onboarding, org workspaces & admin dashboard | High | `TODO` | Gated on CP-11/CP-12 |
+| `CP14-V2` | CP-14 | Benchmark quantized ONNX INT8 CPU MiniLM (`<= 300 MiB` RSS) & reversible `pgvector` migration evaluation | High | `TODO` | Non-destructive evaluation only |
+| `CP15-V2` | CP-15 | Private same-origin staging setup on company-authorized Railway plan (no Vercel Hobby commercial use) + security blocker closure | High | `BLOCKED` | Awaits company accounts & credential rotation |
+| `CP16-V2` | CP-16 | Controlled expansion to `500` validated creators (`100` x 5 niches) preserving `legacy_221` separately | Medium | `BLOCKED` | Awaits CP-12 pilot & cost/compliance approval |
+| `CP17-V2` | CP-17 | Final 5-domain real-world acceptance comparing before/after quality, workflows, isolation & CI | High | `TODO` | Final release gate |

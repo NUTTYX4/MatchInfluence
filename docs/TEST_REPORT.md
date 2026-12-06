@@ -232,3 +232,14 @@ CP-10 remote [run 47647158420](https://github.com/NUTTYX4/MatchInfluence/actions
 ## CP-11 browser and release checkpoint
 
 CP-11 Chrome passed 20 isolated control groups, 12 latest discovery/analytics viewport checks and zero JavaScript exceptions. CP-08 passed 36 viewport checks with no JavaScript errors. CP-09 sidebar, CP-10 brief fixture, frontend lint, TypeScript and build passed. Final Docker image and smoke passed with an isolated PostgreSQL instance and non-root UID 10001. npm production audit reported zero vulnerabilities. The Python pinned audit reported no known vulnerabilities with four existing ChromaDB exclusions and the local PyTorch CPU wheel excluded. Two interactive QA sign-in windows timed out. [Evidence](evidence/cp11/controls-isolated.json)
+
+
+### Run 013 — V2 Offline Matching & Isolated `pgvector` Benchmarks (`2026-12-06`)
+- **Scripts:** `scripts/benchmark_matching_v2.py`, `scripts/benchmark_pgvector_v2.py`
+- **Evidence:** `docs/evidence/v2/matching.json`, `docs/evidence/v2/pgvector.json`
+- **Matching Benchmark (`104` labeled synthetic profiles, `5` dev + `5` held-out briefs, CPU `2` threads):**
+  - `model_load_ms`: `225.08 ms`, `corpus_embed_ms`: `313.21 ms`, `query_p95_ms`: `11.957 ms`, `cross_encoder_load_ms`: `99.14 ms`, `process_peak_rss_mib`: `609.40 MiB`.
+  - Held-out `NDCG@10` / `Avg Irrelevant`: `dense` (`0.892` / `5.2`), `cp11_qualification_proxy` (`0.792` / `1.4`), `rrf_cross_encoder_12` (`0.785` / `6.2`), `rrf_qualified_mmr` (`0.743` / `1.4`), `rrf_qualified` (`0.718` / `1.4`).
+- **Vector Store Benchmark (Docker `pgvector/pgvector` PG 16.12 + `pgvector 0.8.1`, `1 vCPU`, `512 MiB` RAM):**
+  - `500` rows: `pgvector` exact p95 `0.199 ms` (`100%` recall), HNSW p95 `0.340 ms` (`100%` recall), container memory `70.26 MiB`.
+  - `5,000` rows: `pgvector` exact p95 `1.352 ms` (`100%` recall), HNSW p95 `1.016 ms` (`69.7%` recall), container memory `142 MiB`; custom `pg_dump`/`pg_restore` verified with `5,000` vectors + HNSW index + MD5 parity.

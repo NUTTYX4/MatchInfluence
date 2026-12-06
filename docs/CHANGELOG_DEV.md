@@ -62,3 +62,7 @@ Added relevance qualification and deterministic explanations, plus sampled engag
 ## CP-11 browser and release checkpoint
 
 Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks. Fixed search reset after reload and chart-tooltip overflow during resize.
+
+
+## V2 SaaS Intelligence Research Checkpoint (`2026-12-06`)
+- Added `docs/V2_ARCHITECTURE.md`, `docs/V2_MATCHING_RESEARCH.md`, `docs/V2_DATA_SOURCE_AUDIT.md`, `docs/V2_FEATURE_ROADMAP.md`, `docs/V2_FREE_TIER_FEASIBILITY.md`, `docs/V2_ACCEPTANCE_CRITERIA.md`, benchmark scripts `scripts/benchmark_{matching,pgvector}_v2.py`, and evidence `docs/evidence/v2/{matching,pgvector}.json`.

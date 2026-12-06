@@ -72,3 +72,11 @@ CP-11 ran the revised matcher against the five QA campaigns with rollback. The l
 ## CP-11 browser and release checkpoint
 
 Use the existing QA markers for the populated recheck with `CP11_LIVE_AUDIT=1` and `CP10_EVIDENCE_DIR=docs/evidence/cp11/campaigns`. Sign in interactively to the loopback app. The isolated controls are reproducible with `node scripts/verify_cp11_controls.mjs` against the separately configured test app on port 8888. Retain provider opt-in, and keep ingestion disabled. [Control audit](CP11_CONTROL_AUDIT.md)
+
+
+## V2 SaaS Intelligence Research Handoff (`2026-12-06`)
+
+- **Branch:** `production/frontend-experience` (following `ed3c025` CP-11B).
+- **Delivered:** `scripts/benchmark_matching_v2.py`, `scripts/benchmark_pgvector_v2.py`, `docs/evidence/v2/{matching,pgvector}.json`, and all 6 `docs/V2_*.md` specifications (`ARCHITECTURE`, `MATCHING_RESEARCH`, `DATA_SOURCE_AUDIT`, `FEATURE_ROADMAP`, `FREE_TIER_FEASIBILITY`, `ACCEPTANCE_CRITERIA`).
+- **Uncommitted User File Preserved:** `.env.example` was intentionally left unstaged/unmodified per user instruction.
+- **Next Action:** Stop for independent external review of the V2 research checkpoint. Once approved, begin `CP-11` Matching Intelligence V2 implementation and `CP-14` quantized ONNX INT8 CPU benchmarking on an isolated branch/database.
