@@ -47,8 +47,10 @@ services:
       # Render Free blocks outbound SMTP ports 25/465/587 -> use HTTPS API transport
       - key: EMAIL_TRANSPORT
         value: https_api
+      - key: EMAIL_API_PROVIDER
+        value: resend
       - key: EMAIL_API_URL
-        sync: false
+        value: https://api.resend.com/emails
       - key: EMAIL_API_KEY
         sync: false
       - key: SMTP_FROM_EMAIL
@@ -84,11 +86,19 @@ services:
       - key: INTERNAL_INGEST_API_KEY
         sync: false
       - key: FRONTEND_URL
-        sync: false
+        value: https://matchinfluence-staging.onrender.com
       - key: ALLOWED_ORIGINS
-        sync: false
+        value: https://matchinfluence-staging.onrender.com
       - key: RECAPTCHA_ENABLED
         value: "true"
+      - key: RECAPTCHA_ALLOWED_HOSTNAMES
+        value: matchinfluence-staging.onrender.com
+      - key: GOOGLE_OAUTH_ENABLED
+        value: "false"
+      - key: MICROSOFT_OAUTH_ENABLED
+        value: "false"
+      - key: SQL_ECHO
+        value: "false"
       - key: RECAPTCHA_SITE_KEY
         sync: false
       - key: RECAPTCHA_SECRET_KEY
