@@ -12,10 +12,9 @@
 
 ### Active Backend & Remediation Scope (`30` Tasks: `19` Original + `11` External Remediation)
 - **Total Active Tasks:** `30`
-- **Locally Implemented (`IMPLEMENTED` + `VERIFIED` + `REVIEWED`):** `29 / 30` (`96.7%` — `DEP-02` original CI failed at `d0f0255`, superseded by `EXT-01`)
-- **Locally Verified (`VERIFIED` + `REVIEWED`):** `26 / 30` (`86.7%`)
-  - *Awaiting remote GitHub Actions CI verification on push:* `EXT-01`, `EXT-09`, `DEP-01`
-- **CI Verified (Remote Linux):** Pending `CP-03` push & live GitHub Actions inspection
+- **Locally Implemented (`IMPLEMENTED` + `VERIFIED` + `REVIEWED`):** `30 / 30` (`100.0%`)
+- **Verified (`VERIFIED` + `REVIEWED` — Local + Remote Linux CI):** `30 / 30` (`100.0%`)
+- **CI Verified (Remote Linux — Run `47617296798`):** **PASSED (`success`)** across `frontend-build`, `backend-tests` (21/21), and `docker-build-and-smoke`
 - **Antigravity Self-Reviewed:** `30 / 30` (`100.0%`)
 - **Externally Reviewed (ChatGPT):** `19 / 30` (`CP-02` reviewed `NO-GO`; `EXT-01`–`EXT-11` awaiting `CP-03` external re-review)
 - **Production Verified:** `0 / 30` (`0.0%` — awaits company infrastructure, credentials, and release approval)

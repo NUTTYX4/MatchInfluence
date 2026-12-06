@@ -45,7 +45,8 @@
 
 - **Checkpoint Name:** `CP-03: External Review Remediation & CI/Docker Verification`
 - **Base Revision:** `d0f025592557078245cc887848f20dec86f77ecd` (`CP-02`)
-- **Head Revision:** Latest commit on `production/backend-hardening` (see GitHub compare link)
+- **Tested Implementation Revision:** `2f83a7b253423651c6343ebaae433675a66fbd44` (`CP-03`)
+- **Remote CI Run (All 3 Jobs Passed):** https://github.com/NUTTYX4/MatchInfluence/actions/runs/47617296798 (`frontend-build`: `success`, `backend-tests`: `success`, `docker-build-and-smoke`: `success`)
 - **Task IDs:** `EXT-01`, `EXT-02`, `EXT-03`, `EXT-04`, `EXT-05`, `EXT-06`, `EXT-07`, `EXT-08`, `EXT-09`, `EXT-10`, `EXT-11`
 - **Summary of Modifications:**
   - `EXT-01`: Added `pythonpath = .` to `pytest.ini`, standardized CI to `python -m pytest -v`, fixed Postgres service healthcheck (`pg_isready -U postgres -d matchinfluence_test`), added `.gitattributes` LF rules for `*.sh`/`Dockerfile`.

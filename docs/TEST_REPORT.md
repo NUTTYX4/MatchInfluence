@@ -56,6 +56,16 @@
   4. `cd frontend-ui && npm run lint && npm run build`
      - **Result:** **PASSED** — `oxlint` 0 warnings/0 errors (`13ms`), `tsc -b && vite build` (`240ms`)
 
+### Run 005 — Remote GitHub Actions Linux CI & Docker Smoke Test on `CP-03` (`2f83a7b`) — 2026-12-06
+- **CI Run:** https://github.com/NUTTYX4/MatchInfluence/actions/runs/47617296798
+- **Tested Revision:** `2f83a7b253423651c6343ebaae433675a66fbd44`
+- **Environment:** GitHub Actions `ubuntu-latest`, Python 3.11, PostgreSQL 16-alpine, Node 22, Docker
+- **Results:**
+  - `frontend-build` (`npm ci`, `npm run lint`, `npm run build`): **PASSED (`success`)**
+  - `backend-tests` (Postgres 16 service with `pg_isready -U postgres -d matchinfluence_test`, CPU PyTorch + pinned requirements, `alembic upgrade head`, `alembic downgrade b6ea8ede11c7`, `alembic upgrade head`, `python -m pytest -v` 21/21): **PASSED (`success`)**
+  - `docker-build-and-smoke` (multi-stage CPU-only Linux image build, non-root `uid 10001` verified, LF `scripts/start.sh` verified, in-container Alembic migrations against Postgres 16, `/health/live`, `/health/ready` `"status":"ready"`, SPA `/` HTML, ChromaDB volume write & persistence across `docker restart`, graceful `docker stop`): **PASSED (`success`)**
+- **Overall Conclusion:** **`success`** (duration ~4m19s)
+
 ---
 
 ## External Provider Live Verification Matrix (Company Credentials Required)
