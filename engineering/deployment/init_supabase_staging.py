@@ -11,7 +11,8 @@ privileged migration connection (never embedded in runtime config) and verifies:
 Environment Variables (secrets NEVER passed via CLI flags):
   MIGRATION_DATABASE_URL        Required privileged PostgreSQL URL (session pooler :5432)
   RUNTIME_DATABASE_URL          Optional runtime DML-only PostgreSQL URL for privilege verification
-  RUNTIME_DB_ROLE               Optional runtime role name (auto-inferred from RUNTIME_DATABASE_URL if unset)
+  RUNTIME_DB_ROLE               Optional runtime role name (auto-inferred from RUNTIME_DATABASE_URL if unset; supports role.project_ref)
+  EXPECTED_SUPABASE_PROJECT_REF Required hosted Supabase project reference unless --expected-project-ref or --allow-local-host is set
   DATABASE_SSL_MODE             Default: verify-full
   DATABASE_SSL_ROOT_CERT        Optional path to Supabase Root CA certificate PEM
   DATABASE_SEARCH_PATH          Default: public,extensions
@@ -23,6 +24,7 @@ import argparse
 import asyncio
 import ctypes
 from ctypes import wintypes
+import ipaddress
 import json
 import os
 import re
@@ -66,6 +68,7 @@ DML_TABLES = (
 EXPECTED_TABLES = ("alembic_version", *DML_TABLES)
 _ROLE_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 _PROJECT_REF_RE = re.compile(r"^[a-z0-9]{10,32}$")
+_DIRECT_HOST_RE = re.compile(r"^db\.([a-z0-9]{10,32})\.supabase\.co$")
 DEFAULT_CA_PATH = REPO_ROOT / "tmp" / "supabase-ca.pem"
 _APPROVED_CRED_TARGETS = (
     "MatchInfluence/MIGRATION_DATABASE_URL",
@@ -131,20 +134,31 @@ def _normalize_asyncpg_dsn(raw_url: str) -> str:
     return url
 
 
-def parse_db_identity(raw_url: str) -> tuple[str | None, str | None]:
-    """Parse `(pg_role, project_ref)` including Supavisor `<role>.<project_ref>` usernames."""
-    parsed = urlparse(_normalize_asyncpg_dsn(raw_url))
-    username = unquote(parsed.username) if parsed.username else None
-    if not username:
+def parse_role_spec(raw_role: str | None) -> tuple[str | None, str | None]:
+    """Parse `(pg_role, project_ref)` from a bare PostgreSQL role or Supavisor `<role>.<project_ref>`."""
+    if not raw_role or not raw_role.strip():
         return None, None
-    if "." in username:
-        pg_role, project_ref = username.split(".", 1)
+    clean = raw_role.strip()
+    if "." in clean:
+        pg_role, project_ref = clean.split(".", 1)
         clean_role = _validated_role(pg_role)
         clean_ref = project_ref.strip().lower()
         if not _PROJECT_REF_RE.match(clean_ref):
-            raise ValueError(f"Invalid Supabase project ref in DB username: {clean_ref!r}")
+            raise ValueError(f"Invalid Supabase project ref in role specification: {clean_ref!r}")
         return clean_role, clean_ref
-    return _validated_role(username), None
+    return _validated_role(clean), None
+
+
+def parse_db_identity(raw_url: str) -> tuple[str | None, str | None]:
+    """Parse `(pg_role, project_ref)` from Supavisor `<role>.<project_ref>` usernames or `db.<ref>.supabase.co` hosts."""
+    parsed = urlparse(_normalize_asyncpg_dsn(raw_url))
+    username = unquote(parsed.username) if parsed.username else None
+    pg_role, project_ref = parse_role_spec(username)
+    if project_ref is None and parsed.hostname:
+        m = _DIRECT_HOST_RE.match(parsed.hostname.strip().lower())
+        if m:
+            project_ref = m.group(1)
+    return pg_role, project_ref
 
 
 def _sanitize_dsn(raw_url: str) -> dict[str, Any]:
@@ -297,9 +311,10 @@ async def _inspect_state(
             SELECT c.relname, c.relrowsecurity
             FROM pg_class c
             JOIN pg_namespace n ON n.oid = c.relnamespace
-            WHERE n.nspname = 'public' AND c.relkind = 'r'
+            WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname = ANY($1::text[])
             ORDER BY c.relname
-            """
+            """,
+            list(EXPECTED_TABLES),
         )
     }
 
@@ -309,9 +324,12 @@ async def _inspect_state(
             """
             SELECT grantee, table_name, privilege_type
             FROM information_schema.table_privileges
-            WHERE table_schema = 'public' AND grantee IN ('PUBLIC', 'anon', 'authenticated')
+            WHERE table_schema = 'public'
+              AND table_name = ANY($1::text[])
+              AND grantee IN ('PUBLIC', 'anon', 'authenticated')
             ORDER BY grantee, table_name, privilege_type
-            """
+            """,
+            list(EXPECTED_TABLES),
         )
         anon_grants = [dict(r) for r in rows]
 
@@ -346,6 +364,7 @@ async def _inspect_state(
         "pg_installed_vector": dict(inst_vec) if inst_vec else None,
         "public_table_count": len(public_tables),
         "public_tables": public_tables,
+        "unrelated_public_tables": [t for t in public_tables if t not in EXPECTED_TABLES],
         "missing_expected_tables": [t for t in EXPECTED_TABLES if t not in public_tables],
         "alembic_version": alembic_rev,
         "alembic_head_matches": alembic_rev == EXPECTED_ALEMBIC_HEAD,
@@ -402,6 +421,55 @@ async def _ensure_runtime_role_exists(
     return [f"created_runtime_role:{runtime_role}"]
 
 
+async def _get_app_owned_sequences(conn: asyncpg.Connection) -> list[str]:
+    rows = await conn.fetch(
+        """
+        SELECT DISTINCT seq.relname AS sequence_name
+        FROM pg_depend dep
+        JOIN pg_class seq ON seq.oid = dep.objid
+        JOIN pg_namespace seq_ns ON seq_ns.oid = seq.relnamespace
+        JOIN pg_class tbl ON tbl.oid = dep.refobjid
+        JOIN pg_namespace tbl_ns ON tbl_ns.oid = tbl.relnamespace
+        WHERE seq.relkind = 'S'
+          AND seq_ns.nspname = 'public'
+          AND tbl_ns.nspname = 'public'
+          AND tbl.relname = ANY($1::text[])
+          AND dep.deptype IN ('a', 'i')
+        ORDER BY seq.relname
+        """,
+        list(EXPECTED_TABLES),
+    )
+    return [r["sequence_name"] for r in rows]
+
+
+async def _verify_migration_authority(
+    conn: asyncpg.Connection,
+    *,
+    runtime_role: str | None,
+) -> dict[str, Any]:
+    row = await conn.fetchrow(
+        """
+        SELECT
+            current_user AS role_name,
+            has_database_privilege(current_user, current_database(), 'CREATE') AS db_create,
+            has_schema_privilege(current_user, 'public', 'CREATE') AS public_create
+        """
+    )
+    role_name = str(row["role_name"])
+    db_create = bool(row["db_create"])
+    public_create = bool(row["public_create"])
+    if role_name in {"anon", "authenticated"} or (runtime_role and role_name == runtime_role):
+        raise RuntimeError(
+            f"Migration credential resolves to non-privileged role '{role_name}'; expected dedicated migration role."
+        )
+    if not db_create or not public_create:
+        raise RuntimeError(
+            f"Migration role '{role_name}' lacks required CREATE privileges "
+            f"(db_create={db_create}, public_create={public_create})."
+        )
+    return {"role": role_name, "db_create": db_create, "public_create": public_create}
+
+
 async def _apply_hardening_and_grants(
     conn: asyncpg.Connection,
     *,
@@ -418,20 +486,21 @@ async def _apply_hardening_and_grants(
         )
     ]
     role_set = set(roles)
+    app_sequences = await _get_app_owned_sequences(conn)
 
-    await conn.execute("REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC")
-    await conn.execute("REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC")
-    await conn.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM PUBLIC")
-    await conn.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM PUBLIC")
-    actions.append("revoked_public_table_and_sequence_privileges")
+    for tbl in EXPECTED_TABLES:
+        await conn.execute(f'REVOKE ALL ON TABLE public."{tbl}" FROM PUBLIC')
+    for seq in app_sequences:
+        await conn.execute(f'REVOKE ALL ON SEQUENCE public."{seq}" FROM PUBLIC')
+    actions.append(f"revoked_public_privileges_on_{len(EXPECTED_TABLES)}_tables_{len(app_sequences)}_sequences")
 
     for api_role in ("anon", "authenticated"):
         if api_role in role_set:
-            await conn.execute(f'REVOKE ALL ON ALL TABLES IN SCHEMA public FROM "{api_role}"')
-            await conn.execute(f'REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM "{api_role}"')
-            await conn.execute(f'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM "{api_role}"')
-            await conn.execute(f'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM "{api_role}"')
-            actions.append(f"revoked_{api_role}_table_and_sequence_privileges")
+            for tbl in EXPECTED_TABLES:
+                await conn.execute(f'REVOKE ALL ON TABLE public."{tbl}" FROM "{api_role}"')
+            for seq in app_sequences:
+                await conn.execute(f'REVOKE ALL ON SEQUENCE public."{seq}" FROM "{api_role}"')
+            actions.append(f"revoked_{api_role}_privileges_on_{len(EXPECTED_TABLES)}_tables_{len(app_sequences)}_sequences")
 
     for tbl in EXPECTED_TABLES:
         await conn.execute(f'ALTER TABLE public."{tbl}" ENABLE ROW LEVEL SECURITY')
@@ -442,7 +511,7 @@ async def _apply_hardening_and_grants(
         await conn.execute(f'GRANT USAGE ON SCHEMA public, extensions TO "{runtime_role}"')
         await conn.execute(f'GRANT SELECT ON TABLE public.alembic_version TO "{runtime_role}"')
         await conn.execute(f'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.alembic_version FROM "{runtime_role}"')
-        await conn.execute(f'DROP POLICY IF EXISTS mi_runtime_select ON public.alembic_version')
+        await conn.execute("DROP POLICY IF EXISTS mi_runtime_select ON public.alembic_version")
         await conn.execute(
             f'CREATE POLICY mi_runtime_select ON public.alembic_version '
             f'FOR SELECT TO "{runtime_role}" USING (true)'
@@ -454,12 +523,17 @@ async def _apply_hardening_and_grants(
                 f'CREATE POLICY mi_runtime_dml ON public."{tbl}" '
                 f'FOR ALL TO "{runtime_role}" USING (true) WITH CHECK (true)'
             )
-        await conn.execute(f'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "{runtime_role}"')
+        for seq in app_sequences:
+            await conn.execute(f'GRANT USAGE, SELECT ON SEQUENCE public."{seq}" TO "{runtime_role}"')
         actions.append(f"configured_least_privilege_for_{runtime_role}")
     elif runtime_role:
         actions.append(f"runtime_role_not_found:{runtime_role}")
 
-    return {"actions": actions}
+    return {
+        "actions": actions,
+        "scoped_tables": list(EXPECTED_TABLES),
+        "scoped_sequences": app_sequences,
+    }
 
 
 async def _verify_runtime_connection(
@@ -469,6 +543,7 @@ async def _verify_runtime_connection(
     root_cert: str | None,
     search_path: str,
     cache_size: int,
+    expected_runtime_role: str | None = None,
 ) -> dict[str, Any]:
     rconn = await _connect(
         runtime_url,
@@ -479,20 +554,75 @@ async def _verify_runtime_connection(
     )
     try:
         select_ok = await rconn.fetchval("SELECT 1") == 1
-        vec_count = int(await rconn.fetchval("SELECT count(*) FROM public.influencer_vectors") or 0)
-        ddl_blocked = False
-        try:
-            await rconn.execute("CREATE TABLE public._mi_ddl_probe (id integer)")
-        except asyncpg.InsufficientPrivilegeError:
-            ddl_blocked = True
-        else:
-            await rconn.execute("DROP TABLE IF EXISTS public._mi_ddl_probe")
+        runtime_current_user = str(await rconn.fetchval("SELECT current_user"))
+        runtime_identity_matches = (
+            runtime_current_user == expected_runtime_role if expected_runtime_role else None
+        )
 
-        alembic_write_blocked = False
+        has_vec_table = await rconn.fetchval("SELECT to_regclass('public.influencer_vectors') IS NOT NULL")
+        vec_count = int(await rconn.fetchval("SELECT count(*) FROM public.influencer_vectors") or 0) if has_vec_table else -1
+
+        schema_create_priv = bool(
+            await rconn.fetchval("SELECT has_schema_privilege(current_user, 'public', 'CREATE')")
+        )
+        has_alembic_table = bool(
+            await rconn.fetchval("SELECT to_regclass('public.alembic_version') IS NOT NULL")
+        )
+        alembic_privs: dict[str, bool] = {}
+        if has_alembic_table:
+            priv_row = await rconn.fetchrow(
+                """
+                SELECT
+                    has_table_privilege(current_user, 'public.alembic_version', 'INSERT') AS can_insert,
+                    has_table_privilege(current_user, 'public.alembic_version', 'UPDATE') AS can_update,
+                    has_table_privilege(current_user, 'public.alembic_version', 'DELETE') AS can_delete,
+                    has_table_privilege(current_user, 'public.alembic_version', 'TRUNCATE') AS can_truncate
+                """
+            )
+            alembic_privs = {
+                "alembic_version_insert": bool(priv_row["can_insert"]),
+                "alembic_version_update": bool(priv_row["can_update"]),
+                "alembic_version_delete": bool(priv_row["can_delete"]),
+                "alembic_version_truncate": bool(priv_row["can_truncate"]),
+            }
+
+        ddl_probe_blocked = False
+        alembic_insert_probe_blocked: bool | None = False if has_alembic_table else None
+        outer_tx = rconn.transaction()
+        await outer_tx.start()
         try:
-            await rconn.execute("DELETE FROM public.alembic_version")
-        except asyncpg.InsufficientPrivilegeError:
-            alembic_write_blocked = True
+            sp_ddl = rconn.transaction()
+            await sp_ddl.start()
+            try:
+                await rconn.execute("CREATE TABLE public._mi_ddl_probe (id integer)")
+                await sp_ddl.rollback()
+                ddl_probe_blocked = False
+            except asyncpg.InsufficientPrivilegeError:
+                await sp_ddl.rollback()
+                ddl_probe_blocked = True
+
+            if has_alembic_table:
+                sp_alembic = rconn.transaction()
+                await sp_alembic.start()
+                try:
+                    await rconn.execute(
+                        "INSERT INTO public.alembic_version (version_num) "
+                        "VALUES ('__mi_probe_rollback_only__')"
+                    )
+                    await sp_alembic.rollback()
+                    alembic_insert_probe_blocked = False
+                except asyncpg.InsufficientPrivilegeError:
+                    await sp_alembic.rollback()
+                    alembic_insert_probe_blocked = True
+        finally:
+            await outer_tx.rollback()
+
+        ddl_blocked = (not schema_create_priv) and ddl_probe_blocked
+        alembic_write_blocked = (
+            (not any(alembic_privs.values())) and bool(alembic_insert_probe_blocked)
+            if has_alembic_table
+            else None
+        )
 
         sa_url = (
             runtime_url
@@ -522,7 +652,11 @@ async def _verify_runtime_connection(
             async def _probe_session() -> tuple[int, int]:
                 async with session_maker() as s:
                     one = int((await s.execute(sa_text("SELECT 1"))).scalar() or 0)
-                    cnt = int((await s.execute(sa_text("SELECT count(*) FROM public.influencer_vectors"))).scalar() or 0)
+                    cnt = (
+                        int((await s.execute(sa_text("SELECT count(*) FROM public.influencer_vectors"))).scalar() or 0)
+                        if has_vec_table
+                        else 0
+                    )
                     return one, cnt
 
             r1, r2 = await asyncio.gather(_probe_session(), _probe_session())
@@ -532,10 +666,14 @@ async def _verify_runtime_connection(
 
         return {
             "sanitized_target": _sanitize_dsn(runtime_url),
+            "runtime_current_user": runtime_current_user,
+            "expected_runtime_role": expected_runtime_role,
+            "runtime_identity_matches": runtime_identity_matches,
             "tls": _extract_tls_info(rconn),
             "select_1_ok": select_ok,
             "vector_table_readable": vec_count >= 0,
             "vector_count": vec_count,
+            "catalog_privileges": {"public_create": schema_create_priv, **alembic_privs},
             "ddl_blocked": ddl_blocked,
             "alembic_version_write_blocked": alembic_write_blocked,
             "bounded_pool_concurrent_ok": bounded_pool_concurrent_ok,
@@ -549,6 +687,16 @@ def _is_local_host_url(raw_url: str) -> bool:
     return host in {"", "localhost", "127.0.0.1", "::1"}
 
 
+def _is_loopback_host_url(raw_url: str) -> bool:
+    host = (urlparse(_normalize_asyncpg_dsn(raw_url)).hostname or "").strip().lower()
+    if host in {"localhost", "127.0.0.1", "::1"}:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
     migration_url = (
         (os.getenv("MIGRATION_DATABASE_URL") or "").strip()
@@ -560,7 +708,9 @@ async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
         )
 
     ssl_mode = (os.getenv("DATABASE_SSL_MODE") or "verify-full").strip().lower()
-    allow_local = bool(getattr(args, "allow_local_host", False) or ssl_mode == "disable")
+    allow_local = bool(getattr(args, "allow_local_host", False))
+    if allow_local and not _is_loopback_host_url(migration_url):
+        raise RuntimeError("--allow-local-host may only be used with loopback (localhost/127.0.0.1/::1) database URLs.")
 
     runtime_url = (
         (os.getenv("RUNTIME_DATABASE_URL") or "").strip()
@@ -575,15 +725,28 @@ async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
             if cred_db and (allow_local or not _is_local_host_url(cred_db)):
                 runtime_url = cred_db
 
+    if allow_local and runtime_url and not _is_loopback_host_url(runtime_url):
+        raise RuntimeError("--allow-local-host may only be used with loopback runtime database URLs.")
+
     migration_role, migration_project_ref = parse_db_identity(migration_url)
-    runtime_role = _validated_role(os.getenv("RUNTIME_DB_ROLE"))
-    runtime_project_ref: str | None = None
+    runtime_role, runtime_role_ref = parse_role_spec(os.getenv("RUNTIME_DB_ROLE"))
+    runtime_project_ref: str | None = runtime_role_ref
     runtime_password: str | None = (os.getenv("RUNTIME_DB_PASSWORD") or "").strip() or None
     if runtime_url:
         parsed_rt = urlparse(_normalize_asyncpg_dsn(runtime_url))
-        rt_role, runtime_project_ref = parse_db_identity(runtime_url)
+        rt_role, rt_url_ref = parse_db_identity(runtime_url)
+        if runtime_role and rt_role and runtime_role != rt_role:
+            raise RuntimeError(
+                f"RUNTIME_DB_ROLE '{runtime_role}' disagrees with runtime URL role '{rt_role}'."
+            )
         if runtime_role is None:
             runtime_role = rt_role
+        if runtime_role_ref and rt_url_ref and runtime_role_ref != rt_url_ref:
+            raise RuntimeError(
+                f"RUNTIME_DB_ROLE project ref '{runtime_role_ref}' disagrees with runtime URL ref '{rt_url_ref}'."
+            )
+        if rt_url_ref is not None:
+            runtime_project_ref = rt_url_ref
         if runtime_password is None and parsed_rt.password:
             runtime_password = unquote(parsed_rt.password)
 
@@ -598,17 +761,40 @@ async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
 
     target_info = _sanitize_dsn(migration_url)
     host = (target_info.get("host") or "").lower()
-    expected_ref = (
-        args.expected_project_ref.strip().lower()
-        if args.expected_project_ref is not None
-        else ("kwvvccntkfwksfzekjem" if host.endswith(".pooler.supabase.com") else "")
+    raw_expected_ref = (
+        args.expected_project_ref
+        if getattr(args, "expected_project_ref", None) is not None
+        else os.getenv("EXPECTED_SUPABASE_PROJECT_REF")
     )
+    expected_ref = raw_expected_ref.strip().lower() if raw_expected_ref and raw_expected_ref.strip() else ""
+
+    if not allow_local:
+        if ssl_mode != "verify-full":
+            raise RuntimeError(
+                f"Hosted execution requires DATABASE_SSL_MODE=verify-full, got '{ssl_mode}' "
+                "(pass --allow-local-host only for local loopback rehearsals)."
+            )
+        if not root_cert or not Path(root_cert).is_file():
+            raise RuntimeError(
+                "Hosted execution requires an existing DATABASE_SSL_ROOT_CERT PEM file (or tmp/supabase-ca.pem)."
+            )
+        if not expected_ref:
+            raise RuntimeError(
+                "Explicit verified target identity is required: pass --expected-project-ref <ref> "
+                "or set EXPECTED_SUPABASE_PROJECT_REF (no hardcoded default)."
+            )
+
     if expected_ref:
+        if not _PROJECT_REF_RE.match(expected_ref):
+            raise RuntimeError(f"Invalid expected Supabase project ref: {expected_ref!r}")
         if migration_project_ref != expected_ref:
             raise RuntimeError(
                 f"Target project ref mismatch for migration URL: expected '{expected_ref}', got '{migration_project_ref}'."
             )
-        if runtime_url and (urlparse(_normalize_asyncpg_dsn(runtime_url)).hostname or "").lower().endswith(".pooler.supabase.com"):
+        if runtime_url and (
+            runtime_project_ref is not None
+            or (urlparse(_normalize_asyncpg_dsn(runtime_url)).hostname or "").lower().endswith((".pooler.supabase.com", ".supabase.co"))
+        ):
             if runtime_project_ref != expected_ref:
                 raise RuntimeError(
                     f"Target project ref mismatch for runtime URL: expected '{expected_ref}', got '{runtime_project_ref}'."
@@ -635,6 +821,7 @@ async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
                 "(pass --allow-existing-data only if explicitly intended)."
             )
 
+        migration_authority = await _verify_migration_authority(conn, runtime_role=runtime_role)
         apply_report: dict[str, Any] = {"mode": "apply" if args.apply else "check_only"}
         if args.apply:
             await conn.execute("CREATE SCHEMA IF NOT EXISTS extensions")
@@ -687,6 +874,7 @@ async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
             root_cert=root_cert,
             search_path=search_path,
             cache_size=cache_size,
+            expected_runtime_role=runtime_role,
         )
 
     return {
@@ -695,6 +883,7 @@ async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
         "mode": "apply" if args.apply else "check_only",
         "confirmed_project_ref": migration_project_ref or (expected_ref or None),
         "migration_target": target_info,
+        "migration_authority": migration_authority,
         "ssl_mode": ssl_mode,
         "root_cert_configured": bool(root_cert),
         "session_pooler_port_ok": session_pooler_port_ok,
@@ -712,8 +901,13 @@ def main() -> int:
     mode.add_argument("--check-only", action="store_true", help="Inspect connectivity, TLS, extensions, tables, and RLS without mutating")
     mode.add_argument("--apply", action="store_true", help="Enable pgvector, run alembic upgrade head, and apply least-privilege + RLS")
     parser.add_argument("--allow-existing-data", action="store_true", help="Allow running even if non-synthetic influencers exist")
-    parser.add_argument("--allow-local-host", action="store_true", help="Allow localhost DATABASE_URL fallback for local Docker rehearsals")
-    parser.add_argument("--expected-project-ref", type=str, default=None, help="Verify Supabase project reference in Supavisor username")
+    parser.add_argument("--allow-local-host", action="store_true", help="Allow loopback localhost rehearsals without remote project ref or verify-full")
+    parser.add_argument(
+        "--expected-project-ref",
+        type=str,
+        default=None,
+        help="Verify Supabase project reference (or set EXPECTED_SUPABASE_PROJECT_REF)",
+    )
     parser.add_argument("--out-json", type=Path, default=None, help="Write sanitized verification report JSON")
     args = parser.parse_args()
 

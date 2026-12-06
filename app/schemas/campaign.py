@@ -66,6 +66,7 @@ class CampaignListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+    matching_context_version: Optional[str] = None
 
 
 class MatchRunRequest(BaseModel):
@@ -106,6 +107,7 @@ class MatchRunResponse(BaseModel):
     match_run_id: UUID
     campaign_id: UUID
     ranking_algorithm_version: Optional[str] = None
+    matching_context_version: Optional[str] = None
     matches_found: int
     results: List[MatchResultItem]
 

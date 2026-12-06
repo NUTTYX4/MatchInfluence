@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import os
@@ -12,7 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -242,6 +243,92 @@ async def create_campaign(
     return new_campaign
 
 
+async def compute_matching_context_version(db: AsyncSession) -> str:
+    """Compute a compact version token across active ranking config, creator catalogue, and vector state."""
+    inf_row = (
+        await db.execute(
+            text(
+                """
+                SELECT
+                    count(*)::bigint AS cnt,
+                    coalesce(max(updated_at)::text, '') AS max_upd,
+                    coalesce(
+                        bit_xor(
+                            hashtextextended(
+                                id::text
+                                || ':' || coalesce(updated_at::text, '')
+                                || ':' || coalesce(price_per_post::text, '')
+                                || ':' || coalesce(engagement_rate::text, ''),
+                                0
+                            )
+                        ),
+                        0
+                    )::bigint AS fp
+                FROM influencers
+                """
+            )
+        )
+    ).one()
+
+    outbox_row = (
+        await db.execute(
+            text(
+                "SELECT count(*)::bigint AS cnt, coalesce(max(updated_at)::text, '') AS max_upd "
+                "FROM vector_sync_outbox"
+            )
+        )
+    ).one()
+
+    vec_reg = await db.execute(text("SELECT to_regclass('public.influencer_vectors') IS NOT NULL"))
+    has_vec_table = bool(vec_reg.scalar())
+    vec_summary = "no_table"
+    if has_vec_table:
+        vec_row = (
+            await db.execute(
+                text(
+                    """
+                    SELECT
+                        count(*)::bigint AS cnt,
+                        coalesce(max(updated_at)::text, '') AS max_upd,
+                        coalesce(max(model_version), '') AS max_mv,
+                        coalesce(max(model_revision), '') AS max_mr,
+                        coalesce(
+                            bit_xor(
+                                hashtextextended(
+                                    influencer_id::text
+                                    || ':' || coalesce(updated_at::text, '')
+                                    || ':' || coalesce(model_version, '')
+                                    || ':' || coalesce(model_revision, ''),
+                                    0
+                                )
+                            ),
+                            0
+                        )::bigint AS fp
+                    FROM influencer_vectors
+                    """
+                )
+            )
+        ).one()
+        vec_summary = f"{vec_row.cnt}:{vec_row.max_upd}:{vec_row.max_mv}:{vec_row.max_mr}:{vec_row.fp}"
+
+    payload = "|".join(
+        [
+            str(settings.MATCHING_ALGORITHM),
+            f"{settings.MATCHING_RRF_DENSE_WEIGHT:.4f}",
+            f"{settings.MATCHING_RRF_LEXICAL_WEIGHT:.4f}",
+            str(settings.VECTOR_BACKEND),
+            str(settings.EMBEDDING_BACKEND),
+            str(settings.EMBEDDING_MODEL_NAME),
+            str(settings.EMBEDDING_MODEL_REVISION),
+            str(settings.ONNX_MODEL_FILENAME),
+            f"inf={inf_row.cnt}:{inf_row.max_upd}:{inf_row.fp}",
+            f"outbox={outbox_row.cnt}:{outbox_row.max_upd}",
+            f"vec={vec_summary}",
+        ]
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
 @app.get("/campaigns", response_model=CampaignListResponse, tags=["Campaigns"])
 async def list_campaigns(
     limit: int = Query(default=20, ge=1, le=100),
@@ -262,7 +349,14 @@ async def list_campaigns(
         .offset(offset)
     )
     items = res.scalars().all()
-    return CampaignListResponse(items=items, total=total, limit=limit, offset=offset)
+    ctx_version = await compute_matching_context_version(db)
+    return CampaignListResponse(
+        items=items,
+        total=total,
+        limit=limit,
+        offset=offset,
+        matching_context_version=ctx_version,
+    )
 
 
 @app.get("/campaigns/{campaign_id}", response_model=CampaignResponse, tags=["Campaigns"])
@@ -417,10 +511,12 @@ async def match_influencers(
     rate_limiter.check("ai-match:global", max_requests=200, window_seconds=300)
     try:
         match_run, results = await MatchingOrchestrator.find_best_matches(db, payload, current_user_id)
+        ctx_version = await compute_matching_context_version(db)
         return MatchRunResponse(
             match_run_id=match_run.id,
             campaign_id=payload.campaign_id,
             ranking_algorithm_version=match_run.ranking_algorithm_version,
+            matching_context_version=ctx_version,
             matches_found=len(results),
             results=results,
         )

@@ -143,10 +143,16 @@ function App() {
       .then((loaded) => {
         setUserProfile(loaded);
         setIsAuthenticated(true);
+        setConnectionIssue(null);
       })
-      .catch(() => {
+      .catch((err) => {
+        if (err instanceof ApiError && err.isTransient) {
+          setConnectionIssue(err.message);
+          return;
+        }
         setUserProfile(null);
         setIsAuthenticated(false);
+        setConnectionIssue(null);
       });
   };
 

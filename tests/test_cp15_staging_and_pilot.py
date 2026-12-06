@@ -17,8 +17,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
+import asyncpg
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text as sa_text
 
 from app.config import Settings, settings
 from app.database import _build_connect_args
@@ -423,6 +424,11 @@ async def test_supabase_supavisor_identity_parsing_and_role_separation(monkeypat
     assert supa_init.parse_db_identity(
         "postgresql+asyncpg://mi_runtime.kwvvccntkfwksfzekjem:pw%40123@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres"
     ) == ("mi_runtime", "kwvvccntkfwksfzekjem")
+    assert supa_init.parse_role_spec("mi_runtime.kwvvccntkfwksfzekjem") == ("mi_runtime", "kwvvccntkfwksfzekjem")
+    assert supa_init.parse_role_spec("mi_runtime") == ("mi_runtime", None)
+    assert supa_init.parse_db_identity(
+        "postgresql+asyncpg://postgres:pw@db.kwvvccntkfwksfzekjem.supabase.co:5432/postgres"
+    ) == ("postgres", "kwvvccntkfwksfzekjem")
     assert supa_init._read_explicit_win_generic_cred("MatchInfluence/__nonexistent_test_target__") is None
 
     # Role separation must reject using the privileged migration role as runtime role
@@ -438,3 +444,212 @@ async def test_supabase_supavisor_identity_parsing_and_role_separation(monkeypat
         await supa_init.run_cli(
             SimpleNamespace(check_only=True, apply=False, allow_existing_data=False, allow_local_host=False, expected_project_ref=None, out_json=None)
         )
+
+
+@pytest.mark.asyncio
+async def test_runtime_permission_probe_is_nondestructive_even_if_misconfigured():
+    from engineering.deployment import init_supabase_staging as supa_init
+
+    dsn = supa_init._normalize_asyncpg_dsn(settings.DATABASE_URL)
+    conn = await asyncpg.connect(dsn=dsn, ssl=False)
+    created_alembic = False
+    try:
+        has_alembic = bool(await conn.fetchval("SELECT to_regclass('public.alembic_version') IS NOT NULL"))
+        if not has_alembic:
+            await conn.execute("CREATE TABLE public.alembic_version (version_num VARCHAR(32) PRIMARY KEY)")
+            await conn.execute("INSERT INTO public.alembic_version (version_num) VALUES ('__cp15_probe_keep__')")
+            created_alembic = True
+
+        before_rows = [
+            r["version_num"]
+            for r in await conn.fetch("SELECT version_num FROM public.alembic_version ORDER BY version_num")
+        ]
+        assert len(before_rows) >= 1
+
+        # Deliberately pass privileged DSN as runtime_url to simulate accidental over-privileged grants.
+        probe = await supa_init._verify_runtime_connection(
+            settings.DATABASE_URL,
+            ssl_mode="disable",
+            root_cert=None,
+            search_path="public,extensions",
+            cache_size=0,
+        )
+        assert probe["ddl_blocked"] is False
+        assert probe["alembic_version_write_blocked"] is False
+        assert await conn.fetchval("SELECT to_regclass('public._mi_ddl_probe')") is None
+        after_rows = [
+            r["version_num"]
+            for r in await conn.fetch("SELECT version_num FROM public.alembic_version ORDER BY version_num")
+        ]
+        assert after_rows == before_rows
+    finally:
+        if created_alembic:
+            await conn.execute("DROP TABLE IF EXISTS public.alembic_version")
+        await conn.close()
+
+
+@pytest.mark.asyncio
+async def test_hardening_preserves_unrelated_tables_and_enforces_explicit_target_identity(monkeypatch, tmp_path: Path):
+    from engineering.deployment import init_supabase_staging as supa_init
+
+    dummy_ca = tmp_path / "dummy-ca.pem"
+    dummy_ca.write_text("dummy", encoding="utf-8")
+
+    monkeypatch.setenv(
+        "MIGRATION_DATABASE_URL",
+        "postgresql+asyncpg://postgres.kwvvccntkfwksfzekjem:secret@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres",
+    )
+    monkeypatch.setenv(
+        "RUNTIME_DATABASE_URL",
+        "postgresql+asyncpg://mi_runtime.kwvvccntkfwksfzekjem:rtpw@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres",
+    )
+    monkeypatch.setenv("DATABASE_SSL_ROOT_CERT", str(dummy_ca))
+    monkeypatch.setenv("DATABASE_SSL_MODE", "verify-full")
+    monkeypatch.delenv("EXPECTED_SUPABASE_PROJECT_REF", raising=False)
+
+    # 1. Explicit target project ref is mandatory for hosted targets (no hardcoded fallback)
+    with pytest.raises(RuntimeError, match="Explicit verified target identity is required"):
+        await supa_init.run_cli(
+            SimpleNamespace(check_only=True, apply=False, allow_existing_data=False, allow_local_host=False, expected_project_ref=None, out_json=None)
+        )
+
+    # 2. --allow-local-host must reject non-loopback targets
+    with pytest.raises(RuntimeError, match="loopback"):
+        await supa_init.run_cli(
+            SimpleNamespace(check_only=True, apply=False, allow_existing_data=False, allow_local_host=True, expected_project_ref=None, out_json=None)
+        )
+
+    # 3. Weakened SSL mode must be rejected for hosted targets
+    monkeypatch.setenv("DATABASE_SSL_MODE", "require")
+    with pytest.raises(RuntimeError, match="DATABASE_SSL_MODE=verify-full"):
+        await supa_init.run_cli(
+            SimpleNamespace(
+                check_only=True,
+                apply=False,
+                allow_existing_data=False,
+                allow_local_host=False,
+                expected_project_ref="kwvvccntkfwksfzekjem",
+                out_json=None,
+            )
+        )
+
+    # 4. Schema hardening SQL must never use schema-wide ALL TABLES / ALL SEQUENCES / ALTER DEFAULT PRIVILEGES
+    executed_sql: list[str] = []
+
+    class _FakeConn:
+        async def fetchval(self, sql, *args):
+            if "pg_roles" in sql:
+                return 1
+            return None
+
+        async def fetch(self, sql, *args):
+            if "FROM pg_roles" in sql:
+                return [{"rolname": "anon"}, {"rolname": "authenticated"}, {"rolname": "mi_runtime"}]
+            if "FROM pg_depend" in sql:
+                return [{"sequence_name": "influencer_metric_logs_id_seq"}]
+            return []
+
+        async def execute(self, sql, *args):
+            executed_sql.append(sql)
+
+    report = await supa_init._apply_hardening_and_grants(
+        _FakeConn(),
+        runtime_role="mi_runtime",
+        runtime_password="pw",
+    )
+    joined_sql = "\n".join(executed_sql)
+    assert "ALL TABLES IN SCHEMA" not in joined_sql
+    assert "ALL SEQUENCES IN SCHEMA" not in joined_sql
+    assert "ALTER DEFAULT PRIVILEGES" not in joined_sql
+    for tbl in supa_init.EXPECTED_TABLES:
+        assert f'REVOKE ALL ON TABLE public."{tbl}" FROM PUBLIC' in joined_sql
+        assert f'ALTER TABLE public."{tbl}" ENABLE ROW LEVEL SECURITY' in joined_sql
+    assert 'GRANT USAGE, SELECT ON SEQUENCE public."influencer_metric_logs_id_seq" TO "mi_runtime"' in joined_sql
+    assert report["scoped_tables"] == list(supa_init.EXPECTED_TABLES)
+    assert report["scoped_sequences"] == ["influencer_metric_logs_id_seq"]
+
+
+@pytest.mark.asyncio
+async def test_campaigns_matching_context_version_tracks_catalogue_and_algorithm_changes(
+    client,
+    db_session,
+    monkeypatch,
+):
+    seed_id = uuid.uuid4()
+    db_session.add(
+        Influencer(
+            id=seed_id,
+            username=f"ctx_creator_{seed_id.hex[:8]}",
+            platform="youtube",
+            platform_user_id=f"SYNTH_{seed_id.hex[:8]}",
+            follower_count=120000,
+            engagement_rate=4.2,
+            bio="Tech & developer tooling reviews",
+            niche_tags=["tech", "saas"],
+            price_per_post=500.0,
+            price_currency="USD",
+            has_pricing=True,
+            source="synthetic_v2",
+        )
+    )
+    await db_session.flush()
+
+    email = f"ctx_{uuid.uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123"
+    reg = await client.post("/auth/register", json={"email": email, "password": password})
+    assert reg.status_code == 201
+    log = await client.post("/auth/login", json={"email": email, "password": password})
+    assert log.status_code == 200
+    csrf = {"X-CSRF-Token": client.cookies.get("csrf_token") or ""}
+
+    camp = await client.post(
+        "/campaigns",
+        json={"niche": "tech", "audience": "developers", "budget": 1000, "currency": "USD", "target_reach": 50000},
+        headers=csrf,
+    )
+    assert camp.status_code == 201
+    camp_id = camp.json()["id"]
+
+    res1 = await client.get("/campaigns")
+    assert res1.status_code == 200
+    ctx1 = res1.json().get("matching_context_version")
+    assert isinstance(ctx1, str) and len(ctx1) == 16
+
+    monkeypatch.setattr(settings, "MATCHING_ALGORITHM", "adaptive_qualified")
+    res2 = await client.get("/campaigns")
+    assert res2.status_code == 200
+    ctx2 = res2.json().get("matching_context_version")
+    assert ctx2 and ctx2 != ctx1
+
+    monkeypatch.setattr(settings, "MATCHING_ALGORITHM", "cp11_default")
+    extra_id = uuid.uuid4()
+    db_session.add(
+        Influencer(
+            id=extra_id,
+            username=f"ctx_creator2_{extra_id.hex[:8]}",
+            platform="youtube",
+            platform_user_id=f"SYNTH_{extra_id.hex[:8]}",
+            follower_count=90000,
+            engagement_rate=3.8,
+            bio="Cloud infrastructure tutorials",
+            niche_tags=["cloud", "devops"],
+            price_per_post=450.0,
+            price_currency="USD",
+            has_pricing=True,
+            source="synthetic_v2",
+        )
+    )
+    await db_session.flush()
+
+    res3 = await client.get("/campaigns")
+    assert res3.status_code == 200
+    ctx3 = res3.json().get("matching_context_version")
+    assert ctx3 and ctx3 != ctx1
+
+    match_res = await client.post(
+        "/match",
+        json={"campaign_id": camp_id, "num_results": 5, "include_explanations": False},
+        headers=csrf,
+    )
+    assert match_res.status_code == 200
+    assert match_res.json().get("matching_context_version") == ctx3

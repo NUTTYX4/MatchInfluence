@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   campaignAPI,
+  clearSessionMatchCache,
   getCachedMatchResponse,
   matchAPI,
   setCachedMatchResponse,
@@ -103,6 +104,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
   const activeRevision = activeCampaign?.revision;
   const matchRequest = useRef(0);
   const inFlightMatchKeyRef = useRef<string | null>(null);
+  const matchingContextVersionRef = useRef<string | null>(null);
   const [creators, setCreators] = useState<MatchResult[]>([]);
   const [latestMatchRunId, setLatestMatchRunId] = useState<string | null>(null);
   const [algorithmVersion, setAlgorithmVersion] = useState<string | null>(null);
@@ -165,8 +167,16 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
 
   useEffect(() => {
     campaignAPI
-      .list()
-      .then((list) => {
+      .listWithContext()
+      .then((payload) => {
+        const list = payload.items || [];
+        if (payload.matching_context_version !== undefined) {
+          const nextCtx = payload.matching_context_version ?? null;
+          if (nextCtx && matchingContextVersionRef.current && nextCtx !== matchingContextVersionRef.current) {
+            clearSessionMatchCache();
+          }
+          matchingContextVersionRef.current = nextCtx;
+        }
         setCampaigns(list);
         if (list.length > 0) {
           setSelectedCampaignId((prev) => {
@@ -214,24 +224,29 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
   }, []);
 
   const runMatch = useCallback((id: string, forceRefresh: boolean = false) => {
-    const cacheKey = `${id}:${activeRevision ?? 'latest'}:${prefs.defaultResults}`;
+    const knownCtx = matchingContextVersionRef.current;
+    const hasRevision = activeRevision !== undefined && activeRevision !== null;
+    const cacheKey = hasRevision && knownCtx ? `${id}:r${activeRevision}:n${prefs.defaultResults}:ctx=${knownCtx}` : null;
+    const requestKey = cacheKey ?? `${id}:uncached:n${prefs.defaultResults}`;
     if (!forceRefresh) {
-      const cached = getCachedMatchResponse(cacheKey);
-      if (cached) {
-        setCreators(cached.results ?? []);
-        setLatestMatchRunId(cached.match_run_id);
-        setAlgorithmVersion(cached.ranking_algorithm_version ?? null);
-        setError(null);
-        setLoading(false);
-        setPage(1);
-        return;
+      if (cacheKey) {
+        const cached = getCachedMatchResponse(cacheKey);
+        if (cached) {
+          setCreators(cached.results ?? []);
+          setLatestMatchRunId(cached.match_run_id);
+          setAlgorithmVersion(cached.ranking_algorithm_version ?? null);
+          setError(null);
+          setLoading(false);
+          setPage(1);
+          return;
+        }
       }
-      if (inFlightMatchKeyRef.current === cacheKey) {
+      if (inFlightMatchKeyRef.current === requestKey) {
         return;
       }
     }
 
-    inFlightMatchKeyRef.current = cacheKey;
+    inFlightMatchKeyRef.current = requestKey;
     const request = ++matchRequest.current;
     setCreators([]);
     setSelectedCreator(null);
@@ -240,7 +255,20 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
     matchAPI
       .run(id, prefs.defaultResults)
       .then((res) => {
-        setCachedMatchResponse(cacheKey, res);
+        const nextCtx = res.matching_context_version ?? null;
+        if (nextCtx && matchingContextVersionRef.current && nextCtx !== matchingContextVersionRef.current) {
+          clearSessionMatchCache();
+        }
+        if (nextCtx) {
+          matchingContextVersionRef.current = nextCtx;
+        }
+        const resolvedCtx = nextCtx ?? matchingContextVersionRef.current;
+        if (hasRevision && resolvedCtx) {
+          setCachedMatchResponse(
+            `${id}:r${activeRevision}:n${prefs.defaultResults}:ctx=${resolvedCtx}`,
+            res,
+          );
+        }
         if (request !== matchRequest.current) return;
         setCreators(res.results ?? []);
         setLatestMatchRunId(res.match_run_id);
@@ -253,7 +281,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
         setCreators([]);
       })
       .finally(() => {
-        if (inFlightMatchKeyRef.current === cacheKey) {
+        if (inFlightMatchKeyRef.current === requestKey) {
           inFlightMatchKeyRef.current = null;
         }
         if (request === matchRequest.current) setLoading(false);

@@ -12,7 +12,13 @@ export class ApiError extends Error {
   }
 }
 
-const TRANSIENT_STATUSES = new Set([408, 502, 503, 504]);
+const TRANSIENT_STATUSES = new Set([408, 429, 502, 503, 504]);
+
+export type RefreshOutcome = 'refreshed' | 'expired' | 'transient';
+
+function isTransientRefreshStatus(status: number): boolean {
+  return status === 0 || status === 408 || status === 429 || status >= 500;
+}
 
 interface RequestOptions {
   method?: string;
@@ -21,7 +27,7 @@ interface RequestOptions {
   skipAuthRefresh?: boolean;
 }
 
-let refreshInFlight: Promise<boolean> | null = null;
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
 let sessionExpiredHandler: (() => void) | null = null;
 
 export function setSessionExpiredHandler(handler: (() => void) | null) {
@@ -34,22 +40,39 @@ function getCookie(name: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-async function performSingleFlightRefresh(): Promise<boolean> {
+async function performSingleFlightRefresh(): Promise<RefreshOutcome> {
   const csrf = getCookie('csrf_token');
   if (!csrf) {
-    return false;
+    return 'expired';
   }
   if (!refreshInFlight) {
-    refreshInFlight = (async () => {
+    refreshInFlight = (async (): Promise<RefreshOutcome> => {
+      const attemptRefresh = async (): Promise<RefreshOutcome> => {
+        try {
+          const res = await fetch(`${API_BASE}/auth/refresh`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'X-CSRF-Token': csrf },
+          });
+          if (res.ok) {
+            return 'refreshed';
+          }
+          if (isTransientRefreshStatus(res.status)) {
+            return 'transient';
+          }
+          return 'expired';
+        } catch {
+          return 'transient';
+        }
+      };
+
       try {
-        const res = await fetch(`${API_BASE}/auth/refresh`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'X-CSRF-Token': csrf },
-        });
-        return res.ok;
-      } catch {
-        return false;
+        let outcome = await attemptRefresh();
+        if (outcome === 'transient') {
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          outcome = await attemptRefresh();
+        }
+        return outcome;
       } finally {
         refreshInFlight = null;
       }
@@ -109,9 +132,15 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     !endpoint.startsWith('/auth/register') &&
     !endpoint.startsWith('/auth/refresh')
   ) {
-    const refreshed = await performSingleFlightRefresh();
-    if (refreshed) {
+    const outcome = await performSingleFlightRefresh();
+    if (outcome === 'refreshed') {
       response = await executeFetch();
+    } else if (outcome === 'transient') {
+      throw new ApiError(
+        'Workspace temporarily unavailable while refreshing session. Please retry.',
+        503,
+        true,
+      );
     } else if (sessionExpiredHandler) {
       sessionExpiredHandler();
     }
@@ -174,22 +203,29 @@ export const authAPI = {
       },
     ),
 
-  login: (email: string, password: string, remember_me: boolean = false, recaptcha_token?: string) =>
-    request<{ status: string; message: string; profile?: UserProfile }>('/auth/login', {
+  login: async (email: string, password: string, remember_me: boolean = false, recaptcha_token?: string) => {
+    clearSessionMatchCache();
+    return request<{ status: string; message: string; profile?: UserProfile }>('/auth/login', {
       method: 'POST',
       skipAuthRefresh: true,
       body: { email, password, remember_me, recaptcha_token },
-    }),
+    });
+  },
 
   getOAuthStartUrl: (provider: 'google' | 'microsoft') => `${API_BASE}/auth/oauth/${provider}/start`,
 
-  refresh: () => performSingleFlightRefresh(),
+  refresh: async () => (await performSingleFlightRefresh()) === 'refreshed',
 
-  logout: () =>
-    request<{ status: string; message: string }>('/auth/logout', {
-      method: 'POST',
-      skipAuthRefresh: true,
-    }),
+  logout: async () => {
+    try {
+      return await request<{ status: string; message: string }>('/auth/logout', {
+        method: 'POST',
+        skipAuthRefresh: true,
+      });
+    } finally {
+      clearSessionMatchCache();
+    }
+  },
 
   getProfile: () => request<UserProfile>('/auth/me'),
 
@@ -262,24 +298,48 @@ export interface BriefAnalysis {
   co_pilot_message: string;
 }
 
+export interface CampaignListPayload {
+  items: Campaign[];
+  total: number;
+  limit?: number;
+  offset?: number;
+  matching_context_version?: string | null;
+}
+
 export const campaignAPI = {
-  create: (data: CampaignInput) =>
-    request<Campaign>('/campaigns', { method: 'POST', body: data }),
+  create: async (data: CampaignInput) => {
+    const created = await request<Campaign>('/campaigns', { method: 'POST', body: data });
+    invalidateCampaignMatchCache(created.id);
+    return created;
+  },
 
   get: (id: string) => request<Campaign>(`/campaigns/${encodeURIComponent(id)}`),
-  update: (id: string, data: CampaignInput) => request<Campaign>(
-    `/campaigns/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...data, confirmed: true } },
-  ),
+  update: async (id: string, data: CampaignInput) => {
+    invalidateCampaignMatchCache(id);
+    const updated = await request<Campaign>(
+      `/campaigns/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...data, confirmed: true } },
+    );
+    invalidateCampaignMatchCache(updated.id);
+    return updated;
+  },
+  listWithContext: () => request<CampaignListPayload>('/campaigns'),
   list: async (): Promise<Campaign[]> => {
-    const res = await request<{ items: Campaign[]; total: number }>('/campaigns');
+    const res = await campaignAPI.listWithContext();
     return res.items || [];
   },
 
   analyze: (prompt: string) =>
     request<BriefAnalysis>('/campaigns/analyze', { method: 'POST', body: { prompt } }),
 
-  generate: (prompt: string, confirmed: boolean = false) =>
-    request<Campaign>('/campaigns/generate', { method: 'POST', body: { prompt, confirmed } }),
+  generate: async (prompt: string, confirmed: boolean = false) => {
+    const generated = await request<Campaign>('/campaigns/generate', { method: 'POST', body: { prompt, confirmed } });
+    if (generated?.id) {
+      invalidateCampaignMatchCache(generated.id);
+    } else {
+      clearSessionMatchCache();
+    }
+    return generated;
+  },
 };
 
 // Matching
@@ -315,6 +375,7 @@ export interface MatchResponse {
   match_run_id: string;
   campaign_id: string;
   ranking_algorithm_version?: string | null;
+  matching_context_version?: string | null;
   matches_found: number;
   results: MatchResult[];
 }
@@ -332,18 +393,51 @@ export const matchAPI = {
     }),
 };
 
-const _sessionMatchCache = new Map<string, MatchResponse>();
+const SESSION_MATCH_CACHE_TTL_MS = 60_000;
+const SESSION_MATCH_CACHE_MAX_ENTRIES = 32;
 
-export function getCachedMatchResponse(key: string): MatchResponse | undefined {
-  return _sessionMatchCache.get(key);
+interface SessionMatchCacheEntry {
+  value: MatchResponse;
+  expiresAt: number;
+  campaignId: string;
 }
 
-export function setCachedMatchResponse(key: string, value: MatchResponse): void {
-  if (_sessionMatchCache.size >= 32) {
+const _sessionMatchCache = new Map<string, SessionMatchCacheEntry>();
+
+export function getCachedMatchResponse(key: string, now: number = Date.now()): MatchResponse | undefined {
+  const entry = _sessionMatchCache.get(key);
+  if (!entry) {
+    return undefined;
+  }
+  if (entry.expiresAt <= now) {
+    _sessionMatchCache.delete(key);
+    return undefined;
+  }
+  return entry.value;
+}
+
+export function setCachedMatchResponse(
+  key: string,
+  value: MatchResponse,
+  ttlMs: number = SESSION_MATCH_CACHE_TTL_MS,
+): void {
+  if (_sessionMatchCache.size >= SESSION_MATCH_CACHE_MAX_ENTRIES) {
     const oldest = _sessionMatchCache.keys().next().value;
     if (oldest !== undefined) _sessionMatchCache.delete(oldest);
   }
-  _sessionMatchCache.set(key, value);
+  _sessionMatchCache.set(key, {
+    value,
+    expiresAt: Date.now() + Math.max(0, ttlMs),
+    campaignId: value.campaign_id,
+  });
+}
+
+export function invalidateCampaignMatchCache(campaignId: string): void {
+  for (const [key, entry] of _sessionMatchCache.entries()) {
+    if (entry.campaignId === campaignId || key.startsWith(`${campaignId}:`)) {
+      _sessionMatchCache.delete(key);
+    }
+  }
 }
 
 export function clearSessionMatchCache(): void {
