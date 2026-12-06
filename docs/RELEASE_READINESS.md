@@ -30,3 +30,7 @@ CP-10 inventoried 221 existing creators but Chroma contains 15 unmatched vector 
 ## CP-10 follow-up · 2026-12-06
 
 The initial Chroma mismatch is repaired. The configured vector store now has all 221 creator IDs plus the 15 preserved orphan IDs. Existing creator prices remain unavailable. Full app inference, INR persistence and saved editing are still open, and no five-campaign end-to-end outcome is claimed.
+
+## CP-10 local application checkpoint
+
+**External review and production release gates remain open.** Five Chrome customer journeys passed locally. Match relevance is inconsistent on some topics. Creator pricing and verified geography are unavailable. Production blockers remain credential rotation, ChromaDB security exception approval, trusted-proxy configuration, recovery lifecycle safeguards, provider quota enforcement, the verified Resend sender domain, production OAuth and CAPTCHA configuration, and Railway staging verification. Google consent remains unverified and Microsoft OAuth is deferred. See [test coverage](TEST_REPORT.md) and [campaign outcomes](CP10_CAMPAIGN_ACCEPTANCE.md).

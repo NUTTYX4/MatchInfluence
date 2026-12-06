@@ -38,7 +38,8 @@
   "POST /auth/logout": {
     "input": null,
     "params": [],
-    "operation": "logout_auth_logout_post"
+    "operation": "logout_auth_logout_post",
+    "probe_http": null
   },
   "POST /auth/forgot-password": {
     "input": "ForgotPasswordRequest",
@@ -68,8 +69,7 @@
     "input": null,
     "params": [],
     "operation": "google_oauth_start_auth_oauth_google_start_get",
-    "probe_http": 302,
-    "official_google_redirect": true
+    "probe_http": 302
   },
   "GET /auth/oauth/google/callback": {
     "input": null,
@@ -84,7 +84,8 @@
   "GET /auth/oauth/microsoft/start": {
     "input": null,
     "params": [],
-    "operation": "microsoft_oauth_start_auth_oauth_microsoft_start_get"
+    "operation": "microsoft_oauth_start_auth_oauth_microsoft_start_get",
+    "probe_http": null
   },
   "GET /auth/oauth/microsoft/callback": {
     "input": null,
@@ -93,7 +94,8 @@
       "state",
       "error"
     ],
-    "operation": "microsoft_oauth_callback_auth_oauth_microsoft_callback_get"
+    "operation": "microsoft_oauth_callback_auth_oauth_microsoft_callback_get",
+    "probe_http": null
   },
   "GET /health/live": {
     "input": null,
@@ -128,6 +130,22 @@
     "operation": "list_campaigns_campaigns_get",
     "probe_http": 401
   },
+  "GET /campaigns/{campaign_id}": {
+    "input": null,
+    "params": [
+      "campaign_id"
+    ],
+    "operation": "get_campaign_campaigns__campaign_id__get",
+    "probe_http": 401
+  },
+  "PUT /campaigns/{campaign_id}": {
+    "input": "CampaignUpdate",
+    "params": [
+      "campaign_id"
+    ],
+    "operation": "update_campaign_campaigns__campaign_id__put",
+    "probe_http": 401
+  },
   "POST /campaigns/analyze": {
     "input": "AnalyzeBriefRequest",
     "params": [],
@@ -143,7 +161,8 @@
   "POST /influencers/ingest": {
     "input": "IngestRequest",
     "params": [],
-    "operation": "ingest_influencer_influencers_ingest_post"
+    "operation": "ingest_influencer_influencers_ingest_post",
+    "probe_http": null
   },
   "GET /influencers": {
     "input": null,

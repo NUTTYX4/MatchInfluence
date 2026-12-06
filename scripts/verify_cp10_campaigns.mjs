@@ -11,6 +11,7 @@ const run = process.env.CP10_RUN_ID || 'cp10-acceptance-v1';
 const out = process.env.CP10_EVIDENCE_DIR || 'docs/evidence/cp10-local-acceptance/campaigns';
 const allowInference = process.env.CP10_LIVE_INFERENCE === '1';
 const recheck = process.env.CP10_RECHECK === '1';
+const chartEvidenceOnly = process.env.CP10_CHART_EVIDENCE_ONLY === '1';
 const viewports = [[320,568], [390,844], [768,1024], [1024,768], [1440,900], [1920,1080]];
 const cases = [
   ['Consumer Electronics', 'We are launching affordable wireless headphones in India. We need technology, gadget and student-focused creators on YouTube and Instagram. Our budget is INR 50,000 and target reach is 100,000. Prioritize relevant audiences and cost-effective creators.', 'Students and budget gadget buyers in India', 50000, 100000, 'required', ['youtube','instagram'], 'India'],
@@ -36,7 +37,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.name));
   const capture = async (name) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.screenshot({ path: join(out, name + '.png'), mask: [page.locator('.lg-avatar-btn')] });
+    await page.screenshot({ path: join(out, name + '.png'), mask: [page.locator('.lg-avatar-btn')], maskColor: '#e6d6fa' });
   };
   const api = async (path) => {
     const response = await context.request.get(base + path);
@@ -80,7 +81,32 @@ try {
   assert.equal(profile.email.toLowerCase(), email.toLowerCase());
   assert.equal(profile.is_email_verified, true);
 
+  if (chartEvidenceOnly) {
+    assert.equal(evidence.filter((record) => record.passed).length, cases.length);
+    await page.goto(`${base}/analytics`);
+    for (const [index, record] of evidence.entries()) {
+      stage = `${index + 1} rendered charts`;
+      await page.getByLabel('Select campaign for analytics').selectOption(record.campaign_id);
+      const runData = await api(`/campaigns/${record.campaign_id}/analytics`);
+      const instagram = record.rematch.platforms.instagram ?? 0;
+      const youtube = record.rematch.platforms.youtube ?? 0;
+      await page.getByText(`Instagram: ${instagram} · YouTube: ${youtube}`, { exact: false }).waitFor();
+      await page.waitForFunction((expected) => {
+        const surfaces = Array.from(document.querySelectorAll('.analytics-chart-frame .recharts-surface'));
+        const points = document.querySelectorAll('.recharts-scatter-symbol');
+        const bars = document.querySelectorAll('.recharts-bar-rectangle .recharts-rectangle');
+        return surfaces.length === 2 && surfaces.every((surface) => surface.getBoundingClientRect().width > 0)
+          && points.length === expected && Array.from(bars).some((bar) => bar.getBoundingClientRect().height > 1);
+      }, runData.history_logs.length);
+      record.analytics.charts_rendered = true;
+      if (index === 0) await capture('01-analytics-after');
+    }
+    await save();
+    console.log('Rendered charts verified for all five saved campaigns.');
+  }
+
   for (const [index, [niche, prompt, audience, budget, reach, mode, platforms, location]] of cases.entries()) {
+    if (chartEvidenceOnly) break;
     const marker = `[QA ${run} ${index + 1}]`;
     stage = `${index + 1} campaign setup`;
     let record = evidence.find((item) => item.marker === marker);

@@ -136,3 +136,7 @@ CP-10A inventory, endpoint matrix and provider metadata verified. Browser sessio
 ## CP-10 follow-up · 2026-12-06
 
 Additive Chroma repair and vector coverage are VERIFIED. One direct Gemini generation is VERIFIED, with incomplete-audience extraction still a quality defect and the live app adapter still missing. The incomplete-draft browser regression passed. CP-10B persisted campaigns and CP-10C currency and saved editing remain open.
+
+## CP-10 local application checkpoint
+
+**Verified** Gemini campaign extraction, additive currency and platform migration, saved edit ownership and revision behavior, five real customer journeys, and CSV agreement. **Open** matching relevance and catalogue coverage, production readiness gates, deferred OAuth and remaining browser/control coverage. See [test report](TEST_REPORT.md).

@@ -212,3 +212,15 @@ CP-10A follow-up. Private backup restore catalogue and Chroma integrity checks p
 CP-10 first form correction. `node scripts/verify_cp10_brief.mjs` first failed on the prefilled budget and passed after the correction. `npm run lint` and `npm run build` passed. [Sanitized CP-10 evidence](evidence/cp10-local-acceptance/)
 
 CP-09 sidebar regression passed after the repair and fixture rerun: expanded, collapsed and mobile alignment, active-route lens, and six settings viewport checks. CP-10 brief fixture also verified two rapid submit events resulted in one request.
+
+## CP-10 local application checkpoint
+
+- Isolated PostgreSQL backend suite passed 32 tests in 19.93 seconds. Includes Gemini response validation, edit ownership, CSRF, campaign revision and currency comparability. The migration downgraded and re-upgraded in the disposable database before the additive upgrade on the populated local store.
+- Frontend lint and TypeScript/production build passed. CP-08 isolated Chrome checks passed across seven motion/control scenarios, with no recorded JavaScript errors. CP-09 sidebar and CP-10 incomplete-brief fixtures passed.
+- The initial five-campaign Chrome suite completed five successful Gemini-backed customer journeys and verified 18 populated viewport checks. OpenAPI now lists 28 operations; anonymous requests to both new saved-campaign endpoints returned 401.
+- Production Docker image built successfully. Fresh isolated PostgreSQL migrations, non-root UID 10001, liveness, readiness, SPA and auth configuration passed. The populated database was separate.
+- The production npm audit found zero vulnerabilities. The locked Python audit found no known vulnerabilities with four existing ChromaDB exceptions excluded, and excluded the locally supplied PyTorch CPU wheel from coverage.
+- Final live recheck passed all five saved edits, rematches, analytics coverage, run history and CSV comparisons. Discovery search/reset, Table/Grid, mobile creator details, and 18 populated viewport checks passed. The temporary 320 px chart overflow was reproduced and fixed. The subsequent read-only pass verified both chart surfaces for all five saved campaigns using the final chart-sizing fix. Zero additional Gemini calls.
+- Remaining limits include Firefox, WebKit, composited contrast, a full live walk of every visible control and catalogue relevance. Google consent remains unverified and Microsoft OAuth is deferred.
+
+[Five-campaign results](CP10_CAMPAIGN_ACCEPTANCE.md) ? [Endpoint results](CP10_ENDPOINT_MATRIX.md)

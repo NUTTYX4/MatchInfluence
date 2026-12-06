@@ -1,6 +1,6 @@
 # CP-10 endpoint matrix
 
-26 method/path pairs retrieved from the running app's OpenAPI document. Inputs below use the exact request schema or parameter names. Observed is from safe unauthenticated probes unless the test report names a separate run. Prior live email checks were not repeated. OAuth consent, authorized ingestion and provider inference were not invoked.
+28 method/path pairs retrieved from the running app's OpenAPI document. Inputs below use the exact request schema or parameter names. Observed is from safe unauthenticated probes unless the test report names a separate run. Prior live email checks were not repeated. OAuth consent and ingestion were excluded. The campaign suite separately exercised the five authorized Gemini brief requests.
 
 | Method and path | Authentication | CSRF | Input | Expected success and unauthorized | Expected invalid input | Observed | Feature | Remaining limit |
 |---|---|---|---|---|---|---|---|---|
@@ -22,15 +22,17 @@
 | `GET /health/live` | Public | - | ? | 200 live | - | 200 | Liveness | Verified |
 | `GET /health/ready` | Public | - | ? | 200 ready; 503 degraded | - | 200 | Readiness | Verified |
 | `GET /api/health` | Public | - | ? | 200 online | - | 200 | API health | Verified |
-| `POST /campaigns` | Access session | Required | CampaignCreate | 201 owned campaign; 401 anonymous | 422 invalid fields; 403 CSRF | 401 | Confirm and create | Live writes pending |
+| `POST /campaigns` | Access session | Required | CampaignCreate | 201 owned campaign; 401 anonymous | 422 invalid fields; 403 CSRF | 401 | Confirm and create | Five real writes passed |
 | `GET /campaigns` | Access session | - | limit, offset | 200 scoped page; 401 anonymous | 422 invalid paging | 401 | Campaign history | Authenticated paging checked in browser |
-| `POST /campaigns/analyze` | Access session | Required | AnalyzeBriefRequest | 200 draft; 401 anonymous | 422 invalid prompt; 403 CSRF | 401 | Extract brief | Billable request pending |
+| `GET /campaigns/{campaign_id}` | Access session + campaign ownership | - | campaign_id | 200 saved fields; 401 anonymous; 404 different owner | 422 malformed ID | 401 anonymous; five live reads passed | Saved editor | Ownership also checked in isolated regression |
+| `PUT /campaigns/{campaign_id}` | Access session + campaign ownership | Required | CampaignUpdate | 200 same ID; 401 anonymous; 404 different owner | 422 fields or confirmation; 403 missing CSRF | 401 anonymous; five live edits passed | Save and rematch | Revision and stale state also checked in isolated regression |
+| `POST /campaigns/analyze` | Access session | Required | AnalyzeBriefRequest | 200 draft; 401 anonymous | 422 invalid prompt; 403 CSRF | 401 | Extract brief | Five real Gemini drafts passed |
 | `POST /campaigns/generate` | Access session | Required | CampaignGenerateRequest | 201 owned campaign; 401 anonymous | 422 invalid or unresolved brief; 403 CSRF | 401 | Generate directly via API | Frontend uses analyze + create |
 | `POST /influencers/ingest` | Admin session or service key | Admin cookie only | IngestRequest | 200 coordinated ingest; 401/403 denied | 422 invalid request | Skipped | Service ingestion | Skipped in populated app |
 | `GET /influencers` | Access session | - | limit, offset, platform | 200 creator page; 401 anonymous | 422 invalid platform or paging | 401 | Creator catalog API | Frontend discovery relies on matching |
-| `POST /match` | Access session + campaign ownership | Required | MatchRunRequest | 200 persisted match run; 401 anonymous; 404 unavailable campaign | 422 invalid input; 403 CSRF | 401 | Discover Creators | All indexed IDs stale relative to PostgreSQL |
-| `GET /campaigns/{campaign_id}/analytics` | Access session + campaign ownership | - | campaign_id | 200 campaign estimates; 401 anonymous; 404 unavailable campaign | 422 malformed ID | 401 | Analytics and browser CSV | No QA campaign yet |
+| `POST /match` | Access session + campaign ownership | Required | MatchRunRequest | 200 persisted match run; 401 anonymous; 404 unavailable campaign | 422 invalid input; 403 CSRF | 401 | Discover Creators | Live initial and revised runs passed for all five |
+| `GET /campaigns/{campaign_id}/analytics` | Access session + campaign ownership | - | campaign_id | 200 campaign estimates; 401 anonymous; 404 unavailable campaign | 422 malformed ID | 401 | Analytics and browser CSV | Five current-run and browser CSV comparisons passed |
 
-FastAPI also serves the OpenAPI document, development API documentation, and SPA/static routes. Those are outside the customer API matrix. CSV export is a frontend operation. The OpenAPI schema has no saved campaign update or delete endpoint and no standalone creator detail endpoint.
+FastAPI also serves the OpenAPI document, development API documentation, and SPA/static routes. Those are outside the customer API matrix. CSV export is a frontend operation. The OpenAPI schema has no delete endpoint and no standalone creator detail endpoint.
 
 [Sanitized route evidence](evidence/cp10-local-acceptance/routes.json)

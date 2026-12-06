@@ -25,3 +25,7 @@ No positive creator prices were found. Historical currency cannot be inferred fr
 ## Verified additive repair
 
 After owner approval, created a private PostgreSQL custom-format backup and verified its restore catalogue. Stopped the loopback backend for a consistent Chroma copy, verified file hashes and SQLite integrity, and added 221 vectors built with cached all-MiniLM-L6-v2. All 15 old IDs remain and all 221 PostgreSQL IDs now have matching vectors. The live backend was restarted. PostgreSQL rows were preserved. No provider calls or ingestion jobs were involved. A read-only 25-neighbor query for each of the five topics returned 25 PostgreSQL candidates per topic. These candidate probes bypass campaign ranking, persistence and the frontend. [Repair evidence](evidence/cp10-local-acceptance/vector-repair.json) · [Topic probes](evidence/cp10-local-acceptance/vector-probes.json)
+
+## CP-10 local application checkpoint
+
+Revision `c3d4e5f6a7b8` upgraded the current populated database after an isolated downgrade/re-upgrade and verification of the existing private backups. All 221 creator UUIDs and 221-vector ID coverage were preserved. The historical comparison found no additional verified creator records. The 15 unmatched Chroma vectors remain preserved. Creator prices and historical price currency remain unknown. [Historical recovery](CP10_HISTORICAL_DATA_RECOVERY.md)

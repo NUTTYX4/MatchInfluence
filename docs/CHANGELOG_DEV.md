@@ -50,3 +50,7 @@ Added CP-10 read-only creator inventory, running OpenAPI test matrix, interactiv
 ## CP-10 follow-up · 2026-12-06
 
 Backed up the populated stores, indexed 221 existing creator records with the cached model, verified candidate coverage, and fixed prefilled campaign values and confirmation handling.
+
+## CP-10 local application checkpoint
+
+Integrated opt-in Gemini structured extraction, persisted explicit campaign currency and platform intent, added saved campaign edits with revision-scoped matches, and refined analytics with creator coverage and history.

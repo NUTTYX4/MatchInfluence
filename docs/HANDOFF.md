@@ -60,3 +60,7 @@ Start with `CP10_DATABASE_INVENTORY.md`, the endpoint matrix and `CP10_CAMPAIGN_
 ## CP-10 follow-up · 2026-12-06
 
 CP-10A commit 2537f1977e60c71abbc9d5dbe2a865ca1b234940 was pushed. Follow-up preserved the existing PostgreSQL database and all 15 Chroma IDs while adding vectors for 221 creator UUIDs. No recoverable backups are tracked. The local backend is serving port 8000. Gemini direct inference used the single approved free call. Do not assume permission for additional inference or silently switch the app adapter. Next work is a nullable explicit currency migration with unknown historical amounts preserved, ownership-scoped saved campaign editing, and the normal frontend workflow for the five QA campaigns.
+
+## CP-10 local application checkpoint
+
+Current work is on `production/frontend-experience`. Run `node scripts/verify_cp10_campaigns.mjs` with the same markers to resume the browser suite. The populated application uses Gemini 3.5 Flash-Lite and the local data catalogue. Additional inference requires appropriate quota authorization. Keep background ingestion disabled and use a separate database for regressions. Review [campaign results](CP10_CAMPAIGN_ACCEPTANCE.md), [historical reconciliation](CP10_HISTORICAL_DATA_RECOVERY.md) and [release blockers](RELEASE_READINESS.md).

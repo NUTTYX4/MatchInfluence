@@ -45,3 +45,7 @@ GitHub Models is retired according to GitHub. Its configured OpenAI-compatible a
 ## CP-10 follow-up · 2026-12-06
 
 On the owner-confirmed Gemini Free tier project with billing disabled, one direct Gemini 3.5 Flash-Lite request returned real structured output. The incomplete travel probe preserved missing budget, reach and currency, but inferred an audience. The application still targets the retired GitHub Models endpoint. No automatic provider switch, follow-up inference, or scraping occurred. [Gemini probe](evidence/cp10-local-acceptance/gemini-inference.json)
+
+## CP-10 local application checkpoint
+
+**Gemini application inference VERIFIED.** The local runtime uses `LLM_PROVIDER=gemini`, `LLM_MODEL_NAME=gemini-3.5-flash-lite` and the existing `GEMINI_API_KEY`. Five application `/campaigns/analyze` requests on the owner-confirmed Free tier returned live Gemini output. Deterministic fallback is labeled separately. Match explanations are opt-in and were disabled during acceptance. Discovery uses its separate model setting. GitHub Models is retired. Google consent is unverified, Microsoft OAuth is deferred, and earlier Gmail delivery, YouTube channel and Apify metadata outcomes were carried forward. [Application evidence](evidence/cp10-local-acceptance/campaigns/results.json)

@@ -59,3 +59,7 @@ Live Chrome proved reload restoration and protected Settings profile retrieval. 
 ## CP-10 follow-up · 2026-12-06
 
 The campaign draft now leaves missing values blank, clears confirmation after edits, and blocks a second submission while one is pending. The isolated Chromium fixture passed. Populated analytics and saved editing await their acceptance runs.
+
+## CP-10 local application checkpoint
+
+The saved campaign editor, confirmed currency and platform requirements, geographic note and populated analytics are implemented. Five Chrome journeys verified the first-pass flow and CSV. The CP-08 and CP-09 browser suites exercised motion, controls and material preferences. See [UX findings](CP10_UX_FINDINGS.md) for coverage limits.

@@ -39,12 +39,16 @@
 .analytics-chart-frame {
   width: 100%;
   height: 260px;
+  container-type: inline-size;
 }
 
 .analytics-chart-frame .recharts-wrapper,
-.analytics-chart-frame .recharts-surface,
+.analytics-chart-frame .recharts-surface {
+  max-inline-size: 100cqi;
+}
+
 .analytics-header .creators-select {
-  max-inline-size: 100%;
+  width: min(320px, 100%);
 }
 
 .analytics-run-history {

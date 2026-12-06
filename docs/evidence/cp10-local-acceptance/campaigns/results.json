@@ -1,0 +1,484 @@
+[
+  {
+    "run": "cp10-acceptance-v1",
+    "marker": "[QA cp10-acceptance-v1 1]",
+    "original_brief": "We are launching affordable wireless headphones in India. We need technology, gadget and student-focused creators on YouTube and Instagram. Our budget is INR 50,000 and target reach is 100,000. Prioritize relevant audiences and cost-effective creators.",
+    "confirmed": {
+      "niche": "Consumer Electronics",
+      "audience": "Students and budget gadget buyers in India",
+      "budget": 50000,
+      "target_reach": 100000,
+      "currency": "INR",
+      "mode": "required",
+      "platforms": [
+        "youtube",
+        "instagram"
+      ],
+      "location": "India"
+    },
+    "provider": {
+      "source": "gemini",
+      "reason": null,
+      "fields": {
+        "niche": "technology, gadget",
+        "audience": null,
+        "budget": 50000,
+        "target_reach": 100000,
+        "currency": "INR",
+        "missing_fields": [
+          "audience"
+        ],
+        "audience_suggested": true
+      }
+    },
+    "campaign_id": "af96e172-a7f4-44d6-a477-520faa48359e",
+    "initial_match": {
+      "id": "2a16cac8-5e8c-4f98-a21e-cf3cb3492d19",
+      "results": 15
+    },
+    "viewports": [
+      {
+        "screen": "discovery final",
+        "width": 320,
+        "height": 568,
+        "overflow": -15
+      },
+      {
+        "screen": "discovery final",
+        "width": 390,
+        "height": 844,
+        "overflow": -15
+      },
+      {
+        "screen": "discovery final",
+        "width": 768,
+        "height": 1024,
+        "overflow": -15
+      },
+      {
+        "screen": "discovery final",
+        "width": 1024,
+        "height": 768,
+        "overflow": -15
+      },
+      {
+        "screen": "discovery final",
+        "width": 1440,
+        "height": 900,
+        "overflow": -15
+      },
+      {
+        "screen": "discovery final",
+        "width": 1920,
+        "height": 1080,
+        "overflow": -15
+      },
+      {
+        "screen": "analytics",
+        "width": 320,
+        "height": 568,
+        "overflow": -15
+      },
+      {
+        "screen": "analytics",
+        "width": 390,
+        "height": 844,
+        "overflow": -15
+      },
+      {
+        "screen": "analytics",
+        "width": 768,
+        "height": 1024,
+        "overflow": -15
+      },
+      {
+        "screen": "analytics",
+        "width": 1024,
+        "height": 768,
+        "overflow": -15
+      },
+      {
+        "screen": "analytics",
+        "width": 1440,
+        "height": 900,
+        "overflow": -15
+      },
+      {
+        "screen": "analytics",
+        "width": 1920,
+        "height": 1080,
+        "overflow": -15
+      },
+      {
+        "screen": "campaign edit",
+        "width": 320,
+        "height": 568,
+        "overflow": -15
+      },
+      {
+        "screen": "campaign edit",
+        "width": 390,
+        "height": 844,
+        "overflow": -15
+      },
+      {
+        "screen": "campaign edit",
+        "width": 768,
+        "height": 1024,
+        "overflow": -15
+      },
+      {
+        "screen": "campaign edit",
+        "width": 1024,
+        "height": 768,
+        "overflow": -15
+      },
+      {
+        "screen": "campaign edit",
+        "width": 1440,
+        "height": 900,
+        "overflow": -15
+      },
+      {
+        "screen": "campaign edit",
+        "width": 1920,
+        "height": 1080,
+        "overflow": -15
+      }
+    ],
+    "edit": {
+      "budget": 52000,
+      "revision": 3,
+      "same_id": true
+    },
+    "rematch": {
+      "id": "6a4d476b-9f3f-428c-9cbd-d323dbee35e2",
+      "results": 15,
+      "save_and_rematch_ms": 170,
+      "platforms": {
+        "instagram": 9,
+        "youtube": 6
+      },
+      "coverage": {
+        "pricing": 0,
+        "engagement": 15
+      },
+      "examples": [
+        {
+          "creator": "trakintech",
+          "score": 85,
+          "platform": "instagram"
+        },
+        {
+          "creator": "beebomco",
+          "score": 74,
+          "platform": "instagram"
+        }
+      ]
+    },
+    "analytics": {
+      "rows": 15,
+      "csv_rows": 15,
+      "blank_cpe": true,
+      "coverage_verified": true,
+      "charts_rendered": true
+    },
+    "passed": true
+  },
+  {
+    "run": "cp10-acceptance-v1",
+    "marker": "[QA cp10-acceptance-v1 2]",
+    "original_brief": "We are launching an affordable streetwear collection for college students and young professionals. Prefer Instagram fashion and lifestyle creators. Our campaign budget is INR 30,000 and we want to reach approximately 75,000 people.",
+    "confirmed": {
+      "niche": "Fashion and Lifestyle",
+      "audience": "College students and young professionals",
+      "budget": 30000,
+      "target_reach": 75000,
+      "currency": "INR",
+      "mode": "preferred",
+      "platforms": [
+        "instagram"
+      ],
+      "location": ""
+    },
+    "provider": {
+      "source": "gemini",
+      "reason": null,
+      "fields": {
+        "niche": "affordable streetwear",
+        "audience": "college students and young professionals",
+        "budget": 30000,
+        "target_reach": 75000,
+        "currency": "INR",
+        "missing_fields": [],
+        "audience_suggested": false
+      }
+    },
+    "campaign_id": "27c11d9c-a1e4-4d84-b9ae-c31545f74e49",
+    "initial_match": {
+      "id": "bdd5e2a8-2daa-4eb7-80fa-1625a61240df",
+      "results": 15
+    },
+    "edit": {
+      "budget": 32000,
+      "revision": 3,
+      "same_id": true
+    },
+    "rematch": {
+      "id": "631d68bd-a98a-46c8-b54b-7d744f7f77cf",
+      "results": 15,
+      "save_and_rematch_ms": 119,
+      "platforms": {
+        "instagram": 15
+      },
+      "coverage": {
+        "pricing": 0,
+        "engagement": 15
+      },
+      "examples": [
+        {
+          "creator": "igyaan",
+          "score": 80,
+          "platform": "instagram"
+        },
+        {
+          "creator": "mrbeast",
+          "score": 77,
+          "platform": "instagram"
+        }
+      ]
+    },
+    "analytics": {
+      "rows": 15,
+      "csv_rows": 15,
+      "blank_cpe": true,
+      "coverage_verified": true,
+      "charts_rendered": true
+    },
+    "passed": true
+  },
+  {
+    "run": "cp10-acceptance-v1",
+    "marker": "[QA cp10-acceptance-v1 3]",
+    "original_brief": "We are opening a café in Bengaluru. Find relevant food, lifestyle and local discovery creators. We have a budget of INR 20,000 and want to reach 40,000 potential customers. Consider Instagram and YouTube.",
+    "confirmed": {
+      "niche": "Food and Restaurants",
+      "audience": "Potential café customers",
+      "budget": 20000,
+      "target_reach": 40000,
+      "currency": "INR",
+      "mode": "required",
+      "platforms": [
+        "instagram",
+        "youtube"
+      ],
+      "location": "Bengaluru"
+    },
+    "provider": {
+      "source": "gemini",
+      "reason": null,
+      "fields": {
+        "niche": null,
+        "audience": null,
+        "budget": 20000,
+        "target_reach": 40000,
+        "currency": "INR",
+        "missing_fields": [
+          "niche",
+          "audience"
+        ],
+        "audience_suggested": false
+      }
+    },
+    "campaign_id": "432ff91f-b086-4b0a-b0ad-d397a88d5740",
+    "initial_match": {
+      "id": "44e36093-c201-4bf4-87e8-a64b9dc2f40d",
+      "results": 15
+    },
+    "edit": {
+      "budget": 22000,
+      "revision": 3,
+      "same_id": true
+    },
+    "rematch": {
+      "id": "2e34fa4b-a6e5-4124-89c0-8edc8c3ee053",
+      "results": 15,
+      "save_and_rematch_ms": 166,
+      "platforms": {
+        "instagram": 13,
+        "youtube": 2
+      },
+      "coverage": {
+        "pricing": 0,
+        "engagement": 15
+      },
+      "examples": [
+        {
+          "creator": "trakintech",
+          "score": 82,
+          "platform": "instagram"
+        },
+        {
+          "creator": "thegreatindianfoodie",
+          "score": 77,
+          "platform": "instagram"
+        }
+      ]
+    },
+    "analytics": {
+      "rows": 15,
+      "csv_rows": 15,
+      "blank_cpe": true,
+      "coverage_verified": true,
+      "charts_rendered": true
+    },
+    "passed": true
+  },
+  {
+    "run": "cp10-acceptance-v1",
+    "marker": "[QA cp10-acceptance-v1 4]",
+    "original_brief": "We are promoting a coding and online learning platform for students and programming beginners. Prefer YouTube education and technology creators. Our budget is INR 100,000 and target reach is 200,000.",
+    "confirmed": {
+      "niche": "Education and Technology",
+      "audience": "Students and programming beginners",
+      "budget": 100000,
+      "target_reach": 200000,
+      "currency": "INR",
+      "mode": "preferred",
+      "platforms": [
+        "youtube"
+      ],
+      "location": ""
+    },
+    "provider": {
+      "source": "gemini",
+      "reason": null,
+      "fields": {
+        "niche": "coding and online learning platform",
+        "audience": "students and programming beginners",
+        "budget": 100000,
+        "target_reach": 200000,
+        "currency": "INR",
+        "missing_fields": [],
+        "audience_suggested": false
+      }
+    },
+    "campaign_id": "45e6a77e-c9de-4633-abdd-9e3f74b8371f",
+    "initial_match": {
+      "id": "a3224db3-9354-4186-865f-745dd4f106a3",
+      "results": 15
+    },
+    "edit": {
+      "budget": 102000,
+      "revision": 3,
+      "same_id": true
+    },
+    "rematch": {
+      "id": "2ef498e5-a273-4b14-a763-89db590e1502",
+      "results": 15,
+      "save_and_rematch_ms": 165,
+      "platforms": {
+        "youtube": 15
+      },
+      "coverage": {
+        "pricing": 0,
+        "engagement": 15
+      },
+      "examples": [
+        {
+          "creator": "@ianhubert2",
+          "score": 62,
+          "platform": "youtube"
+        },
+        {
+          "creator": "@techburner",
+          "score": 62,
+          "platform": "youtube"
+        }
+      ]
+    },
+    "analytics": {
+      "rows": 15,
+      "csv_rows": 15,
+      "blank_cpe": true,
+      "coverage_verified": true,
+      "charts_rendered": true
+    },
+    "passed": true
+  },
+  {
+    "run": "cp10-acceptance-v1",
+    "marker": "[QA cp10-acceptance-v1 5]",
+    "original_brief": "We want to promote a domestic travel experience using relevant travel and lifestyle creators.",
+    "confirmed": {
+      "niche": "Travel and Lifestyle",
+      "audience": "Domestic travelers and families",
+      "budget": 25000,
+      "target_reach": 60000,
+      "currency": "INR",
+      "mode": "any",
+      "platforms": [],
+      "location": ""
+    },
+    "provider": {
+      "source": "gemini",
+      "reason": null,
+      "fields": {
+        "niche": "domestic travel",
+        "audience": null,
+        "budget": null,
+        "target_reach": null,
+        "currency": null,
+        "missing_fields": [
+          "audience",
+          "budget",
+          "target_reach"
+        ],
+        "audience_suggested": false
+      }
+    },
+    "campaign_id": "e3dd031e-ed49-4d67-8353-900b3b3cfc37",
+    "initial_match": {
+      "id": "c5ed1606-9c75-477e-b886-45e832197478",
+      "results": 15
+    },
+    "edit": {
+      "budget": 27000,
+      "revision": 3,
+      "same_id": true
+    },
+    "rematch": {
+      "id": "919e2ac8-8472-440f-8fcf-0a0b0b49d92d",
+      "results": 15,
+      "save_and_rematch_ms": 158,
+      "platforms": {
+        "instagram": 11,
+        "youtube": 4
+      },
+      "coverage": {
+        "pricing": 0,
+        "engagement": 15
+      },
+      "examples": [
+        {
+          "creator": "igyaan",
+          "score": 75,
+          "platform": "instagram"
+        },
+        {
+          "creator": "thefoodranger",
+          "score": 72,
+          "platform": "instagram"
+        }
+      ]
+    },
+    "analytics": {
+      "rows": 15,
+      "csv_rows": 15,
+      "blank_cpe": true,
+      "coverage_verified": true,
+      "charts_rendered": true
+    },
+    "passed": true
+  }
+]

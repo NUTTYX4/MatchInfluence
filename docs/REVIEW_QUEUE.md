@@ -145,3 +145,7 @@ CP-10A read-only inventory and endpoint matrix ready for independent review. Rev
 ## CP-10 follow-up · 2026-12-06
 
 Review CP-10A follow-up. The 25-candidate topic probes show real catalog availability after additive repair. The direct Gemini probe and fixture browser expose different failure boundaries. Saved editing, persisted currency, production security and full acceptance stay open.
+
+## CP-10 local application checkpoint
+
+The owner reports independent acceptance of CP-10A commits `2537f197` and `26869adf`. CP-10B/C implementation and CP-10 acceptance evidence are submitted for independent review. Review provider fallback and prompt-value provenance, backup and migration evidence, edit ownership and revision tracking, currency comparisons, platform constraints and match quality. [Campaign acceptance](CP10_CAMPAIGN_ACCEPTANCE.md) · [Test report](TEST_REPORT.md)

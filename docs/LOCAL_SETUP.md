@@ -32,3 +32,7 @@ Open `http://localhost:5173`. Keep registration and recovery acceptance on the s
 ## CP-09C Gmail acceptance · 2026-12-06
 
 Gmail SMTP is for local testing. Set the SMTP transport, Gmail host, port 587, STARTTLS, and the same authorized mailbox in SMTP_USERNAME and SMTP_FROM_EMAIL. Use an app password in the ignored local configuration. Generate distinct values for JWT_SECRET_KEY and INTERNAL_INGEST_API_KEY. Restart the backend after replacing local values. Rotating the JWT signing secret invalidates existing signed access tokens. For production email, retain the Resend HTTPS API adapter and configure a verified sender domain authorized for the production recipients.
+
+## CP-10 local application checkpoint
+
+Campaign inference is opt-in. Use `LLM_PROVIDER=gemini` with `LLM_MODEL_NAME=gemini-3.5-flash-lite` and the existing `GEMINI_API_KEY` in ignored local configuration. The default `LLM_PROVIDER=disabled` produces a labeled local fallback. `LLM_MATCH_EXPLANATIONS_ENABLED` defaults to false. Gemini discovery retains its independent `GEMINI_MODEL` setting. Run `node scripts/verify_cp10_campaigns.mjs` after starting the loopback app. Sign in interactively or provide `QA_APP_PASSWORD` through a local process environment.
