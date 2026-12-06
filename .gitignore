@@ -20,3 +20,4 @@ repomix-output.xml
 .vscode/
 SKILLS_INVENTORY.md
 output/
+*.onnx

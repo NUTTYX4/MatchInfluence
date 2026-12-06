@@ -172,3 +172,7 @@ CP-11A backend and benchmark are published. CP-11B isolated browser evidence is 
 - **Status:** `VERIFIED` locally (awaiting GitHub Actions CI + external ChatGPT review).
 - **Artifacts for Review:** `docs/V2_MATCHING_IMPLEMENTATION.md`, `docs/V2_ONNX_BENCHMARK.md`, `docs/V2_PGVECTOR_PROTOTYPE.md`, `docs/V2_DATA_PIPELINE_IMPLEMENTATION.md`, `docs/evidence/v2/{matching,onnx_benchmark,pgvector_prototype}.json`, `tests/test_v2_foundations.py`.
 - **Open Decisions for Owner:** (1) Approve ONNX Runtime FP32 cutover for next infrastructure checkpoint; (2) Approve PostgreSQL + `pgvector` hosting path; (3) Approve authorized creator data provider onboarding (YouTube Data API v3 / first-party portal).
+
+## V2 Integration & SaaS Expansion Gate (`CP-14C`, `CP-14D`, `CP-11D`, `CP-12B`, `CP-13B`) · 2026-12-06
+- **Status:** `VERIFIED` locally (awaiting GitHub Actions CI + external ChatGPT review).
+- **Review Artifacts:** `docs/V2_RUNTIME_INTEGRATION.md`, `docs/V2_VECTOR_MIGRATION.md`, `docs/V2_SAAS_WORKFLOWS.md`, `docs/V2_DATA_PIPELINE_ACCEPTANCE.md`, `docs/evidence/v2/lightweight_app_benchmark.json`, `docs/evidence/v2/browser_workflows.json`, `docs/evidence/v2/screenshots/*.png`, `Dockerfile.lightweight`, `requirements-lightweight.txt`.

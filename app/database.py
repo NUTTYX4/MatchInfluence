@@ -2,7 +2,6 @@ import logging
 import ssl as ssl_lib
 from typing import Any, Optional
 
-import chromadb
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
@@ -82,6 +81,8 @@ def configure_chroma_path(path: Optional[str]) -> None:
 def get_chroma_collection():
     global _chroma_client, _chroma_collection
     if _chroma_collection is None:
+        import chromadb
+
         target_path = _chroma_path_override or settings.CHROMA_DB_PATH
         _chroma_client = chromadb.PersistentClient(path=target_path)
         _chroma_collection = _chroma_client.get_or_create_collection(
@@ -109,3 +110,27 @@ def check_chroma_health() -> tuple[bool, str]:
     except Exception as exc:
         logger.error("ChromaDB readiness check failed: %s", exc)
         return False, "unavailable"
+
+
+async def check_pgvector_health() -> tuple[bool, str]:
+    try:
+        async with AsyncSessionLocal() as session:
+            ext_ok = (
+                await session.execute(
+                    text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
+                )
+            ).scalar()
+            if not ext_ok:
+                return False, "extension_missing"
+            await session.execute(text("SELECT count(*) FROM influencer_vectors"))
+        return True, "ok"
+    except Exception as exc:
+        logger.error("pgvector readiness check failed: %s", exc)
+        return False, "unavailable"
+
+
+async def check_vector_health() -> tuple[bool, str]:
+    """Check health of the configured VECTOR_BACKEND without importing ChromaDB in pgvector mode."""
+    if settings.VECTOR_BACKEND == "pgvector":
+        return await check_pgvector_health()
+    return check_chroma_health()

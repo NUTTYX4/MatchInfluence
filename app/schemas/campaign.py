@@ -86,6 +86,11 @@ class MatchResultItem(BaseModel):
     composite_score: int
     semantic_score: int
     authenticity_score: Optional[int] = None
+    relevance_score: Optional[float] = None
+    data_confidence: Optional[float] = None
+    data_confidence_tier: Optional[Literal["High", "Medium", "Low"]] = None
+    data_quality_reasons: List[str] = Field(default_factory=list)
+    recommendation_evidence: List[str] = Field(default_factory=list)
     cpe: Optional[float] = None
     price_per_post: Optional[float] = None
     price_currency: Optional[Currency] = None
@@ -100,6 +105,7 @@ class MatchResultItem(BaseModel):
 class MatchRunResponse(BaseModel):
     match_run_id: UUID
     campaign_id: UUID
+    ranking_algorithm_version: Optional[str] = None
     matches_found: int
     results: List[MatchResultItem]
 

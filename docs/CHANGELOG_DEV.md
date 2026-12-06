@@ -73,3 +73,10 @@ Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks
 - Implemented `CP-14B` reversible `VectorRepository` (`ChromaVectorRepository` + `PgVectorRepository`) and verified on disposable Docker `pgvector/pgvector:0.8.1-pg16` (`100%` shadow parity, `pg_dump`/`pg_restore` MD5 match, zero orphans).
 - Implemented `CP-12A` provider-neutral ingestion interfaces, normalizer, deduplication, compliance/TTL enforcement, and quota ledger (`app/services/ingestion_v2/`).
 - Implemented `CP-13A` persistent campaign shortlists, creator comparison, and recommendation feedback API (`app/routers/shortlists.py`) with cross-user isolation tests (`46/46` pytest passed).
+
+## 2026-12-06 — V2 Integration & SaaS Expansion (`CP-14C`, `CP-14D`, `CP-11D`, `CP-12B`, `CP-13B`)
+- Integrated ONNX Runtime FP32 embedding backend (`EMBEDDING_BACKEND=onnx|torch`) with SHA-256 verified artifacts, Apache-2.0 attribution, and `Dockerfile.lightweight` + `requirements-lightweight.txt` (`0` `pip-audit` vulnerabilities, `281.07 MiB` full FastAPI container peak under 4x concurrent `/match`).
+- Completed full `pgvector` lifecycle (`f6a7b8c9d0e1`, lazy ChromaDB, `vector_sync` + `/health/ready` routing, dual-query parity) and verified 221-creator staging copy (`1.0000` top-10 parity, `0` orphans, backup/restore MD5 parity).
+- Exposed V2 relevance/confidence fields across `/match`, `/analytics`, frontend types, and CSV export; implemented real independent RRF and embedding-based MMR diversity selection; hardened bounded shortlist optimizer.
+- Built fail-closed `AUTHORIZED_SOURCE_REGISTRY`, atomic PostgreSQL `PersistentQuotaService`, `PersistedIngestionPipeline` with TTL expiration propagation, and mocked YouTube/Instagram/First-Party fixture adapters.
+- Hardened shortlist/comparison/feedback APIs and shipped Serene Logic: Lavender Glass persistent shortlist, notes/clear, feedback, 2–4 creator comparison sheet, and Analytics data coverage UI (`51/51` pytest, `12/12` responsive viewports `0 px` overflow).

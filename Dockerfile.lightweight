@@ -1,0 +1,54 @@
+# ==========================================
+# MatchInfluence Lightweight Production Candidate (CP-14C / CP-14D)
+# Runtime: FastAPI + ONNX Runtime FP32 + PostgreSQL/pgvector
+# Excludes: PyTorch, sentence-transformers, transformers, ChromaDB
+# ==========================================
+FROM ubuntu:22.04 AS runtime
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    EMBEDDING_BACKEND=onnx \
+    VECTOR_BACKEND=pgvector \
+    ONNX_MODEL_DIR=/app/model_artifacts/all-MiniLM-L6-v2-onnx \
+    ONNX_MODEL_FILENAME=model_fp32.onnx \
+    ONNX_VERIFY_CHECKSUM=true \
+    STATIC_DIST_DIR=/app/frontend-ui/dist \
+    PORT=8000
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.11 \
+    python3.11-venv \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3.11 -m venv /opt/venv
+
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY requirements-lightweight.txt ./
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements-lightweight.txt
+
+# Copy backend source, Alembic migrations, startup script, compiled SPA, and verified ONNX FP32 artifacts
+COPY app ./app
+COPY alembic ./alembic
+COPY alembic.ini ./alembic.ini
+COPY scripts/start.sh ./scripts/start.sh
+COPY frontend-ui/dist ./frontend-ui/dist
+COPY model_artifacts/all-MiniLM-L6-v2-onnx ./model_artifacts/all-MiniLM-L6-v2-onnx
+
+RUN useradd -m -u 10001 appuser && \
+    chown -R appuser:appuser /app && \
+    chmod +x /app/scripts/start.sh
+
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:${PORT}/health/live || exit 1
+
+CMD ["/app/scripts/start.sh"]

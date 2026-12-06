@@ -26,3 +26,7 @@ CP-11 applies a bounded topical retrieval and evidence qualifier before ranking 
 ## DEC-V2-03 — Keep `VECTOR_BACKEND=chroma` Default Pending Hosting Cutover (`CP-14B`, 2026-12-06)
 - **Decision:** Maintain `VECTOR_BACKEND=chroma` as default while keeping `PgVectorRepository` verified and ready behind config.
 - **Rationale:** Preserves existing `221` creators and live ChromaDB storage untouched until production PostgreSQL hosting with `pgvector` is provisioned and approved.
+
+## DEC-V2-04 — Fail-Closed Authorized Source Registry & Strict Verified Rate-Card Gate (`CP-12B` / `CP-13B`, 2026-12-06)
+- **Decision:** Replaced provider-name blocklists with explicit `AUTHORIZED_SOURCE_REGISTRY` allowlist and gated commercial budget optimization on verified, current, same-currency `CreatorProvenanceRecord` rate cards rather than legacy `has_pricing`.
+- **Rationale:** Prevents unapproved data sources from slipping through by name omission and prevents unverified/stale legacy pricing flags from unlocking automated budget optimization.

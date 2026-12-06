@@ -1,0 +1,81 @@
+{
+  "benchmark_version": "cp14c-cp14d-full-app-v1",
+  "generated_at_utc": "2026-12-06T15:13:54.111601+00:00",
+  "container_limits": {
+    "cpus": 1,
+    "memory_mib": 512,
+    "memory_swap_mib": 512
+  },
+  "docker_images_mib": {
+    "lightweight_onnx_pgvector": 1072.26,
+    "legacy_pytorch_chroma": 2393.9,
+    "reduction_pct": 55.21,
+    "installed_modules_verified": {
+      "torch": false,
+      "sentence_transformers": false,
+      "transformers": false,
+      "chromadb": false,
+      "onnxruntime": true,
+      "tokenizers": true
+    }
+  },
+  "staging_dataset": {
+    "canonical_creators_imported": 221,
+    "pgvector_rows_embedded": 221,
+    "orphan_vectors": 0,
+    "rebuild_duration_ms": 7307.39,
+    "backup_restore_md5_parity_ok": true,
+    "backup_md5": "4e8f89600eabded65428a649ec116320",
+    "canonical_top10_overlap_vs_legacy_chroma": 1.0
+  },
+  "runtime_metrics": {
+    "readiness_time_ms": 2481.26,
+    "ready_response": {
+      "status": "ready",
+      "vector_backend": "pgvector",
+      "embedding_runtime": {
+        "loaded": false,
+        "backend": "onnx",
+        "model_name": "all-MiniLM-L6-v2",
+        "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "embedding_dim": 384
+      },
+      "dependencies": {
+        "postgres": "ok",
+        "vector_store": "ok",
+        "pgvector": "ok"
+      }
+    },
+    "startup_memory": {
+      "current_mib": 73.36,
+      "peak_mib": 73.36
+    },
+    "idle_memory": {
+      "current_mib": 73.2,
+      "peak_mib": 73.36
+    },
+    "after_cold_match_memory": {
+      "current_mib": 236.58,
+      "peak_mib": 281.07
+    },
+    "after_warm_match_memory": {
+      "current_mib": 236.44,
+      "peak_mib": 281.07
+    },
+    "after_concurrent_4x_memory": {
+      "current_mib": 237.26,
+      "peak_mib": 281.07
+    },
+    "cold_match_endpoint_ms": 483.81,
+    "warm_match_p50_ms": 42.25,
+    "warm_match_p95_ms": 47.53,
+    "warm_match_mean_ms": 38.24,
+    "concurrent_4x_total_ms": 161.17,
+    "concurrent_4x_max_ms": 153.91,
+    "restart_total_ms": 2341.19,
+    "restart_ready_ms": 1360.29,
+    "shortlist_persisted_across_restart": true,
+    "fits_512mib_container_limit": true,
+    "meets_300mib_experimental_peak_target": true
+  }
+}

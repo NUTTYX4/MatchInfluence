@@ -103,16 +103,36 @@ export function Analytics({ campaignId }: AnalyticsProps) {
 
   const handleExportCsv = () => {
     if (!data || filteredHistory.length === 0) return;
-    const headers = ['Rank', 'Creator', 'Platform', 'Match Score', 'Brief Relevance', 'Authenticity Signal', 'Estimated CPE', 'CPE Currency', 'Matched At'];
+    const headers = [
+      'Rank',
+      'Creator',
+      'Platform',
+      'Match Score',
+      'Brief Relevance',
+      'Relevance Score',
+      'Data Confidence',
+      'Confidence Tier',
+      'Authenticity Signal',
+      'Estimated CPE',
+      'CPE Currency',
+      'Explanation Source',
+      'Ranking Algorithm',
+      'Matched At',
+    ];
     const rows = filteredHistory.map((r) => [
       r.rank,
       `@${r.username.replace('@', '')}`,
       r.platform,
       r.composite_score.toFixed(1),
       r.semantic_score.toFixed(1),
+      r.relevance_score != null ? r.relevance_score.toFixed(1) : '',
+      r.data_confidence != null ? r.data_confidence.toFixed(1) : '',
+      r.data_confidence_tier ?? '',
       r.authenticity_score?.toFixed(1) ?? '',
       r.cpe != null ? r.cpe.toFixed(4) : '',
       r.cpe != null ? data.currency : '',
+      r.explanation_source ?? '',
+      data.ranking_algorithm_version ?? '',
       r.created_at || '',
     ]);
     const csv = [headers, ...rows].map((line) => line.map(escapeCsvCell).join(',')).join('\r\n');
@@ -226,8 +246,30 @@ export function Analytics({ campaignId }: AnalyticsProps) {
               <span className="creators-kpi-val">{totalMatches}</span>
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
-              <span className="creators-kpi-label">Average match score</span>
-              <span className="creators-kpi-val">{totalMatches ? avgFit + '/100' : '—'}</span>
+              <span className="creators-kpi-label">Average relevance</span>
+              <span className="creators-kpi-val">
+                {data?.data_coverage_summary?.avg_relevance_score != null
+                  ? `${Math.round(data.data_coverage_summary.avg_relevance_score)}/100`
+                  : totalMatches
+                    ? `${avgFit}/100`
+                    : '—'}
+              </span>
+              {data?.ranking_algorithm_version && (
+                <span className="creators-kpi-note">{data.ranking_algorithm_version}</span>
+              )}
+            </GlassSubtle>
+            <GlassSubtle className="creators-kpi">
+              <span className="creators-kpi-label">Evidence coverage</span>
+              <span className="creators-kpi-val">
+                {data?.data_coverage_summary?.avg_data_confidence != null
+                  ? `${Math.round(data.data_coverage_summary.avg_data_confidence)}/100`
+                  : '—'}
+              </span>
+              {data?.data_coverage_summary && totalMatches > 0 && (
+                <span className="creators-kpi-note">
+                  High {data.data_coverage_summary.high_confidence_count} · Med {data.data_coverage_summary.medium_confidence_count} · Low {data.data_coverage_summary.low_confidence_count}
+                </span>
+              )}
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
               <span className="creators-kpi-label">Combined followers</span>

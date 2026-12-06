@@ -1,0 +1,24 @@
+{
+  "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "pinned_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "format": "onnx_fp32",
+  "opset_version": 14,
+  "license": "Apache-2.0",
+  "max_sequence_length": 256,
+  "pooling": "mean_pooling_with_attention_mask",
+  "normalization": "l2_unit_norm",
+  "embedding_dim": 384,
+  "generated_at_utc": "2026-12-06T14:48:16.198042+00:00",
+  "sha256": {
+    "model_fp32.onnx": "3bca66bbdeba533899d9eb0fae4eb02860f2cbb972e9b3fb25a3c707efeb2ab6",
+    "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+    "tokenizer_config.json": "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b",
+    "config.json": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41"
+  },
+  "size_bytes": {
+    "model_fp32.onnx": 90416043,
+    "tokenizer.json": 466247,
+    "tokenizer_config.json": 350,
+    "config.json": 612
+  }
+}

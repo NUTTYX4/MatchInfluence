@@ -20,6 +20,12 @@ from math import gcd
 from typing import Iterable, Optional, Sequence
 
 
+MAX_OPTIMIZER_CREATORS = 100
+MAX_SUBSET_SIZE = 10
+MAX_DP_STATES = 250_000
+MAX_BNB_NODES = 100_000
+
+
 @dataclass(frozen=True)
 class ShortlistCandidate:
     creator_id: str
@@ -92,14 +98,36 @@ def optimize_shortlist_dp(
     currency: str,
     max_creators: int = 5,
     required_platforms: Optional[set[str]] = None,
+    allowed_platforms: Optional[set[str]] = None,
+    mandatory_platforms: Optional[set[str]] = None,
     required_deliverable: Optional[str] = None,
     now: Optional[datetime] = None,
 ) -> ShortlistOptimizationResult:
     """
-    Exact bounded multi-creator optimizer using GCD-scaled integer dynamic programming.
-    Maximizes (total_relevance_score, -total_cost_minor, -len(selected)) subject to:
-      sum(rate_minor) <= budget_minor and len(selected) <= max_creators.
+    Exact bounded multi-creator optimizer using GCD-scaled integer dynamic programming
+    with bounded branch-and-bound fallback.
+
+    - `allowed_platforms` (alias `required_platforms`): filter restricting eligible creators to these platforms.
+    - `mandatory_platforms`: coverage constraint requiring at least one selected creator per platform.
+    - Rejects duplicate `creator_id` entries and enforces `MAX_OPTIMIZER_CREATORS` / `MAX_SUBSET_SIZE`.
+    - Summed relevance scores are an explicit ranking objective, NOT measured campaign ROI.
     """
+    seen_ids: set[str] = set()
+    for c in candidates:
+        if c.creator_id in seen_ids:
+            raise ValueError(f"Duplicate creator_id in shortlist candidates: '{c.creator_id}'.")
+        seen_ids.add(c.creator_id)
+
+    if len(candidates) > MAX_OPTIMIZER_CREATORS:
+        raise ValueError(
+            f"Candidate pool size {len(candidates)} exceeds MAX_OPTIMIZER_CREATORS ({MAX_OPTIMIZER_CREATORS})."
+        )
+    if max_creators > MAX_SUBSET_SIZE:
+        raise ValueError(f"max_creators {max_creators} exceeds MAX_SUBSET_SIZE ({MAX_SUBSET_SIZE}).")
+
+    eff_allowed = allowed_platforms if allowed_platforms is not None else required_platforms
+    norm_mandatory = frozenset(p.strip().lower() for p in (mandatory_platforms or set()) if p.strip())
+
     if budget_minor <= 0 or max_creators <= 0:
         return ShortlistOptimizationResult(
             selected_ids=(),
@@ -116,11 +144,10 @@ def optimize_shortlist_dp(
     eligible, unpriced, ineligible = filter_eligible_candidates(
         candidates,
         currency=currency,
-        required_platforms=required_platforms,
+        required_platforms=eff_allowed,
         required_deliverable=required_deliverable,
         now=now,
     )
-    # Only candidates individually within total budget can be part of any feasible subset
     feasible = [c for c in eligible if (c.rate_minor or 0) <= budget_minor]
     if not feasible:
         return ShortlistOptimizationResult(
@@ -135,7 +162,6 @@ def optimize_shortlist_dp(
             method="exact_dp",
         )
 
-    # Exact GCD scaling shrinks DP state space without losing integer exactness
     step = budget_minor
     for c in feasible:
         step = gcd(step, c.rate_minor or 0)
@@ -147,9 +173,9 @@ def optimize_shortlist_dp(
     n = len(feasible)
     cap_k = min(max_creators, n)
 
-    # If scaled_budget is large (> 2500), fall back to exact branch-and-bound with upper-bound pruning
-    if scaled_budget <= 2500:
-        # dp[k][b] = (best_score, neg_cost, selected_indices_tuple)
+    can_use_dp = (not norm_mandatory) and ((cap_k + 1) * (scaled_budget + 1) <= MAX_DP_STATES)
+
+    if can_use_dp:
         neg_inf = -10**12
         dp: list[list[tuple[int, int, tuple[int, ...]]]] = [
             [(neg_inf, 0, ()) for _ in range(scaled_budget + 1)] for _ in range(cap_k + 1)
@@ -172,7 +198,7 @@ def optimize_shortlist_dp(
                     if (cand_score, cand_neg_cost, -len(p_picks) - 1) > (cur_score, cur_neg_cost, -len(cur_picks)):
                         cur_row[b] = (cand_score, cand_neg_cost, p_picks + (idx,))
 
-        best_val = (0, 0, 0, ())  # (score, neg_cost, neg_len, picks)
+        best_val = (0, 0, 0, ())
         for k in range(1, cap_k + 1):
             for b in range(scaled_budget + 1):
                 sc, neg_c, picks = dp[k][b]
@@ -185,22 +211,65 @@ def optimize_shortlist_dp(
         chosen_indices = best_val[3]
         method = "exact_dp"
     else:
-        # Exact memoized branch-and-bound for arbitrary unaligned integer budgets
-        @lru_cache(maxsize=None)
-        def solve(idx: int, slots: int, rem: int) -> tuple[int, int, tuple[int, ...]]:
-            if idx == n or slots == 0 or rem <= 0:
-                return (0, 0, ())
-            best = solve(idx + 1, slots, rem)
-            cost = feasible[idx].rate_minor or 0
-            if cost <= rem:
-                sub_s, sub_nc, sub_p = solve(idx + 1, slots - 1, rem - cost)
-                cand = (sub_s + scores[idx], sub_nc - cost, (idx,) + sub_p)
-                if (cand[0], cand[1], -len(cand[2])) > (best[0], best[1], -len(best[2])):
-                    best = cand
-            return best
+        order = sorted(range(n), key=lambda i: (-scores[i], feasible[i].rate_minor or 0))
+        ordered_cands = [feasible[i] for i in order]
+        ordered_costs = [c.rate_minor or 0 for c in ordered_cands]
+        ordered_scores = [c.relevance_score for c in ordered_cands]
+        ordered_plats = [c.platform.strip().lower() for c in ordered_cands]
 
-        _, _, chosen_indices = solve(0, cap_k, budget_minor)
-        method = "exact_memoized_bnb"
+        best_key = (0, 0, 0)
+        best_picks: tuple[int, ...] = ()
+        nodes_visited = 0
+        truncated = False
+
+        def _upper_bound(start: int, slots: int) -> int:
+            return sum(ordered_scores[start : min(n, start + slots)])
+
+        def _dfs(
+            idx: int,
+            slots: int,
+            rem_budget: int,
+            cur_score: int,
+            cur_cost: int,
+            covered: frozenset[str],
+            picks: tuple[int, ...],
+        ) -> None:
+            nonlocal best_key, best_picks, nodes_visited, truncated
+            nodes_visited += 1
+            if nodes_visited > MAX_BNB_NODES:
+                truncated = True
+                return
+
+            if picks and norm_mandatory.issubset(covered):
+                key = (cur_score, -cur_cost, -len(picks))
+                if key > best_key:
+                    best_key = key
+                    best_picks = picks
+
+            if idx >= n or slots <= 0 or rem_budget <= 0:
+                return
+            if cur_score + _upper_bound(idx, slots) < best_key[0]:
+                return
+            if len(norm_mandatory - covered) > slots:
+                return
+
+            cost = ordered_costs[idx]
+            if cost <= rem_budget:
+                _dfs(
+                    idx + 1,
+                    slots - 1,
+                    rem_budget - cost,
+                    cur_score + ordered_scores[idx],
+                    cur_cost + cost,
+                    covered | {ordered_plats[idx]},
+                    picks + (order[idx],),
+                )
+            if not truncated:
+                _dfs(idx + 1, slots, rem_budget, cur_score, cur_cost, covered, picks)
+
+        _dfs(0, cap_k, budget_minor, 0, 0, frozenset(), ())
+        chosen_indices = best_picks
+        method = "bounded_bnb" if truncated else "exact_bnb"
 
     chosen = [feasible[i] for i in chosen_indices]
     return ShortlistOptimizationResult(

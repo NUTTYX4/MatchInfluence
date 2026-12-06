@@ -1,0 +1,19 @@
+# Lightweight Production Candidate Dependencies (CP-14C / CP-14D)
+# ONNX Runtime FP32 + pgvector — ZERO PyTorch, ZERO sentence-transformers, ZERO ChromaDB
+fastapi==0.165.2
+starlette==1.10.0
+uvicorn[standard]==0.55.0
+sqlalchemy[asyncio]==2.0.40
+alembic==1.15.2
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+onnxruntime==1.22.0
+tokenizers==0.21.1
+numpy==1.26.4
+httpx==0.29.0
+pydantic-settings==2.16.4
+email-validator==2.2.0
+argon2-cffi==23.1.0
+bcrypt==5.1.0
+PyJWT[crypto]==2.15.1
+python-dotenv==1.2.4

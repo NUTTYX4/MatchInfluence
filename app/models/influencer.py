@@ -6,6 +6,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     Column,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -154,3 +155,51 @@ class EmailOutbox(Base):
     last_error = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+
+class IngestionProviderQuota(Base):
+    """Atomic persistent provider quota ledger (CP-12B)."""
+
+    __tablename__ = "ingestion_provider_quotas"
+
+    provider_name = Column(String(64), primary_key=True, nullable=False)
+    window_date = Column(Date, primary_key=True, nullable=False)
+    daily_limit = Column(Integer, nullable=False)
+    used_units = Column(Integer, nullable=False, default=0, server_default="0")
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+
+class CreatorProvenanceRecord(Base):
+    """Persisted field-level provenance, retention TTL, and verified rate card metadata (CP-12B)."""
+
+    __tablename__ = "creator_provenance_records"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    influencer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("influencers.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    source_provider = Column(String(64), nullable=False)
+    source_type = Column(String(32), nullable=False)
+    collected_at = Column(DateTime(timezone=True), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=True, index=True)
+    deletion_policy = Column(String(64), nullable=False, default="delete_on_request")
+    consent_reference = Column(String(255), nullable=True)
+    data_quality_status = Column(String(32), nullable=False, default="verified")
+    allow_public_profile = Column(Boolean, nullable=False, default=True)
+    allow_engagement_metrics = Column(Boolean, nullable=False, default=True)
+    allow_contact_info = Column(Boolean, nullable=False, default=False)
+    allow_pricing_data = Column(Boolean, nullable=False, default=False)
+    allow_audience_demographics = Column(Boolean, nullable=False, default=False)
+    allow_derivative_embeddings = Column(Boolean, nullable=False, default=True)
+    verified_rate_minor_units = Column(BigInteger, nullable=True)
+    verified_rate_currency = Column(String(3), nullable=True)
+    rate_verified_at = Column(DateTime(timezone=True), nullable=True)
+    rate_expires_at = Column(DateTime(timezone=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+    __table_args__ = (
+        Index("uq_creator_provenance_influencer_provider", "influencer_id", "source_provider", unique=True),
+    )

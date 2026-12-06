@@ -1,0 +1,91 @@
+{
+  "verified_at_utc": "2026-12-06T15:13:28.129Z",
+  "campaign_id": "485c7eba-676d-44fb-97dd-b060185b760e",
+  "shortlist_reload_persistence_ok": true,
+  "explicit_note_clear_ok": true,
+  "feedback_submission_ok": true,
+  "comparison_sheet_rendered": true,
+  "console_errors": [],
+  "page_errors": [],
+  "viewport_checks": [
+    {
+      "viewport": "mobile_320",
+      "route": "/creators",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "mobile_320",
+      "route": "/analytics",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "mobile_390",
+      "route": "/creators",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "mobile_390",
+      "route": "/analytics",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "tablet_768",
+      "route": "/creators",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "tablet_768",
+      "route": "/analytics",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "laptop_1024",
+      "route": "/creators",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "laptop_1024",
+      "route": "/analytics",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "desktop_1440",
+      "route": "/creators",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "desktop_1440",
+      "route": "/analytics",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "wide_1920",
+      "route": "/creators",
+      "overflow_px": 0,
+      "passed": true
+    },
+    {
+      "viewport": "wide_1920",
+      "route": "/analytics",
+      "overflow_px": 0,
+      "passed": true
+    }
+  ],
+  "all_viewports_passed": true,
+  "screenshots": [
+    "docs/evidence/v2/screenshots/01_discovery_v2.png",
+    "docs/evidence/v2/screenshots/02_shortlist_notes_feedback_drawer.png",
+    "docs/evidence/v2/screenshots/03_creator_comparison_sheet.png",
+    "docs/evidence/v2/screenshots/04_analytics_v2_coverage.png"
+  ]
+}

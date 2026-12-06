@@ -293,28 +293,122 @@ class MatchingOrchestrator:
                 )
             )
         elif settings.MATCHING_ALGORITHM in {"weighted_rrf", "weighted_rrf_mmr"}:
-            q_tokens = topic_words(f"{db_campaign.niche} {db_campaign.audience}")
+            # Independent lexical retrieval: use PostgreSQL tsvector FTS when available,
+            # or independent token-overlap ranking across candidates.
+            q_text = f"{db_campaign.niche} {db_campaign.audience}".strip()
+            fts_hits = await repo.query_fts(
+                db=db,
+                query_text=q_text,
+                limit=fetch_k,
+                required_platforms=req_platforms,
+            )
+            fts_rank_by_id: dict[uuid.UUID, int] = {
+                uid: rank_idx for rank_idx, (uid, _score) in enumerate(fts_hits, 1)
+            }
+            q_tokens = topic_words(q_text)
             dense_order = sorted(
                 range(len(scored_candidates)),
                 key=lambda i: (-scored_candidates[i]["semantic_score"], i),
             )
-            lex_order = sorted(
-                range(len(scored_candidates)),
-                key=lambda i: (
-                    -len(q_tokens & topic_words(" ".join([scored_candidates[i]["inf"].bio or "", *(scored_candidates[i]["inf"].niche_tags or [])]))),
-                    -scored_candidates[i]["semantic_score"],
-                    i,
-                ),
-            )
+            if fts_rank_by_id:
+                lex_order = sorted(
+                    range(len(scored_candidates)),
+                    key=lambda i: (
+                        fts_rank_by_id.get(scored_candidates[i]["inf"].id, fetch_k + 100),
+                        -len(
+                            q_tokens
+                            & topic_words(
+                                " ".join(
+                                    [
+                                        scored_candidates[i]["inf"].bio or "",
+                                        *(scored_candidates[i]["inf"].niche_tags or []),
+                                        scored_candidates[i]["inf"].recent_posts or "",
+                                    ]
+                                )
+                            )
+                        ),
+                        i,
+                    ),
+                )
+            else:
+                lex_order = sorted(
+                    range(len(scored_candidates)),
+                    key=lambda i: (
+                        -len(
+                            q_tokens
+                            & topic_words(
+                                " ".join(
+                                    [
+                                        scored_candidates[i]["inf"].bio or "",
+                                        *(scored_candidates[i]["inf"].niche_tags or []),
+                                        scored_candidates[i]["inf"].recent_posts or "",
+                                    ]
+                                )
+                            )
+                        ),
+                        i,
+                    ),
+                )
             rrf_map: dict[int, float] = {}
             for r, idx in enumerate(dense_order, 1):
                 rrf_map[idx] = rrf_map.get(idx, 0.0) + settings.MATCHING_RRF_DENSE_WEIGHT / (60.0 + r)
             for r, idx in enumerate(lex_order, 1):
                 rrf_map[idx] = rrf_map.get(idx, 0.0) + settings.MATCHING_RRF_LEXICAL_WEIGHT / (60.0 + r)
-            scored_candidates = [
+
+            rrf_ranked = [
                 scored_candidates[i]
-                for i in sorted(range(len(scored_candidates)), key=lambda i: (-rrf_map[i], -scored_candidates[i]["composite_fit"], i))
+                for i in sorted(
+                    range(len(scored_candidates)),
+                    key=lambda i: (-rrf_map[i], -scored_candidates[i]["composite_fit"], i),
+                )
             ]
+
+            if settings.MATCHING_ALGORITHM == "weighted_rrf_mmr" and len(rrf_ranked) > 1:
+                # Real Maximal Marginal Relevance (MMR) diversity selection over embeddings
+                cand_ids = [c["inf"].id for c in rrf_ranked]
+                emb_map = await repo.get_embeddings(db, cand_ids)
+                max_rrf = max(rrf_map.values()) or 1.0
+                rel_by_id = {
+                    scored_candidates[i]["inf"].id: rrf_map[i] / max_rrf
+                    for i in range(len(scored_candidates))
+                }
+
+                def _pair_sim(a_cand: dict, b_cand: dict) -> float:
+                    va = emb_map.get(str(a_cand["inf"].id))
+                    vb = emb_map.get(str(b_cand["inf"].id))
+                    if va and vb and len(va) == len(vb):
+                        dot = sum(x * y for x, y in zip(va, vb))
+                        na = sum(x * x for x in va) ** 0.5
+                        nb = sum(y * y for y in vb) ** 0.5
+                        if na > 1e-12 and nb > 1e-12:
+                            return dot / (na * nb)
+                    ta = topic_words(" ".join([a_cand["inf"].bio or "", *(a_cand["inf"].niche_tags or [])]))
+                    tb = topic_words(" ".join([b_cand["inf"].bio or "", *(b_cand["inf"].niche_tags or [])]))
+                    if not ta or not tb:
+                        return 0.0
+                    return len(ta & tb) / len(ta | tb)
+
+                mmr_lambda = 0.70
+                selected_mmr: List[dict] = []
+                remaining = list(rrf_ranked)
+                target_n = min(request.num_results, len(remaining))
+                while remaining and len(selected_mmr) < target_n:
+                    if not selected_mmr:
+                        selected_mmr.append(remaining.pop(0))
+                        continue
+                    best_idx = 0
+                    best_score = -1e9
+                    for idx_r, cand in enumerate(remaining):
+                        rel = rel_by_id.get(cand["inf"].id, 0.0)
+                        max_sim = max(_pair_sim(cand, chosen) for chosen in selected_mmr)
+                        mmr_score = mmr_lambda * rel - (1.0 - mmr_lambda) * max_sim
+                        if mmr_score > best_score:
+                            best_score = mmr_score
+                            best_idx = idx_r
+                    selected_mmr.append(remaining.pop(best_idx))
+                scored_candidates = selected_mmr
+            else:
+                scored_candidates = rrf_ranked
         else:
             scored_candidates.sort(key=lambda c: (
                 -c["topical_band"], -c["composite_fit"],

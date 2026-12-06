@@ -29,33 +29,50 @@ from app.services.ingestion_v2.normalizer import (
     normalize_utf8_text,
 )
 from app.services.ingestion_v2.compliance import (
+    AUTHORIZED_SOURCE_REGISTRY,
     DEFAULT_YOUTUBE_TTL_DAYS,
+    AuthorizedProviderPolicy,
     apply_retention_policy,
+    get_authorized_provider_policy,
     is_record_expired,
     purge_expired_records,
     validate_record_compliance,
 )
 from app.services.ingestion_v2.validators import validate_normalized_record
+from app.services.ingestion_v2.pipeline import PersistedIngestionPipeline, PersistentQuotaService
+from app.services.ingestion_v2.adapters import (
+    FirstPartyCreatorPortalAdapter,
+    InstagramGraphApiFixtureAdapter,
+    YouTubeDataApiV3FixtureAdapter,
+)
 
 __all__ = [
+    "AUTHORIZED_SOURCE_REGISTRY",
+    "AuthorizedProviderPolicy",
     "ComplianceBlockedError",
     "CreatorSourceAdapter",
     "DEFAULT_YOUTUBE_TTL_DAYS",
     "ErrorCategory",
     "FieldPermissionPolicy",
+    "FirstPartyCreatorPortalAdapter",
     "IngestionError",
     "IngestionJobResult",
     "IngestionJobStatus",
+    "InstagramGraphApiFixtureAdapter",
     "NormalizedCreatorRecord",
+    "PersistedIngestionPipeline",
+    "PersistentQuotaService",
     "ProvenanceMetadata",
     "QuotaExhaustedError",
     "QuotaLedger",
     "SourcePlatform",
     "TransientIngestionError",
     "ValidationIngestionError",
+    "YouTubeDataApiV3FixtureAdapter",
     "apply_retention_policy",
     "canonical_dedup_key",
     "deduplicate_records",
+    "get_authorized_provider_policy",
     "is_record_expired",
     "normalize_utf8_text",
     "purge_expired_records",

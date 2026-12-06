@@ -1,21 +1,23 @@
 """
-Reversible vector repository abstraction (CP-14B).
+Reversible vector repository abstraction (CP-14B / CP-14D).
 
 Supports:
-- VECTOR_BACKEND=chroma (default, preserves existing ChromaDB storage & vectors)
-- VECTOR_BACKEND=pgvector (prototype exact cosine `<=>` search + PostgreSQL tsvector FTS)
+- VECTOR_BACKEND=chroma   (default; lazily imports ChromaDB, preserves legacy storage)
+- VECTOR_BACKEND=pgvector (canonical `influencer_vectors` table in PostgreSQL; runs
+                           without importing or installing ChromaDB)
 """
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from typing import Any, List, Optional, Protocol, Sequence
+from typing import Any, Optional, Protocol, Sequence
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import get_chroma_collection
+from app.services.ai import validate_embedding
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,8 @@ class VectorRepository(Protocol):
 
     async def count(self, db: AsyncSession) -> int: ...
 
+    async def list_ids(self, db: AsyncSession) -> set[str]: ...
+
     async def query_dual(
         self,
         db: AsyncSession,
@@ -38,6 +42,20 @@ class VectorRepository(Protocol):
         required_platforms: Optional[set[str]] = None,
     ) -> tuple[list[VectorNeighbor], dict[str, float]]: ...
 
+    async def get_embeddings(
+        self,
+        db: AsyncSession,
+        influencer_ids: Sequence[uuid.UUID],
+    ) -> dict[str, list[float]]: ...
+
+    async def query_fts(
+        self,
+        db: AsyncSession,
+        query_text: str,
+        limit: int = 24,
+        required_platforms: Optional[set[str]] = None,
+    ) -> list[tuple[uuid.UUID, float]]: ...
+
     async def upsert(
         self,
         db: AsyncSession,
@@ -45,10 +63,22 @@ class VectorRepository(Protocol):
         embedding: Sequence[float],
         metadata: dict[str, Any],
         document: str,
-        model_version: str = "all-MiniLM-L6-v2",
+        model_version: Optional[str] = None,
+        model_revision: Optional[str] = None,
     ) -> None: ...
 
     async def delete(self, db: AsyncSession, influencer_id: uuid.UUID) -> None: ...
+
+    async def delete_many(self, db: AsyncSession, influencer_ids: Sequence[str]) -> int: ...
+
+
+def _cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na = sum(x * x for x in a) ** 0.5
+    nb = sum(y * y for y in b) ** 0.5
+    if na < 1e-12 or nb < 1e-12:
+        return 0.0
+    return float(dot / (na * nb))
 
 
 class ChromaVectorRepository:
@@ -64,6 +94,11 @@ class ChromaVectorRepository:
         col = self._get_col()
         return int(col.count())
 
+    async def list_ids(self, db: AsyncSession) -> set[str]:
+        col = self._get_col()
+        existing = col.get(include=[])
+        return set(existing.get("ids") or [])
+
     async def query_dual(
         self,
         db: AsyncSession,
@@ -72,6 +107,9 @@ class ChromaVectorRepository:
         fetch_k: int,
         required_platforms: Optional[set[str]] = None,
     ) -> tuple[list[VectorNeighbor], dict[str, float]]:
+        valid_niche = validate_embedding(list(niche_vector))
+        valid_ctx = validate_embedding(list(context_vector))
+
         col = self._get_col()
         options: dict[str, Any] = {}
         if required_platforms:
@@ -85,28 +123,65 @@ class ChromaVectorRepository:
                 }
             }
         res = col.query(
-            query_embeddings=[list(niche_vector), list(context_vector)],
+            query_embeddings=[valid_niche, valid_ctx],
             n_results=fetch_k,
-            include=["distances"],
+            include=["distances", "embeddings"],
             **options,
         )
         ids_list = (res.get("ids") or [[]])[0]
         distances_list = (res.get("distances") or [[]])[0]
+        embs_list = (res.get("embeddings") or [[]])[0]
         context_ids = (res.get("ids") or [[], []])[1] if len(res.get("ids") or []) > 1 else []
         context_dists = (res.get("distances") or [[], []])[1] if len(res.get("distances") or []) > 1 else []
 
         neighbors: list[VectorNeighbor] = []
-        for raw_id, dist in zip(ids_list, distances_list):
-            try:
-                neighbors.append(VectorNeighbor(influencer_id=uuid.UUID(str(raw_id)), distance=float(dist)))
-            except (ValueError, TypeError):
-                continue
-
-        context_cosines = {
+        context_cosines: dict[str, float] = {
             str(raw_id): 1.0 - float(dist)
             for raw_id, dist in zip(context_ids, context_dists)
         }
+
+        for idx, (raw_id, dist) in enumerate(zip(ids_list, distances_list)):
+            try:
+                uid = uuid.UUID(str(raw_id))
+            except (ValueError, TypeError):
+                continue
+            neighbors.append(VectorNeighbor(influencer_id=uid, distance=float(dist)))
+            # CP-14D parity fix: compute exact context cosine for niche candidates not in context top-K
+            if str(uid) not in context_cosines and embs_list is not None and idx < len(embs_list):
+                emb = embs_list[idx]
+                if emb is not None and len(emb) == len(valid_ctx):
+                    context_cosines[str(uid)] = _cosine_similarity(emb, valid_ctx)
+
         return neighbors, context_cosines
+
+    async def get_embeddings(
+        self,
+        db: AsyncSession,
+        influencer_ids: Sequence[uuid.UUID],
+    ) -> dict[str, list[float]]:
+        if not influencer_ids:
+            return {}
+        col = self._get_col()
+        res = col.get(ids=[str(u) for u in influencer_ids], include=["embeddings"])
+        out: dict[str, list[float]] = {}
+        ids = res.get("ids") or []
+        embs = res.get("embeddings")
+        if embs is None:
+            return out
+        for raw_id, emb in zip(ids, embs):
+            if emb is not None:
+                out[str(raw_id)] = [float(x) for x in emb]
+        return out
+
+    async def query_fts(
+        self,
+        db: AsyncSession,
+        query_text: str,
+        limit: int = 24,
+        required_platforms: Optional[set[str]] = None,
+    ) -> list[tuple[uuid.UUID, float]]:
+        # ChromaDB does not maintain a PostgreSQL tsvector index; matching.py falls back to SQL/token lexical scoring.
+        return []
 
     async def upsert(
         self,
@@ -115,13 +190,20 @@ class ChromaVectorRepository:
         embedding: Sequence[float],
         metadata: dict[str, Any],
         document: str,
-        model_version: str = "all-MiniLM-L6-v2",
+        model_version: Optional[str] = None,
+        model_revision: Optional[str] = None,
     ) -> None:
+        valid_vec = validate_embedding(list(embedding))
         col = self._get_col()
+        enriched_meta = {
+            **metadata,
+            "model_version": model_version or settings.EMBEDDING_MODEL_NAME,
+            "model_revision": model_revision or settings.EMBEDDING_MODEL_REVISION,
+        }
         col.upsert(
             ids=[str(influencer_id)],
-            embeddings=[list(embedding)],
-            metadatas=[metadata],
+            embeddings=[valid_vec],
+            metadatas=[enriched_meta],
             documents=[document],
         )
 
@@ -129,16 +211,32 @@ class ChromaVectorRepository:
         col = self._get_col()
         col.delete(ids=[str(influencer_id)])
 
+    async def delete_many(self, db: AsyncSession, influencer_ids: Sequence[str]) -> int:
+        if not influencer_ids:
+            return 0
+        col = self._get_col()
+        col.delete(ids=list(influencer_ids))
+        return len(influencer_ids)
+
 
 def _vector_literal(vec: Sequence[float]) -> str:
     return "[" + ",".join(f"{float(v):.8f}" for v in vec) + "]"
 
 
+def _parse_vector_text(raw: str) -> list[float]:
+    stripped = (raw or "").strip()
+    if stripped.startswith("[") and stripped.endswith("]"):
+        stripped = stripped[1:-1]
+    if not stripped:
+        return []
+    return [float(part) for part in stripped.split(",")]
+
+
 class PgVectorRepository:
     """
-    Reversible PostgreSQL + pgvector exact cosine (`<=>`) repository (CP-14B).
-    Operates on dedicated `influencer_vectors` table linked by FK to `influencers(id)`
-    so creator deletion cascades cleanly and orphan vectors are impossible.
+    Reversible PostgreSQL + pgvector exact cosine (`<=>`) repository (CP-14B / CP-14D).
+    Operates on canonical `influencer_vectors` table linked by FK `ON DELETE CASCADE`
+    to `influencers(id)` so orphan vectors are impossible.
     """
 
     backend_name = "pgvector"
@@ -146,6 +244,10 @@ class PgVectorRepository:
     async def count(self, db: AsyncSession) -> int:
         res = await db.execute(text("SELECT count(*) FROM influencer_vectors"))
         return int(res.scalar() or 0)
+
+    async def list_ids(self, db: AsyncSession) -> set[str]:
+        rows = (await db.execute(text("SELECT influencer_id::text FROM influencer_vectors"))).all()
+        return {str(r[0]) for r in rows}
 
     async def query_dual(
         self,
@@ -155,19 +257,25 @@ class PgVectorRepository:
         fetch_k: int,
         required_platforms: Optional[set[str]] = None,
     ) -> tuple[list[VectorNeighbor], dict[str, float]]:
-        niche_lit = _vector_literal(niche_vector)
-        context_lit = _vector_literal(context_vector)
+        valid_niche = validate_embedding(list(niche_vector))
+        valid_ctx = validate_embedding(list(context_vector))
 
-        where_clause = ""
+        niche_lit = _vector_literal(valid_niche)
+        context_lit = _vector_literal(valid_ctx)
+
+        clauses = ["embedding_dim = :dim", "model_version = :model_version"]
         params: dict[str, Any] = {
             "niche_vec": niche_lit,
             "context_vec": context_lit,
             "fetch_k": int(fetch_k),
+            "dim": settings.EMBEDDING_DIM,
+            "model_version": settings.EMBEDDING_MODEL_NAME,
         }
         if required_platforms:
-            where_clause = "WHERE lower(platform) = ANY(:platforms)"
+            clauses.append("lower(platform) = ANY(:platforms)")
             params["platforms"] = sorted(p.lower() for p in required_platforms)
 
+        where_clause = "WHERE " + " AND ".join(clauses)
         sql = text(
             f"""
             SELECT influencer_id,
@@ -188,6 +296,24 @@ class PgVectorRepository:
             context_cosines[str(uid)] = 1.0 - float(row[2])
         return neighbors, context_cosines
 
+    async def get_embeddings(
+        self,
+        db: AsyncSession,
+        influencer_ids: Sequence[uuid.UUID],
+    ) -> dict[str, list[float]]:
+        if not influencer_ids:
+            return {}
+        rows = (
+            await db.execute(
+                text(
+                    "SELECT influencer_id::text, embedding::text "
+                    "FROM influencer_vectors WHERE influencer_id = ANY(:ids)"
+                ),
+                {"ids": list(influencer_ids)},
+            )
+        ).all()
+        return {str(r[0]): _parse_vector_text(str(r[1])) for r in rows}
+
     async def query_fts(
         self,
         db: AsyncSession,
@@ -195,8 +321,11 @@ class PgVectorRepository:
         limit: int = 24,
         required_platforms: Optional[set[str]] = None,
     ) -> list[tuple[uuid.UUID, float]]:
+        cleaned = (query_text or "").strip()
+        if not cleaned:
+            return []
         where_extra = "AND lower(platform) = ANY(:platforms)" if required_platforms else ""
-        params: dict[str, Any] = {"q": query_text, "lim": int(limit)}
+        params: dict[str, Any] = {"q": cleaned, "lim": int(limit)}
         if required_platforms:
             params["platforms"] = sorted(p.lower() for p in required_platforms)
 
@@ -224,22 +353,28 @@ class PgVectorRepository:
         embedding: Sequence[float],
         metadata: dict[str, Any],
         document: str,
-        model_version: str = "all-MiniLM-L6-v2",
+        model_version: Optional[str] = None,
+        model_revision: Optional[str] = None,
     ) -> None:
+        valid_vec = validate_embedding(list(embedding))
         platform = str(metadata.get("platform") or "").strip().lower()
         provenance = str(metadata.get("source") or "canonical")
+        eff_model = model_version or settings.EMBEDDING_MODEL_NAME
+        eff_rev = model_revision or settings.EMBEDDING_MODEL_REVISION
         sql = text(
             """
             INSERT INTO influencer_vectors
-                (influencer_id, platform, embedding, embedding_dim, model_version, provenance, document_text, search_tsv, updated_at)
+                (influencer_id, platform, embedding, embedding_dim, model_version, model_revision,
+                 provenance, document_text, search_tsv, updated_at)
             VALUES
-                (:uid, :platform, CAST(:vec AS vector), :dim, :model_version, :provenance, :doc,
-                 to_tsvector('simple', coalesce(:doc, '')), NOW())
+                (:uid, :platform, CAST(:vec AS vector), :dim, :model_version, :model_revision,
+                 :provenance, :doc, to_tsvector('simple', coalesce(:doc, '')), NOW())
             ON CONFLICT (influencer_id) DO UPDATE SET
                 platform = EXCLUDED.platform,
                 embedding = EXCLUDED.embedding,
                 embedding_dim = EXCLUDED.embedding_dim,
                 model_version = EXCLUDED.model_version,
+                model_revision = EXCLUDED.model_revision,
                 provenance = EXCLUDED.provenance,
                 document_text = EXCLUDED.document_text,
                 search_tsv = EXCLUDED.search_tsv,
@@ -251,9 +386,10 @@ class PgVectorRepository:
             {
                 "uid": influencer_id,
                 "platform": platform,
-                "vec": _vector_literal(embedding),
-                "dim": len(embedding),
-                "model_version": model_version,
+                "vec": _vector_literal(valid_vec),
+                "dim": len(valid_vec),
+                "model_version": eff_model,
+                "model_revision": eff_rev,
                 "provenance": provenance,
                 "doc": document,
             },
@@ -265,9 +401,18 @@ class PgVectorRepository:
             {"uid": influencer_id},
         )
 
+    async def delete_many(self, db: AsyncSession, influencer_ids: Sequence[str]) -> int:
+        if not influencer_ids:
+            return 0
+        uuids = [uuid.UUID(str(i)) for i in influencer_ids]
+        res = await db.execute(
+            text("DELETE FROM influencer_vectors WHERE influencer_id = ANY(:ids)"),
+            {"ids": uuids},
+        )
+        return int(res.rowcount or 0)
 
-def get_vector_repository(backend_override: Optional[str] = None) -> VectorRepository:
-    selected = (backend_override or settings.VECTOR_BACKEND or "chroma").strip().lower()
-    if selected == "pgvector":
+
+def get_vector_repository() -> VectorRepository:
+    if settings.VECTOR_BACKEND == "pgvector":
         return PgVectorRepository()
     return ChromaVectorRepository()

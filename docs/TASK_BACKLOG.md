@@ -175,3 +175,13 @@ Additive Chroma repair and vector coverage are VERIFIED. One direct Gemini gener
 | `CP-14B` | Reversible `VectorRepository` (`chroma` \| `pgvector`) + isolated Docker `pgvector` prototype verification | `VERIFIED` | `docs/evidence/v2/pgvector_prototype.json`, `docs/V2_PGVECTOR_PROTOTYPE.md` (`100%` shadow parity) |
 | `CP-12A` | Provider-neutral ingestion interfaces, UTF-8 NFKC normalizer, dedup, YouTube 30-day TTL, compliance & quota ledger | `VERIFIED` | `app/services/ingestion_v2/`, `docs/V2_DATA_PIPELINE_IMPLEMENTATION.md`, `tests/test_v2_foundations.py` |
 | `CP-13A` | Persistent campaign shortlists, creator comparison, recommendation feedback API with `owner_id` isolation | `VERIFIED` | `app/routers/shortlists.py`, `alembic/versions/e5f6a7b8c9d0_cp11c_cp13a_v2_foundations.py`, `tests/test_v2_foundations.py` |
+
+## V2 Integration & SaaS Expansion (`CP-14C`, `CP-14D`, `CP-11D`, `CP-12B`, `CP-13B`)
+
+| Task ID | Scope | Status | Verification Evidence |
+| :--- | :--- | :--- | :--- |
+| `CP-14C` | ONNX FP32 FastAPI runtime abstraction, verified artifacts, `Dockerfile.lightweight`, full-app memory/latency benchmark | `VERIFIED` | `docs/V2_RUNTIME_INTEGRATION.md`, `docs/evidence/v2/lightweight_app_benchmark.json` (`281.07 MiB` peak, `42.25 ms` warm p50, `0` vulns) |
+| `CP-14D` | Reversible `pgvector` migration (`f6a7b8c9d0e1`), lazy ChromaDB, full `vector_sync` + readiness routing, 221-creator staging parity | `VERIFIED` | `docs/V2_VECTOR_MIGRATION.md`, `docs/evidence/v2/lightweight_app_benchmark.json` (`221/221`, `0` orphans, `1.0000` top-10 parity) |
+| `CP-11D` | Public `MatchResultItem` V2 fields, analytics/CSV coverage, real RRF + MMR diversity, bounded shortlist optimizer | `VERIFIED` | `docs/V2_SAAS_WORKFLOWS.md`, `tests/test_v2_integration.py` (`51/51` pytest) |
+| `CP-12B` | Fail-closed source registry, atomic PostgreSQL quotas, persisted provenance/batch pipeline, TTL propagation, fixture adapters | `VERIFIED` | `docs/V2_DATA_PIPELINE_ACCEPTANCE.md`, `tests/test_v2_integration.py` |
+| `CP-13B` | Hardened shortlist/compare/feedback API + customer-facing Lavender Glass shortlist, notes, feedback & 2–4 creator comparison UI | `VERIFIED` | `docs/V2_SAAS_WORKFLOWS.md`, `docs/evidence/v2/browser_workflows.json`, `docs/evidence/v2/screenshots/*.png` (`12/12` viewports `0 px` overflow) |

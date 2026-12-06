@@ -95,6 +95,10 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     throw new Error(detail);
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return response.json();
 }
 
@@ -248,6 +252,8 @@ export const campaignAPI = {
 };
 
 // Matching
+export type DataConfidenceTier = 'High' | 'Medium' | 'Low';
+
 export interface MatchResult {
   rank: number;
   influencer_id: string;
@@ -258,6 +264,11 @@ export interface MatchResult {
   composite_score: number;
   semantic_score: number;
   authenticity_score: number | null;
+  relevance_score?: number | null;
+  data_confidence?: number | null;
+  data_confidence_tier?: DataConfidenceTier | null;
+  data_quality_reasons?: string[];
+  recommendation_evidence?: string[];
   cpe: number | null;
   price_per_post: number | null;
   price_currency: Currency | null;
@@ -272,6 +283,7 @@ export interface MatchResult {
 export interface MatchResponse {
   match_run_id: string;
   campaign_id: string;
+  ranking_algorithm_version?: string | null;
   matches_found: number;
   results: MatchResult[];
 }
@@ -290,17 +302,39 @@ export const matchAPI = {
 };
 
 // Analytics
+export interface DataCoverageSummary {
+  total_matched: number;
+  high_confidence_count: number;
+  medium_confidence_count: number;
+  low_confidence_count: number;
+  avg_relevance_score: number | null;
+  avg_data_confidence: number | null;
+  engagement_available_count: number;
+  pricing_available_count: number;
+}
+
 export interface AnalyticsData {
   campaign_id: string;
   latest_match_run_id?: string | null;
+  ranking_algorithm_version?: string | null;
   currency: Currency | null;
   stale: boolean;
-  match_runs: Array<{ id: string; revision: number; matches_found: number; created_at: string }>;
+  data_coverage_summary?: DataCoverageSummary;
+  match_runs: Array<{
+    id: string;
+    revision: number;
+    ranking_algorithm_version?: string | null;
+    matches_found: number;
+    created_at: string;
+  }>;
   fit_authenticity_map: Array<{
     username: string;
     platform: string;
     x_authenticity: number | null;
     y_composite_fit: number;
+    relevance_score?: number | null;
+    data_confidence?: number | null;
+    data_confidence_tier?: DataConfidenceTier | null;
     z_reach: number;
   }>;
   cpe_ranking: Array<{
@@ -319,6 +353,12 @@ export interface AnalyticsData {
     composite_score: number;
     authenticity_score: number | null;
     semantic_score: number;
+    relevance_score?: number | null;
+    data_confidence?: number | null;
+    data_confidence_tier?: DataConfidenceTier | null;
+    data_quality_reasons?: string[];
+    recommendation_evidence?: string[];
+    explanation_source?: string | null;
     cpe: number | null;
     created_at: string | null;
   }>;
@@ -327,6 +367,154 @@ export interface AnalyticsData {
 export const analyticsAPI = {
   get: (campaignId: string) =>
     request<AnalyticsData>(`/campaigns/${campaignId}/analytics`),
+};
+
+// Persistent Shortlists, Comparison & Feedback (CP-13B)
+export type ShortlistStatus = 'shortlisted' | 'reviewing' | 'approved' | 'rejected';
+export type FeedbackVerdict = 'relevant' | 'not_a_fit' | 'shortlisted';
+
+export interface ShortlistItem {
+  id: string;
+  campaign_id: string;
+  influencer_id: string;
+  status: ShortlistStatus;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  username?: string | null;
+  full_name?: string | null;
+  platform?: string | null;
+  follower_count?: number | null;
+  engagement_rate?: number | null;
+  price_per_post?: number | null;
+  price_currency?: string | null;
+}
+
+export interface ShortlistListResponse {
+  campaign_id: string;
+  total: number;
+  limit: number;
+  offset: number;
+  items: ShortlistItem[];
+}
+
+export interface ComparisonCreator {
+  influencer_id: string;
+  username: string;
+  full_name: string | null;
+  platform: string;
+  niche_tags: string[];
+  follower_count: number;
+  engagement_rate: number | null;
+  engagement_available: boolean;
+  price_per_post: number | null;
+  price_currency: string | null;
+  pricing_available: boolean;
+  verified_rate_available: boolean;
+  verified_rate_minor_units: number | null;
+  verified_rate_currency: string | null;
+  score_status: 'current' | 'outdated' | 'unavailable';
+  score_status_note: string | null;
+  relevance_score: number | null;
+  overall_score: number | null;
+  data_confidence: number;
+  data_confidence_tier: DataConfidenceTier;
+  data_quality_reasons: string[];
+  recommendation_evidence: string[];
+  data_freshness: string | null;
+  missing_information: string[];
+  shortlist_status: ShortlistStatus | null;
+  shortlist_notes: string | null;
+}
+
+export interface CreatorComparisonResponse {
+  campaign_id: string;
+  campaign_revision: number;
+  compared_count: number;
+  budget_optimizer_available: boolean;
+  budget_optimizer_disabled_reason: string | null;
+  creators: ComparisonCreator[];
+}
+
+export interface FeedbackItem {
+  id: string;
+  campaign_id: string;
+  match_run_id: string | null;
+  influencer_id: string;
+  verdict: FeedbackVerdict;
+  reason_code: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface FeedbackListResponse {
+  campaign_id: string;
+  total: number;
+  limit: number;
+  offset: number;
+  items: FeedbackItem[];
+}
+
+export const shortlistAPI = {
+  list: (campaignId: string, limit = 50, offset = 0) =>
+    request<ShortlistListResponse>(
+      `/campaigns/${encodeURIComponent(campaignId)}/shortlist?limit=${limit}&offset=${offset}`,
+    ),
+
+  add: (
+    campaignId: string,
+    payload: { influencer_id: string; status?: ShortlistStatus; notes?: string | null },
+  ) =>
+    request<ShortlistItem>(`/campaigns/${encodeURIComponent(campaignId)}/shortlist`, {
+      method: 'POST',
+      body: payload,
+    }),
+
+  update: (
+    campaignId: string,
+    itemId: string,
+    payload: { status?: ShortlistStatus; notes?: string | null },
+  ) =>
+    request<ShortlistItem>(
+      `/campaigns/${encodeURIComponent(campaignId)}/shortlist/${encodeURIComponent(itemId)}`,
+      {
+        method: 'PATCH',
+        body: payload,
+      },
+    ),
+
+  remove: (campaignId: string, itemId: string) =>
+    request<void>(
+      `/campaigns/${encodeURIComponent(campaignId)}/shortlist/${encodeURIComponent(itemId)}`,
+      { method: 'DELETE' },
+    ),
+
+  compare: (campaignId: string, influencerIds: string[]) => {
+    const qs = influencerIds.map((id) => `influencer_ids=${encodeURIComponent(id)}`).join('&');
+    return request<CreatorComparisonResponse>(
+      `/campaigns/${encodeURIComponent(campaignId)}/compare?${qs}`,
+    );
+  },
+
+  submitFeedback: (
+    campaignId: string,
+    payload: {
+      influencer_id: string;
+      match_run_id?: string | null;
+      verdict: FeedbackVerdict;
+      reason_code?: string | null;
+      notes?: string | null;
+    },
+  ) =>
+    request<FeedbackItem>(`/campaigns/${encodeURIComponent(campaignId)}/feedback`, {
+      method: 'POST',
+      body: payload,
+    }),
+
+  listFeedback: (campaignId: string, limit = 50, offset = 0) =>
+    request<FeedbackListResponse>(
+      `/campaigns/${encodeURIComponent(campaignId)}/feedback?limit=${limit}&offset=${offset}`,
+    ),
 };
 
 // Influencers

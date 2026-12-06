@@ -21,7 +21,7 @@ from app.core.security import (
     require_admin_or_ingest_service,
     verify_csrf,
 )
-from app.database import check_chroma_health, check_db_health, engine, get_db
+from app.database import check_db_health, check_vector_health, engine, get_db
 from app.models.campaign import Campaign, MatchResult, MatchRun
 from app.models.influencer import Influencer
 from app.routers import auth, shortlists
@@ -164,15 +164,24 @@ async def health_live():
 
 @app.get("/health/ready", tags=["Health"])
 async def health_ready():
+    from app.services.ai import get_embedding_runtime_info
+
     db_ok, db_msg = await check_db_health()
-    chroma_ok, chroma_msg = check_chroma_health()
-    ready = db_ok and chroma_ok
+    vec_ok, vec_msg = await check_vector_health()
+    ready = db_ok and vec_ok
+    deps = {
+        "postgres": db_msg,
+        "vector_store": vec_msg,
+    }
+    if settings.VECTOR_BACKEND == "chroma":
+        deps["chromadb"] = vec_msg
+    else:
+        deps["pgvector"] = vec_msg
     payload = {
         "status": "ready" if ready else "degraded",
-        "dependencies": {
-            "postgres": db_msg,
-            "chromadb": chroma_msg,
-        },
+        "vector_backend": settings.VECTOR_BACKEND,
+        "embedding_runtime": get_embedding_runtime_info(),
+        "dependencies": deps,
     }
     return JSONResponse(
         content=payload,
@@ -383,9 +392,13 @@ async def match_influencers(
     rate_limiter.check("ai-match:global", max_requests=200, window_seconds=300)
     try:
         match_run_id, results = await MatchingOrchestrator.find_best_matches(db, payload, current_user_id)
+        run_algo = (
+            await db.execute(select(MatchRun.ranking_algorithm_version).where(MatchRun.id == match_run_id))
+        ).scalar_one_or_none()
         return MatchRunResponse(
             match_run_id=match_run_id,
             campaign_id=payload.campaign_id,
+            ranking_algorithm_version=run_algo,
             matches_found=len(results),
             results=results,
         )
@@ -462,6 +475,9 @@ async def get_campaign_analytics(
                 "platform": inf.platform,
                 "x_authenticity": mr.authenticity_score if authenticity_known else None,
                 "y_composite_fit": mr.composite_score,
+                "relevance_score": mr.relevance_score,
+                "data_confidence": mr.data_confidence,
+                "data_confidence_tier": mr.data_confidence_tier,
                 "z_reach": inf.follower_count,
                 "budget_fit": mr.budget_fit,
                 "reach_fit": mr.reach_fit,
@@ -486,6 +502,12 @@ async def get_campaign_analytics(
                 "composite_score": mr.composite_score,
                 "authenticity_score": mr.authenticity_score if authenticity_known else None,
                 "semantic_score": mr.semantic_score,
+                "relevance_score": mr.relevance_score,
+                "data_confidence": mr.data_confidence,
+                "data_confidence_tier": mr.data_confidence_tier,
+                "data_quality_reasons": list(mr.data_quality_reasons or []),
+                "recommendation_evidence": list(mr.recommendation_evidence or []),
+                "explanation_source": mr.explanation_source,
                 "cpe": comparable_cpe,
                 "pricing_available": bool(mr.pricing_available and inf.price_currency),
                 "engagement_available": engagement_known,
@@ -498,14 +520,36 @@ async def get_campaign_analytics(
         key=lambda item: float("inf") if (item["cpe"] is None or item["cpe"] <= 0) else item["cpe"],
     )
 
+    rel_vals = [float(mr.relevance_score) for mr in latest_results if mr.relevance_score is not None]
+    conf_vals = [float(mr.data_confidence) for mr in latest_results if mr.data_confidence is not None]
+    data_coverage_summary = {
+        "total_matched": len(history_logs),
+        "high_confidence_count": sum(1 for h in history_logs if h["data_confidence_tier"] == "High"),
+        "medium_confidence_count": sum(1 for h in history_logs if h["data_confidence_tier"] == "Medium"),
+        "low_confidence_count": sum(1 for h in history_logs if h["data_confidence_tier"] == "Low"),
+        "avg_relevance_score": round(sum(rel_vals) / len(rel_vals), 2) if rel_vals else None,
+        "avg_data_confidence": round(sum(conf_vals) / len(conf_vals), 2) if conf_vals else None,
+        "engagement_available_count": sum(1 for h in history_logs if h["engagement_available"]),
+        "pricing_available_count": sum(1 for h in history_logs if h["pricing_available"]),
+    }
+
     return {
         "campaign_id": str(campaign_id),
         "latest_match_run_id": str(latest_run.id) if latest_run else None,
+        "ranking_algorithm_version": latest_run.ranking_algorithm_version if latest_run else None,
         "currency": campaign.currency,
         "stale": stale,
-        "match_runs": [{"id": str(run.id), "revision": run.campaign_revision,
-                        "matches_found": run.matches_found, "created_at": run.created_at.isoformat()}
-                       for run in runs],
+        "data_coverage_summary": data_coverage_summary,
+        "match_runs": [
+            {
+                "id": str(run.id),
+                "revision": run.campaign_revision,
+                "ranking_algorithm_version": run.ranking_algorithm_version,
+                "matches_found": run.matches_found,
+                "created_at": run.created_at.isoformat(),
+            }
+            for run in runs
+        ],
         "fit_authenticity_map": fit_authenticity_map,
         "cpe_ranking": cpe_ranking,
         "history_logs": history_logs,

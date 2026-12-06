@@ -92,3 +92,11 @@ Use the existing QA markers for the populated recheck with `CP11_LIVE_AUDIT=1` a
   - `CP-13A`: `app/routers/shortlists.py`, wired in `app/main.py`, covered by `tests/test_v2_foundations.py`.
 - **Preserved Untouched:** `.env.example` (user's uncommitted edit NOT staged or reverted), `221` legacy creators, live ChromaDB directory, Lavender Liquid Glass frontend, production runtime dependencies (`requirements.txt` unchanged).
 - **Next Gate:** External review of this checkpoint and GitHub Actions CI verification before any ONNX FP32 runtime cutover, `pgvector` production migration, or authorized provider ingestion activation.
+
+## V2 Integration & SaaS Expansion Handoff (`CP-14C`, `CP-14D`, `CP-11D`, `CP-12B`, `CP-13B`) · 2026-12-06
+
+- **Branch:** `production/frontend-experience`
+- **External Review Gate Ready:** Complete lightweight ONNX FP32 + `pgvector` FastAPI runtime (`Dockerfile.lightweight`, `281.07 MiB` full-app peak, `0` `pip-audit` vulnerabilities without ChromaDB) AND functioning customer-facing persistent shortlist, notes, feedback, and 2–4 creator comparison experience (`12/12` responsive viewport checks `0 px` overflow, `0` console/page errors).
+- **New Evidence & Docs:** `docs/V2_RUNTIME_INTEGRATION.md`, `docs/V2_VECTOR_MIGRATION.md`, `docs/V2_SAAS_WORKFLOWS.md`, `docs/V2_DATA_PIPELINE_ACCEPTANCE.md`, `docs/evidence/v2/lightweight_app_benchmark.json`, `docs/evidence/v2/browser_workflows.json`, `docs/evidence/v2/screenshots/*.png`.
+- **Untouched / Preserved:** `.env.example` (user's uncommitted edit NOT staged or reverted), live PostgreSQL `221` creators, live `chroma_data/`, legacy `Dockerfile` & `requirements.txt` (for rollback), `VECTOR_BACKEND=chroma` & `EMBEDDING_BACKEND=torch` & `MATCHING_ALGORITHM=cp11_default` defaults.
+- **Remaining Blockers Before Public Production Cutover:** (1) Owner approval for lightweight ONNX FP32 + `pgvector` staging deployment & hosting selection; (2) Company admin authorization for live YouTube Data API v3 / Instagram Graph API / creator portal data collection; (3) Production security checklist items in `docs/SECURITY.md` (credential rotation, verified sender domain, live OAuth/reCAPTCHA staging tests).

@@ -43,8 +43,15 @@ class Settings(BaseSettings):
     # --- Vector Store & Embeddings ---
     VECTOR_BACKEND: Literal["chroma", "pgvector"] = "chroma"
     CHROMA_DB_PATH: str = "./chroma_data"
+    EMBEDDING_BACKEND: Literal["torch", "onnx"] = "torch"
     EMBEDDING_MODEL_NAME: str = "all-MiniLM-L6-v2"
+    EMBEDDING_MODEL_REVISION: str = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
     EMBEDDING_DIM: int = 384
+    ONNX_MODEL_DIR: str = "./model_artifacts/all-MiniLM-L6-v2-onnx"
+    ONNX_MODEL_FILENAME: str = "model_fp32.onnx"
+    ONNX_INTRA_OP_THREADS: int = 1
+    ONNX_INTER_OP_THREADS: int = 1
+    ONNX_VERIFY_CHECKSUM: bool = True
 
     # --- Matching Intelligence V2 Feature Flags (CP-11C) ---
     MATCHING_ALGORITHM: Literal[

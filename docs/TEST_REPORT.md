@@ -253,3 +253,17 @@ CP-11 Chrome passed 20 isolated control groups, 12 latest discovery/analytics vi
 5. **CP-11C Matching Benchmark (`scripts/benchmark_matching_v2.py` -> `docs/evidence/v2/matching.json`):** `132` profiles, `10` unseen paraphrased briefs; `B_dense_qualified` `NDCG@10=0.594`, `A_cp11_production` `0.586`, weighted RRF `0.556–0.557`; shortlist optimizer exact brute-force parity at `N=10`, `0.494 ms` at `N=50`.
 6. **CP-14A Linux Docker ONNX Benchmark (`scripts/benchmark_onnx_v2.py` -> `docs/evidence/v2/onnx_benchmark.json`):** Isolated `--cpus=1 --memory=512m` containers; PyTorch FP32 `478.45 MiB` peak (`7,180.29 ms` cold start), ONNX FP32 `251.24 MiB` peak (`165.06 ms` cold start, `1.000000` parity — **PASS**), ONNX INT8 `147.18 MiB` peak (`0.968677` Pearson `r` — **FAIL < 0.98 gate**).
 7. **CP-14B Isolated `pgvector` Prototype (`scripts/verify_pgvector_prototype.py` -> `docs/evidence/v2/pgvector_prototype.json`):** Disposable `pgvector/pgvector:0.8.1-pg16`; `100%` pass on rollback, FK cascade zero-orphans, `tsvector` FTS, `8x` concurrency (`143.33 ms`), `pg_dump`/`pg_restore` MD5 parity (`8b21ec6f2eb681e12af337356ab9d5f1`), migration rollback, and `18/18` (`1.0000`) exact top-K shadow parity vs. ChromaDB.
+
+## V2 Integration & SaaS Expansion Verification (`CP-14C`, `CP-14D`, `CP-11D`, `CP-12B`, `CP-13B`) · 2026-12-06
+
+1. **Backend Test Suite (`.\.venv\Scripts\pytest.exe -v`):** **`51 / 51` PASSED** (`32.12s`, including `tests/test_v2_integration.py`).
+2. **Alembic Migration Round-Trip (`matchinfluence_test_ci`):** `f6a7b8c9d0e1 -> b6ea8ede11c7 -> f6a7b8c9d0e1` **PASSED**.
+3. **Zero-Waiver Security Audit on Lightweight Candidate (`pip-audit -r requirements-lightweight.txt --desc off`):** **`No known vulnerabilities found`** (`0` findings, `0` waivers).
+4. **Frontend Checks (`frontend-ui`):** `oxlint` (`0` warnings, `0` errors), `tsc -b && vite build` (`432ms`), `npm audit --omit=dev` (`0` vulnerabilities).
+5. **Full Lightweight FastAPI + ONNX FP32 + `pgvector` Docker Benchmark (`scripts/verify_lightweight_app_v2.py` -> `docs/evidence/v2/lightweight_app_benchmark.json`):**
+   - Image: `1,072.26 MiB` (`-55.21%` vs legacy `2,393.90 MiB`), `torch=false`, `sentence_transformers=false`, `transformers=false`, `chromadb=false`.
+   - Memory (`--cpus=1 --memory=512m`): startup `73.36 MiB`, idle `73.20 MiB`, peak during cold/warm/4x concurrent `/match` **`281.07 MiB`** (`PASS <= 300 MiB & < 512 MiB`).
+   - Latency: cold readiness `2,481.26 ms`, cold `/match` `483.81 ms`, warm `/match` `42.25 ms` p50 / `47.53 ms` p95, 4x concurrent `161.17 ms` total, restart ready `1,360.29 ms` with shortlist persistence.
+   - Staging 221-creator parity: `221/221` embedded (`0` orphans), `1.0000` canonical top-10 parity vs ChromaDB, `pg_dump`/`pg_restore` MD5 parity `4e8f89600eabded65428a649ec116320`.
+6. **6-Viewport Headless Chromium Browser E2E (`node scripts/verify_v2_workflows_browser.mjs` -> `docs/evidence/v2/browser_workflows.json`):**
+   - Shortlist reload persistence, explicit note clearing, feedback submission, side-by-side comparison sheet, Analytics data coverage, and **`12 / 12` viewport checks (`0 px` overflow)** across `320×568`–`1920×1080`, **`0` console errors**, **`0` page errors**.

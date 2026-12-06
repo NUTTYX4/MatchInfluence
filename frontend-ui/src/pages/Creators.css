@@ -308,3 +308,75 @@
   .creators-kpi { padding: 8px 9px; }
   .creators-kpi-note { display: none; }
 }
+
+/* CP-13B Persistent Shortlist, Feedback & Side-by-Side Comparison */
+.compare-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary-accent, #847796);
+  cursor: pointer;
+}
+
+.compare-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--color-text-muted, #5A4E6B);
+  cursor: pointer;
+}
+
+.drawer-evidence-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.drawer-workflow-card {
+  padding: 14px;
+  background: var(--color-surface-container-low, #F5F4F0);
+  border: 1px solid var(--color-border-hairline, rgba(90, 78, 107, 0.14));
+  border-radius: var(--radius-md, 14px);
+}
+
+.compare-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.compare-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.compare-kv {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.compare-kv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  border-bottom: 1px solid var(--color-border-hairline, rgba(90, 78, 107, 0.1));
+  padding-bottom: 4px;
+}
+
+.compare-kv dt {
+  color: var(--color-text-muted, #5A4E6B);
+}
+
+.compare-kv dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 500;
+}

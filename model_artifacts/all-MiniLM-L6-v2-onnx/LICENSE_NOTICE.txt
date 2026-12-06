@@ -1,0 +1,10 @@
+Model Artifact Attribution & License Notice
+===========================================
+Model: sentence-transformers/all-MiniLM-L6-v2
+Pinned Revision: 1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+Source: https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+This directory contains the FP32 ONNX export and tokenizer files derived
+directly from the pinned Hugging Face revision above for local CPU inference
+without runtime network downloads.
