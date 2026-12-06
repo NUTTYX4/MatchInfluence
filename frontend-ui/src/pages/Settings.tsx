@@ -213,6 +213,7 @@ export function Settings({ userProfile, onUpdateProfile, onLogout }: SettingsPro
                 <button
                   type="button"
                   className={`lg-chip ${prefs.prefYoutube ? 'active' : ''}`}
+                  aria-pressed={prefs.prefYoutube}
                   onClick={() => updatePrefs({ prefYoutube: !prefs.prefYoutube })}
                 >
                   YouTube
@@ -220,6 +221,7 @@ export function Settings({ userProfile, onUpdateProfile, onLogout }: SettingsPro
                 <button
                   type="button"
                   className={`lg-chip ${prefs.prefInstagram ? 'active' : ''}`}
+                  aria-pressed={prefs.prefInstagram}
                   onClick={() => updatePrefs({ prefInstagram: !prefs.prefInstagram })}
                 >
                   Instagram

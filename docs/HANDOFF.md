@@ -68,3 +68,7 @@ Current work is on `production/frontend-experience`. Run `node scripts/verify_cp
 ## CP-11 matching and metric checkpoint
 
 CP-11 ran the revised matcher against the five QA campaigns with rollback. The local database is on additive revision `d4e5f6a7b8c9`. For live recheck, sign in interactively with `CP11_LIVE_AUDIT=1` when running `node scripts/verify_cp10_campaigns.mjs` with a separate `CP10_EVIDENCE_DIR`. [Matching evaluation](CP11_MATCHING_EVALUATION.md)
+
+## CP-11 browser and release checkpoint
+
+Use the existing QA markers for the populated recheck with `CP11_LIVE_AUDIT=1` and `CP10_EVIDENCE_DIR=docs/evidence/cp11/campaigns`. Sign in interactively to the loopback app. The isolated controls are reproducible with `node scripts/verify_cp11_controls.mjs` against the separately configured test app on port 8888. Retain provider opt-in, and keep ingestion disabled. [Control audit](CP11_CONTROL_AUDIT.md)

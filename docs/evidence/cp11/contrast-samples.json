@@ -1,0 +1,110 @@
+[
+  {
+    "surface": "Creator sheet body",
+    "xy": [
+      19,
+      362
+    ],
+    "foreground_rgb": [
+      76,
+      79,
+      74
+    ],
+    "composited_background_rgb": [
+      255,
+      255,
+      255
+    ],
+    "ratio": 8.32
+  },
+  {
+    "surface": "Creator sheet body",
+    "xy": [
+      19,
+      737
+    ],
+    "foreground_rgb": [
+      76,
+      79,
+      74
+    ],
+    "composited_background_rgb": [
+      255,
+      255,
+      255
+    ],
+    "ratio": 8.32
+  },
+  {
+    "surface": "Creator sheet body",
+    "xy": [
+      19,
+      790
+    ],
+    "foreground_rgb": [
+      76,
+      79,
+      74
+    ],
+    "composited_background_rgb": [
+      250,
+      249,
+      245
+    ],
+    "ratio": 7.9
+  },
+  {
+    "surface": "Creator sheet heading",
+    "xy": [
+      20,
+      247
+    ],
+    "foreground_rgb": [
+      37,
+      40,
+      51
+    ],
+    "composited_background_rgb": [
+      250,
+      249,
+      245
+    ],
+    "ratio": 13.94
+  },
+  {
+    "surface": "Creator sheet footer copy",
+    "xy": [
+      18,
+      803
+    ],
+    "foreground_rgb": [
+      76,
+      79,
+      74
+    ],
+    "composited_background_rgb": [
+      250,
+      249,
+      245
+    ],
+    "ratio": 7.9
+  },
+  {
+    "surface": "Active sidebar text",
+    "xy": [
+      160,
+      230
+    ],
+    "foreground_rgb": [
+      85,
+      73,
+      102
+    ],
+    "composited_background_rgb": [
+      246,
+      242,
+      249
+    ],
+    "ratio": 7.5
+  }
+]

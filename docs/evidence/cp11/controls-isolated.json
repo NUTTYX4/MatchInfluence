@@ -1,0 +1,119 @@
+{
+  "checks": [
+    "campaign explicit confirmation and creation",
+    "creator recommendations",
+    "sidebar collapse and expansion",
+    "command palette Escape",
+    "quick search and reset",
+    "controlled matching service failure",
+    "loading state",
+    "retry against isolated FastAPI",
+    "shortlist persisted through reload and removed",
+    "platform filters",
+    "Grid and Table",
+    "mobile detail keyboard, focus trap and restoration",
+    "budget filter, follower sorting and synthetic pagination",
+    "analytics counts, chart tooltip, history, search and CSV export",
+    "creator scatter tooltip with synthetic profile signals",
+    "profile save and persistence",
+    "avatar size validation",
+    "reduced motion and solid preferences",
+    "platform preference toggle",
+    "sign out and anonymous profile rejection"
+  ],
+  "viewportChecks": [
+    {
+      "screen": "discovery",
+      "width": 320,
+      "height": 568,
+      "overflow": 0
+    },
+    {
+      "screen": "discovery",
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "screen": "discovery",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "screen": "discovery",
+      "width": 1024,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "screen": "discovery",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "screen": "discovery",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    },
+    {
+      "screen": "analytics",
+      "width": 320,
+      "height": 568,
+      "overflow": 0
+    },
+    {
+      "screen": "analytics",
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "screen": "analytics",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "screen": "analytics",
+      "width": 1024,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "screen": "analytics",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "screen": "analytics",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    }
+  ],
+  "contrastTargets": [
+    {
+      "surface": "lg-sheet-body",
+      "color": "rgb(76, 79, 74)",
+      "x": 19,
+      "y": 362
+    },
+    {
+      "surface": "lg-sheet-body",
+      "color": "rgb(76, 79, 74)",
+      "x": 19,
+      "y": 737
+    },
+    {
+      "surface": "lg-sheet-body",
+      "color": "rgb(76, 79, 74)",
+      "x": 19,
+      "y": 790
+    }
+  ],
+  "consoleErrors": []
+}

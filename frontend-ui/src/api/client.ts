@@ -257,7 +257,7 @@ export interface MatchResult {
   engagement_rate: number | null;
   composite_score: number;
   semantic_score: number;
-  authenticity_score: number;
+  authenticity_score: number | null;
   cpe: number | null;
   price_per_post: number | null;
   price_currency: Currency | null;
@@ -266,6 +266,7 @@ export interface MatchResult {
   pricing_available: boolean;
   engagement_available: boolean;
   explanation: string | null;
+  explanation_source?: 'deterministic' | 'gemini' | null;
 }
 
 export interface MatchResponse {
@@ -283,6 +284,7 @@ export const matchAPI = {
         campaign_id: campaignId,
         num_results: numResults,
         idempotency_key: idempotencyKey,
+        include_explanations: false,
       },
     }),
 };
@@ -297,7 +299,7 @@ export interface AnalyticsData {
   fit_authenticity_map: Array<{
     username: string;
     platform: string;
-    x_authenticity: number;
+    x_authenticity: number | null;
     y_composite_fit: number;
     z_reach: number;
   }>;
@@ -315,7 +317,7 @@ export interface AnalyticsData {
     platform: string;
     rank: number;
     composite_score: number;
-    authenticity_score: number;
+    authenticity_score: number | null;
     semantic_score: number;
     cpe: number | null;
     created_at: string | null;

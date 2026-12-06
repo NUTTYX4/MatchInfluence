@@ -24,7 +24,6 @@ interface AppLayoutProps {
   children: ReactNode;
   onLogout: () => void;
   userProfile: UserProfile | null;
-  activeCampaignId: string | null;
 }
 
 const NAV_ITEMS = [
@@ -43,7 +42,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/__showcase': 'Lavender Liquid Glass Showcase (Dev)',
 };
 
-export function AppLayout({ children, onLogout, userProfile, activeCampaignId }: AppLayoutProps) {
+export function AppLayout({ children, onLogout, userProfile }: AppLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
@@ -174,14 +173,6 @@ export function AppLayout({ children, onLogout, userProfile, activeCampaignId }:
           </nav>
 
           <div className="lg-sidebar-foot">
-            {activeCampaignId && (
-              <div className="lg-sidebar-meta lg-glass-lavender" style={{ padding: '8px 10px', fontSize: '0.75rem' }}>
-                <div style={{ fontWeight: 600, color: 'var(--color-on-primary-container)' }}>Active Campaign</div>
-                <div className="mono" style={{ color: 'var(--color-primary-dim)', marginTop: 2 }}>
-                  #{activeCampaignId.slice(0, 8)}
-                </div>
-              </div>
-            )}
             <NavLink
               to="/settings"
               data-route-key="/settings"
@@ -209,11 +200,6 @@ export function AppLayout({ children, onLogout, userProfile, activeCampaignId }:
               <MenuIcon />
             </GlassButton>
             <span className="lg-topbar-title">{pageTitle}</span>
-            {activeCampaignId && (
-              <span className="lg-badge lg-badge-lavender" style={{ display: 'inline-flex' }}>
-                Brief #{activeCampaignId.slice(0, 6)}
-              </span>
-            )}
           </div>
 
           <div className="lg-topbar-right">
@@ -222,8 +208,8 @@ export function AppLayout({ children, onLogout, userProfile, activeCampaignId }:
               <input
                 type="search"
                 className="lg-quick-search-input"
-                placeholder="Quick search..."
-                aria-label="Quick search creators or briefs"
+                placeholder={location.pathname === '/briefs' ? 'Search campaigns' : 'Search creators'}
+                aria-label={location.pathname === '/briefs' ? 'Quick search campaigns' : 'Quick search creators'}
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
               />

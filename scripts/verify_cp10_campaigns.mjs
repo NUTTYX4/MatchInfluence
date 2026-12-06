@@ -10,7 +10,8 @@ const email = process.env.CP10_QA_EMAIL || 'matchinfluence0@gmail.com';
 const run = process.env.CP10_RUN_ID || 'cp10-acceptance-v1';
 const out = process.env.CP10_EVIDENCE_DIR || 'docs/evidence/cp10-local-acceptance/campaigns';
 const allowInference = process.env.CP10_LIVE_INFERENCE === '1';
-const recheck = process.env.CP10_RECHECK === '1';
+const cp11Audit = process.env.CP11_LIVE_AUDIT === '1';
+const recheck = cp11Audit || process.env.CP10_RECHECK === '1';
 const chartEvidenceOnly = process.env.CP10_CHART_EVIDENCE_ONLY === '1';
 const viewports = [[320,568], [390,844], [768,1024], [1024,768], [1440,900], [1920,1080]];
 const cases = [
@@ -26,6 +27,12 @@ const summaryFile = join(out, 'results.json');
 let previous = [];
 try { previous = JSON.parse(await readFile(summaryFile, 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; }
+if (cp11Audit && previous.length === 0) {
+  const baseline = JSON.parse(await readFile(new URL('../docs/evidence/cp10-local-acceptance/campaigns/results.json', import.meta.url), 'utf8'));
+  previous = baseline.map(({ run, marker, campaign_id, confirmed, original_brief, provider }) => ({
+    run, marker, campaign_id, confirmed, original_brief, cp10_provider: provider,
+  }));
+}
 const evidence = previous.filter((record) => record.run === run);
 const save = () => writeFile(summaryFile, JSON.stringify(evidence, null, 2) + '\n');
 const browser = await chromium.launch({ channel: 'chrome', headless: false });
@@ -33,11 +40,12 @@ let stage = 'login';
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await context.newPage();
+  const profileRedaction = '.lg-avatar-btn { visibility: hidden !important; }';
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.name));
   const capture = async (name) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.screenshot({ path: join(out, name + '.png'), mask: [page.locator('.lg-avatar-btn')], maskColor: '#e6d6fa' });
+    await page.screenshot({ path: join(out, name + '.png'), style: profileRedaction });
   };
   const api = async (path) => {
     const response = await context.request.get(base + path);
@@ -74,7 +82,7 @@ try {
   if (process.env.QA_APP_PASSWORD) {
     await page.locator('input[type=email]').fill(email);
     await page.locator('input[type=password]').fill(process.env.QA_APP_PASSWORD);
-    await page.getByRole('button', { name: /^Sign in$/i }).click();
+    await page.locator('.auth-form').getByRole('button', { name: /^Sign in$/i }).click();
   } else console.log('Sign into the QA account in the opened Chrome window.');
   assert.equal((await login).status(), 200);
   const profile = await api('/auth/me');
@@ -118,6 +126,7 @@ try {
     const { items } = await api('/campaigns?limit=100');
     let campaign = items.find((item) => item.brief_text?.includes(marker));
     let matched;
+    if (cp11Audit) assert(campaign, 'CP-11 requires the existing QA campaign marker');
     if (!campaign) {
       await page.goto(base);
       await page.locator('#brief-prompt').fill(prompt);
@@ -183,7 +192,7 @@ try {
     await page.locator('#brief-niche').waitFor();
     await page.waitForFunction((name) => document.querySelector('#brief-niche')?.value === name, niche);
     const revision = (await api(`/campaigns/${id}`)).revision;
-    const increase = budget + (recheck ? 2000 : 1000);
+    const increase = budget + (cp11Audit ? 3000 : recheck ? 2000 : 1000);
     await page.locator('#brief-budget').fill(String(increase));
     await page.locator('.brief-confirm-box input').check();
     const edit = expectResponse('PUT', `/campaigns/${id}`);
@@ -206,21 +215,50 @@ try {
       coverage: { pricing: 0, engagement: fresh.results.filter((row) => row.engagement_available).length },
       examples: fresh.results.slice(0, 2).map((row) => ({ creator: row.username, score: row.composite_score, platform: row.platform })),
     };
+    if (cp11Audit) {
+      record.provider = { source: 'not_called', reason: 'Reuse of a confirmed CP-10 brief' };
+      record.rematch.creators = fresh.results.map(({ influencer_id, platform, composite_score, semantic_score, explanation_source }) => ({ influencer_id, platform, composite_score, semantic_score, explanation_source }));
+      assert(fresh.results.every((row) => row.explanation_source === 'deterministic' && !row.engagement_available));
+    }
     if (index === 0 && recheck) {
       stage = 'populated discovery controls';
       await page.waitForURL('**/creators**');
       await page.getByRole('searchbox', { name: 'Search creators', exact: true }).last().fill('cp10-no-such-handle');
       await page.getByRole('button', { name: 'Reset Filters' }).click();
+      if (cp11Audit) {
+        await page.getByLabel('Filter by budget status').selectOption('fit');
+        await page.getByText('No creators match the current filters').waitFor();
+        await page.getByRole('button', { name: 'Reset Filters' }).click();
+        await page.getByLabel('Sort creators').selectOption('followers');
+        await page.getByLabel('Sort creators').selectOption('fit');
+        const button = page.locator('.creators-table tbody tr').first().getByRole('button', { name: 'Shortlist', exact: true });
+        await button.click();
+        const saved = page.locator('.creators-table tbody tr').first().getByRole('button', { name: 'Shortlisted', exact: true });
+        assert.equal(await saved.getAttribute('aria-pressed'), 'true');
+        await saved.click();
+      }
       await page.getByRole('button', { name: 'Grid', exact: true }).click();
       await page.locator('.creator-card').first().waitFor();
       await page.getByRole('button', { name: 'Table', exact: true }).click();
       await page.locator('.creators-table tbody tr').first().waitFor();
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.locator('.creators-table tbody tr').first().click();
+      if (cp11Audit) {
+        await page.locator('.creator-detail-button').first().focus();
+        await page.keyboard.press('Enter');
+      } else await page.locator('.creators-table tbody tr').first().click();
       await page.locator('.lg-sheet').waitFor();
-      await page.screenshot({ path: join(out, '01-mobile-detail.png'), mask: [page.locator('.lg-avatar-btn')] });
+      if (cp11Audit) {
+        await page.getByRole('heading', { name: 'Why this creator matched' }).waitFor();
+        await page.keyboard.press('Tab');
+        assert(await page.evaluate(() => document.querySelector('.lg-sheet').contains(document.activeElement)));
+      }
+      await page.screenshot({ path: join(out, '01-mobile-detail.png'), style: profileRedaction });
       await page.keyboard.press('Escape');
       await page.locator('.lg-sheet').waitFor({ state: 'detached' });
+      if (cp11Audit) {
+        assert(await page.evaluate(() => document.activeElement?.classList.contains('creator-detail-button')));
+        await capture('01-discovery-final');
+      }
       record.viewports = await viewportCheck('discovery final');
     }
     stage = `${index + 1} analytics and CSV`;
@@ -249,13 +287,28 @@ try {
       const instagram = fresh.results.filter((r) => r.platform.toLowerCase() === 'instagram').length;
       const youtube = fresh.results.length - instagram;
       assert(coverage.includes(`Instagram: ${instagram}`) && coverage.includes(`YouTube: ${youtube}`));
-      assert(coverage.includes(`0/${fresh.results.length} with known pricing`));
+      assert(coverage.includes('0/' + fresh.results.length + ' with known pricing'));
+      if (cp11Audit) {
+        const bands = [[0, 40], [40, 60], [60, 80], [80, 101]];
+        const counts = bands.map(([min, max]) => analytics.history_logs.filter((row) => row.composite_score >= min && row.composite_score < max).length);
+        const labels = await page.getByLabel('Match score distribution counts').locator('strong').allTextContents();
+        assert.deepEqual(labels.map(Number), counts);
+        const canvases = page.locator('.analytics-chart-frame .recharts-surface');
+        assert((await canvases.count()) >= 2);
+        assert(await canvases.evaluateAll((nodes) => nodes.every((node) => node.getBoundingClientRect().width > 0)));
+        await page.getByLabel('Filter match log').fill('cp11-no-such-creator');
+        await page.getByText('No matching log entries found.').waitFor();
+        assert(await page.getByRole('button', { name: 'Export CSV' }).isDisabled());
+        await page.getByLabel('Filter match log').clear();
+        record.analytics.score_bands = counts;
+      }
       await page.getByText('Match run history', { exact: true }).click();
       assert(analytics.match_runs.length >= 2);
       record.analytics.coverage_verified = true;
     }
     if (index === 0) {
       record.viewports.push(...await viewportCheck('analytics'));
+      if (cp11Audit) await page.locator('.analytics-chart-frame .recharts-bar-rectangle').first().waitFor();
       await capture(recheck ? '01-analytics-after' : '01-analytics');
       await page.goto(`${base}/briefs/${id}/edit`);
       await page.waitForFunction((value) => document.querySelector('#brief-budget')?.value === value, String(increase));

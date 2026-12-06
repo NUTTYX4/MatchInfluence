@@ -110,7 +110,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
       r.platform,
       r.composite_score.toFixed(1),
       r.semantic_score.toFixed(1),
-      r.authenticity_score.toFixed(1),
+      r.authenticity_score?.toFixed(1) ?? '',
       r.cpe != null ? r.cpe.toFixed(4) : '',
       r.cpe != null ? data.currency : '',
       r.created_at || '',
@@ -133,7 +133,8 @@ export function Analytics({ campaignId }: AnalyticsProps) {
     : 0;
   const pricedCpes = (data?.cpe_ranking ?? []).map((r) => r.cpe).filter((v): v is number => v != null && v > 0);
   const bestCpe = pricedCpes.length ? Math.min(...pricedCpes) : null;
-  const estimatedReach = (data?.cpe_ranking ?? []).reduce((s, r) => s + r.followers, 0);
+  const activeCampaign = campaigns.find((campaign) => campaign.id === selectedCampaignId);
+  const audienceSize = (data?.cpe_ranking ?? []).reduce((s, r) => s + r.followers, 0);
   const platforms = ['Instagram', 'YouTube'].map((name) => ({
     name,
     matches: (data?.history_logs ?? []).filter((row) => row.platform.toLowerCase() === name.toLowerCase()).length,
@@ -141,13 +142,16 @@ export function Analytics({ campaignId }: AnalyticsProps) {
   const priceCoverage = (data?.cpe_ranking ?? []).filter((row) => row.pricing_available).length;
   const engagementCoverage = (data?.history_logs ?? []).filter((row) => row.engagement_available).length;
 
-  const cpeChartData = (data?.cpe_ranking ?? [])
-    .filter((r) => r.cpe != null && r.cpe > 0)
-    .slice(0, 8)
-    .map((r) => ({
-      name: `@${r.username.replace('@', '').slice(0, 14)}`,
-      cpe: Number((r.cpe ?? 0).toFixed(3)),
-    }));
+  const points = (data?.fit_authenticity_map ?? []).filter((row) => row.x_authenticity != null);
+  const scoreBands = [
+    { range: '0–39', min: 0, max: 40 },
+    { range: '40–59', min: 40, max: 60 },
+    { range: '60–79', min: 60, max: 80 },
+    { range: '80–100', min: 80, max: 101 },
+  ].map(({ range, min, max }) => ({
+    range,
+    matches: (data?.history_logs ?? []).filter(({ composite_score: score }) => score >= min && score < max).length,
+  }));
 
   return (
     <div className="analytics-page">
@@ -155,7 +159,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
         <div>
           <h1 className="text-headline-lg">Campaign Analytics</h1>
           <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>
-            Pre-campaign estimates from your latest matching run. Measured campaign results are unavailable.
+            Compare recommendations from the latest match run. Scores and audience figures are pre-campaign estimates.
           </p>
         </div>
 
@@ -169,7 +173,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
             >
               {campaigns.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.niche} ({formatCurrency(c.budget, c.currency)})
+                  {c.niche}
                 </option>
               ))}
             </select>
@@ -211,95 +215,103 @@ export function Analytics({ campaignId }: AnalyticsProps) {
         </SolidEditorial>
       ) : (
         <>
+          {activeCampaign && <p className="analytics-campaign-summary">
+            <strong>{activeCampaign.niche}</strong>
+            <span>Budget {formatCurrency(activeCampaign.budget, activeCampaign.currency)}</span>
+            <span>Target reach {activeCampaign.target_reach.toLocaleString()}</span>
+          </p>}
           <section className="analytics-kpi-grid" aria-label="Estimated analytics summary">
             <GlassSubtle className="creators-kpi">
-              <span className="creators-kpi-label">Latest Run Matches</span>
+              <span className="creators-kpi-label">Recommendations</span>
               <span className="creators-kpi-val">{totalMatches}</span>
-              <span className="creators-kpi-note">Current campaign requirements</span>
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
-              <span className="creators-kpi-label">Avg Estimated Fit</span>
-              <span className="creators-kpi-val">{totalMatches ? `${avgFit}%` : '—'}</span>
-              <span className="creators-kpi-note">Composite match score</span>
+              <span className="creators-kpi-label">Average match score</span>
+              <span className="creators-kpi-val">{totalMatches ? avgFit + '/100' : '—'}</span>
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
-              <span className="creators-kpi-label">Lowest estimated cost per engagement</span>
-              <span className="creators-kpi-val">{bestCpe != null ? formatCurrency(bestCpe, data?.currency) : '—'}</span>
-              <span className="creators-kpi-note">{bestCpe == null ? 'Comparable price and engagement needed' : 'Among priced creators'}</span>
-            </GlassSubtle>
-            <GlassSubtle className="creators-kpi">
-              <span className="creators-kpi-label">Combined Follower Count</span>
-              <span className="creators-kpi-val">{estimatedReach > 0 ? estimatedReach.toLocaleString() : '—'}</span>
+              <span className="creators-kpi-label">Combined followers</span>
+              <span className="creators-kpi-val">{audienceSize > 0 ? audienceSize.toLocaleString() : '—'}</span>
               <span className="creators-kpi-note">Audiences may overlap</span>
             </GlassSubtle>
           </section>
+          {totalMatches > 0 && <p className="text-body-sm text-muted" aria-label="Creator data coverage">
+            {platforms.map(({ name, matches }) => name + ': ' + matches).join(' · ')}
+            {' · '}{engagementCoverage}/{totalMatches} with sampled engagement
+            {' · '}{priceCoverage}/{totalMatches} with known pricing
+            {bestCpe != null ? ' · Lowest estimated cost per engagement: ' + formatCurrency(bestCpe, data?.currency)
+              : ' · Cost per engagement is unavailable without comparable prices and sampled engagement.'}
+          </p>}
 
-          <div className="analytics-charts-grid">
+          {totalMatches > 0 ? <div className="analytics-charts-grid">
             <SolidEditorial className="analytics-chart-card">
               <div>
-                <h2 className="text-headline-sm">Match score and authenticity signal</h2>
-                <p className="text-body-sm text-muted">Authenticity is estimated from profile metrics. Audience authenticity is unverified.</p>
+                <h2 className="text-headline-sm">Match score distribution</h2>
+                <p className="text-body-sm text-muted">Match score uses relevance, audience size, profile signals and comparable pricing.</p>
               </div>
               <div className="analytics-chart-frame">
-                {data && data.fit_authenticity_map.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ScatterChart margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
-                      <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
-                      <XAxis type="number" dataKey="x_authenticity" name="Authenticity signal" unit="%" domain={[0, 100]} tick={{ fontSize: 12, fill: '#5d605b' }} />
-                      <YAxis type="number" dataKey="y_composite_fit" name="Match score" unit="%" domain={[0, 100]} tick={{ fontSize: 12, fill: '#5d605b' }} />
-                      <Tooltip cursor={{ strokeDasharray: '3 3' }} />
-                      <Scatter name="Creators" data={data.fit_authenticity_map} fill="#5a4e6b" />
-                    </ScatterChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="text-body-sm text-muted" style={{ height: '100%', display: 'grid', placeItems: 'center' }}>
-                    No match run points yet for this campaign.
-                  </div>
-                )}
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={scoreBands} margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
+                    <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
+                    <XAxis dataKey="range" tick={{ fontSize: 12, fill: '#5d605b' }} />
+                    <YAxis width={38} allowDecimals={false} tick={{ fontSize: 12, fill: '#5d605b' }} />
+                    <Tooltip />
+                    <Bar dataKey="matches" name="Creators" fill="#5a4e6b" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
+              <ul className="analytics-chart-legend" aria-label="Match score distribution counts">
+                {scoreBands.map(({ range, matches }) => <li key={range}>{range}: <strong>{matches}</strong></li>)}
+              </ul>
             </SolidEditorial>
 
             <SolidEditorial className="analytics-chart-card">
               <div>
-                <h2 className="text-headline-sm">{cpeChartData.length ? 'Estimated cost per engagement' : 'Matches by platform'}</h2>
-                <p className="text-body-sm text-muted">{cpeChartData.length
-                  ? 'Estimates use creator prices in the campaign currency.'
-                  : 'Pricing is insufficient to calculate comparable cost per engagement.'}</p>
+                <h2 className="text-headline-sm">Matches by platform</h2>
+                <p className="text-body-sm text-muted">Counts from the latest match run.</p>
               </div>
               <div className="analytics-chart-frame">
-                {cpeChartData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={cpeChartData} margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
-                      <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#5d605b' }} />
-                      <YAxis tick={{ fontSize: 12, fill: '#5d605b' }} />
-                      <Tooltip />
-                      <Bar dataKey="cpe" name="Est. CPE" fill="#847796" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : totalMatches ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={platforms} margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
-                      <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
-                      <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#5d605b' }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#5d605b' }} />
-                      <Tooltip />
-                      <Bar dataKey="matches" name="Creators" fill="#5a4e6b" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="text-body-sm text-muted" style={{ height: '100%', display: 'grid', placeItems: 'center' }}>
-                    Run matching to see a platform breakdown.
-                  </div>
-                )}
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={platforms} margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
+                    <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#5d605b' }} />
+                    <YAxis width={38} allowDecimals={false} tick={{ fontSize: 12, fill: '#5d605b' }} />
+                    <Tooltip />
+                    <Bar dataKey="matches" name="Creators" fill="#847796" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-              <p className="text-body-sm text-muted" aria-label="Creator data coverage">
-                {platforms.map(({ name, matches }) => `${name}: ${matches}`).join(' · ')}
-                {' · '}{engagementCoverage}/{totalMatches} with engagement data
-                {' · '}{priceCoverage}/{totalMatches} with known pricing
-              </p>
             </SolidEditorial>
-          </div>
+
+            {points.length > 0 && <SolidEditorial className="analytics-chart-card analytics-comparison">
+              <div>
+                <h2 className="text-headline-sm">Match score and profile signal</h2>
+                <p className="text-body-sm text-muted">Only profiles with observed inputs appear here. This signal does not verify audience authenticity.</p>
+              </div>
+              <div className="analytics-chart-frame">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ScatterChart margin={{ top: 12, right: 20, bottom: 18, left: 20 }}>
+                    <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
+                    <XAxis type="number" dataKey="x_authenticity" name="Profile signal" domain={[0, 100]} label={{ value: 'Profile signal / 100', position: 'insideBottom', offset: -10 }} tick={{ fontSize: 12 }} />
+                    <YAxis type="number" dataKey="y_composite_fit" name="Match score" domain={[0, 100]} label={{ value: 'Match score / 100', angle: -90, position: 'insideLeft' }} tick={{ fontSize: 12 }} />
+                    <Tooltip cursor={{ strokeDasharray: '3 3' }} content={({ active, payload }) => {
+                      const creator = payload?.[0]?.payload as typeof points[number] | undefined;
+                      return active && creator ? <div className="analytics-chart-tooltip">
+                        <strong>{creator.username}</strong>
+                        <div>{creator.platform}</div>
+                        <div>Match score {creator.y_composite_fit}/100</div>
+                        <div>Profile signal {creator.x_authenticity}/100</div>
+                      </div> : null;
+                    }} />
+                    <Scatter name="Creators" data={points} fill="#5a4e6b" isAnimationActive={false} />
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </div>
+            </SolidEditorial>}
+          </div> : <SolidEditorial className="analytics-chart-card">
+            <h2 className="text-headline-sm">No recommendations in this run</h2>
+            <p className="text-body-sm text-muted">Find matches in Discover Creators to compare scores and platforms.</p>
+          </SolidEditorial>}
 
           {Boolean(data?.match_runs?.length) && (
             <details className="analytics-run-history">
@@ -328,14 +340,14 @@ export function Analytics({ campaignId }: AnalyticsProps) {
           </GlassToolbar>
 
           <SolidEditorial className="briefs-table-wrap">
-            <table className="briefs-table">
+            <table className="briefs-table" aria-label="Creator results from the latest matching run">
               <thead>
                 <tr>
                   <th><button type="button" onClick={() => handleSort('rank')}>Rank</button></th>
-                  <th>Creator</th>
+                  <th scope="col">Creator</th>
                   <th>Platform</th>
-                  <th className="num"><button type="button" onClick={() => handleSort('composite_score')}>Est. Fit</button></th>
-                  <th className="num"><button type="button" onClick={() => handleSort('authenticity_score')}>Authenticity signal</button></th>
+                  <th className="num"><button type="button" onClick={() => handleSort('composite_score')}>Match score</button></th>
+                  <th className="num"><button type="button" onClick={() => handleSort('authenticity_score')}>Profile signal</button></th>
                   <th className="num"><button type="button" onClick={() => handleSort('cpe')}>Est. CPE</button></th>
                 </tr>
               </thead>
@@ -352,8 +364,8 @@ export function Analytics({ campaignId }: AnalyticsProps) {
                       <td className="mono">#{row.rank}</td>
                       <td style={{ fontWeight: 600 }}>@{row.username.replace('@', '')}</td>
                       <td><span className="lg-badge lg-badge-lavender">{row.platform}</span></td>
-                      <td className="num">{Math.round(row.composite_score)}%</td>
-                      <td className="num">{Math.round(row.authenticity_score)}%</td>
+                      <td className="num">{Math.round(row.composite_score)}/100</td>
+                      <td className="num">{row.authenticity_score == null ? '—' : Math.round(row.authenticity_score) + '/100'}</td>
                       <td className="num">{row.cpe != null ? formatCurrency(row.cpe, data?.currency) : '—'}</td>
                     </tr>
                   ))

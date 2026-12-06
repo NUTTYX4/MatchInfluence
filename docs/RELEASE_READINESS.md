@@ -34,3 +34,7 @@ The initial Chroma mismatch is repaired. The configured vector store now has all
 ## CP-10 local application checkpoint
 
 **External review and production release gates remain open.** Five Chrome customer journeys passed locally. Match relevance is inconsistent on some topics. Creator pricing and verified geography are unavailable. Production blockers remain credential rotation, ChromaDB security exception approval, trusted-proxy configuration, recovery lifecycle safeguards, provider quota enforcement, the verified Resend sender domain, production OAuth and CAPTCHA configuration, and Railway staging verification. Google consent remains unverified and Microsoft OAuth is deferred. See [test coverage](TEST_REPORT.md) and [campaign outcomes](CP10_CAMPAIGN_ACCEPTANCE.md).
+
+## CP-11 browser and release checkpoint
+
+**Production release remains open.** Local CP-11 benchmark and isolated Chrome controls are verified. Populated CP-11 browser acceptance awaits QA sign-in. Catalogue coverage, pricing, geography, cross-browser evidence and the prior production security gates remain open. Google OAuth consent is unverified and Microsoft OAuth remains deferred. [Matching evaluation](CP11_MATCHING_EVALUATION.md) | [Control audit](CP11_CONTROL_AUDIT.md)

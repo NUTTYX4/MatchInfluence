@@ -63,3 +63,7 @@ The campaign draft now leaves missing values blank, clears confirmation after ed
 ## CP-10 local application checkpoint
 
 The saved campaign editor, confirmed currency and platform requirements, geographic note and populated analytics are implemented. Five Chrome journeys verified the first-pass flow and CSV. The CP-08 and CP-09 browser suites exercised motion, controls and material preferences. See [UX findings](CP10_UX_FINDINGS.md) for coverage limits.
+
+## CP-11 browser and release checkpoint
+
+CP-11 refined selectors and discovery density, added recommendation evidence, score bands and accurate coverage, and improved mobile sheet readability. Quick search reset clears its route query. Twenty isolated Chrome control groups passed. [Analytics review](CP11_ANALYTICS_REVIEW.md)

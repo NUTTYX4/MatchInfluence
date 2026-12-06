@@ -58,3 +58,7 @@ Integrated opt-in Gemini structured extraction, persisted explicit campaign curr
 ## CP-11 matching and metric checkpoint
 
 Added relevance qualification and deterministic explanations, plus sampled engagement calculations. Historic sample sizes stay unknown and views are excluded from CPE.
+
+## CP-11 browser and release checkpoint
+
+Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks. Fixed search reset after reload and chart-tooltip overflow during resize.

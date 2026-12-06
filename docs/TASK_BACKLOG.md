@@ -144,3 +144,7 @@ Additive Chroma repair and vector coverage are VERIFIED. One direct Gemini gener
 ## CP-11 matching and metric checkpoint
 
 **VERIFIED** CP-11 engagement math, ownership and currency regression, topical qualification and comparative ranking. **IN_PROGRESS** populated CP-11 browser, control and accessibility evidence.
+
+## CP-11 browser and release checkpoint
+
+**VERIFIED** CP-11 isolated browser controls, analytics and CSV reconciliation, responsive checks, and sampled contrast. **BLOCKED** populated CP-11 rematch and full browser acceptance pending QA sign-in. Firefox and WebKit were unavailable.

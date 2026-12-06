@@ -665,7 +665,7 @@ h1, h2, h3, h4 {
   overflow-y: auto;
   flex: 1;
   /* High-legibility opaque reading sheet inside the floating glass frame */
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--color-surface-container-lowest);
   border: 1px solid rgba(90, 78, 107, 0.08);
 }
 .lg-sheet-foot {
@@ -675,6 +675,15 @@ h1, h2, h3, h4 {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+@media (max-width: 767px) {
+  .lg-sheet-head,
+  .lg-sheet-foot {
+    margin-inline: 6px;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
 }
 
 @media (max-width: 767px) {

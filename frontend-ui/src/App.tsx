@@ -111,7 +111,6 @@ function App() {
       <AppLayout
         onLogout={handleLogout}
         userProfile={userProfile}
-        activeCampaignId={activeCampaignId}
       >
       <Suspense fallback={<RouteFallback />}>
         <Routes>

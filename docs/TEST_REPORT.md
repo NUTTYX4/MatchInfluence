@@ -228,3 +228,7 @@ CP-09 sidebar regression passed after the repair and fixture rerun: expanded, co
 ## CP-11 matching and metric checkpoint
 
 CP-10 remote [run 47647158420](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47647158420) passed. CP-11 passed 40 isolated backend tests, including engagement, currency, confirmed-query, relevance and ownership regressions. The disposable downgrade/re-upgrade passed. A verified backup preceded the additive local upgrade. [Benchmark](CP11_MATCHING_EVALUATION.md)
+
+## CP-11 browser and release checkpoint
+
+CP-11 Chrome passed 20 isolated control groups, 12 latest discovery/analytics viewport checks and zero JavaScript exceptions. CP-08 passed 36 viewport checks with no JavaScript errors. CP-09 sidebar, CP-10 brief fixture, frontend lint, TypeScript and build passed. Final Docker image and smoke passed with an isolated PostgreSQL instance and non-root UID 10001. npm production audit reported zero vulnerabilities. The Python pinned audit reported no known vulnerabilities with four existing ChromaDB exclusions and the local PyTorch CPU wheel excluded. Two interactive QA sign-in windows timed out. [Evidence](evidence/cp11/controls-isolated.json)

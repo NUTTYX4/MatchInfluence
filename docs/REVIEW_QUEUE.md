@@ -153,3 +153,7 @@ The owner reports independent acceptance of CP-10A commits `2537f197` and `26869
 ## CP-11 matching and metric checkpoint
 
 CP-10 five-campaign functionality was independently accepted as reported by the owner. CP-11 relevance and metric changes are ready for separate review. [Evaluation](CP11_MATCHING_EVALUATION.md)
+
+## CP-11 browser and release checkpoint
+
+CP-11A backend and benchmark are published. CP-11B isolated browser evidence is ready for review, and the populated QA browser pass is pending. [Control audit](CP11_CONTROL_AUDIT.md) | [Analytics review](CP11_ANALYTICS_REVIEW.md)

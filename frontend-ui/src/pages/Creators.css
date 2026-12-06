@@ -83,6 +83,30 @@
   font-size: 0.84rem;
 }
 
+.creators-campaign-select { width: min(360px, 100%); }
+.creators-campaign-context { margin: 0; overflow-wrap: anywhere; }
+
+.creator-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-container-low);
+}
+
+.creator-summary dt { color: var(--color-on-surface-variant); font-size: .78rem; }
+.creator-summary dd { margin: 2px 0 0; font: 600 1.1rem var(--font-display); }
+.creator-coverage { margin: -5px 0 0; }
+.creator-detail-button { display: block; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+
+@media (max-width: 767px) {
+  .creator-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .creators-toolbar-group .creators-select { flex: 1 1 140px; }
+}
+
 .creators-table-wrap {
   overflow-x: auto;
   max-width: 100%;

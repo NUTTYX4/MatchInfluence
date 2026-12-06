@@ -61,3 +61,7 @@ CP-10B and CP-10C implemented and verified against the populated local database.
 ## CP-11 matching and metric checkpoint
 
 The owner confirmed independent acceptance of CP-10 five-campaign functionality. The CP-11 rollback-only comparison reduced weak matches from 48 of 75 to 1 of 44. CP-11 functionality and production readiness remain separate.
+
+## CP-11 browser and release checkpoint
+
+CP-11 matching and metric changes are verified. Isolated Chrome passed 20 control groups and the scoped contrast checks. The verified QA account was unavailable to the automation in two interactive windows, so the five-campaign CP-11 browser acceptance remains pending. [Control audit](CP11_CONTROL_AUDIT.md)
