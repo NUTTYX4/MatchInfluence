@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 export interface LensRect {
   x: number;
@@ -53,6 +53,7 @@ export function useSpringRect(
     rafId: 0 as number,
     lastTime: 0,
   });
+  const activeKeyRef = useRef(activeKey);
 
   const stepSpring = useCallback((now: number) => {
     const p = physicsRef.current;
@@ -122,21 +123,24 @@ export function useSpringRect(
     (snapImmediately: boolean = false) => {
       const container = containerRef.current;
       if (!container) return;
-      const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(activeKey) : activeKey;
+      const escaped = CSS.escape(activeKeyRef.current);
       const targetEl = container.querySelector<HTMLElement>(`[${selectorPrefix}="${escaped}"]`);
+      const p = physicsRef.current;
       if (!targetEl) {
+        if (p.rafId) window.cancelAnimationFrame(p.rafId);
+        p.rafId = 0;
+        p.initialized = false;
         setRect((prev) => ({ ...prev, ready: false, moving: false }));
         return;
       }
 
       const cBox = container.getBoundingClientRect();
       const tBox = targetEl.getBoundingClientRect();
-      const tx = tBox.left - cBox.left + container.scrollLeft;
-      const ty = tBox.top - cBox.top + container.scrollTop;
+      const tx = tBox.left - cBox.left + container.scrollLeft - container.clientLeft;
+      const ty = tBox.top - cBox.top + container.scrollTop - container.clientTop;
       const tw = tBox.width;
       const th = tBox.height;
 
-      const p = physicsRef.current;
       p.tx = tx;
       p.ty = ty;
       p.tw = tw;
@@ -165,12 +169,13 @@ export function useSpringRect(
         p.rafId = window.requestAnimationFrame(stepSpring);
       }
     },
-    [activeKey, containerRef, selectorPrefix, stepSpring],
+    [containerRef, selectorPrefix, stepSpring],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    activeKeyRef.current = activeKey;
     measureTarget(false);
-  }, [measureTarget]);
+  }, [activeKey, measureTarget]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -178,7 +183,8 @@ export function useSpringRect(
     if (!container) return;
     const ro = new ResizeObserver(() => measureTarget(true));
     ro.observe(container);
-    Array.from(container.children).forEach((child) => ro.observe(child));
+    // The lens itself changes dimensions every frame. Observe its targets only.
+    container.querySelectorAll(`[${selectorPrefix}]`).forEach((target) => ro.observe(target));
     const onResize = () => measureTarget(true);
     window.addEventListener('resize', onResize, { passive: true });
     return () => {
@@ -189,7 +195,8 @@ export function useSpringRect(
         p.rafId = 0;
       }
     };
-  }, [containerRef, measureTarget]);
+  }, [containerRef, measureTarget, selectorPrefix]);
 
-  return { rect, refresh: () => measureTarget(true) };
+  const refresh = useCallback(() => measureTarget(true), [measureTarget]);
+  return { rect, refresh };
 }

@@ -41,3 +41,7 @@
 | Firefox and WebKit | n/a | NOT RUN | n/a | n/a | n/a | n/a |
 
 Evidence: `docs/evidence/frontend/liquid-glass-refinement/`; reproducible script `scripts/verify_liquid_glass_cp08.mjs`.
+
+## CP-09B · 2026-12-06
+
+Expanded, collapsed and mobile sidebar states passed in Chromium. The moving lens remains present with no leading stripe. The focused test also verified Settings at all six viewport sizes. Screenshots and a video use a fixture identity. [Evidence](evidence/frontend/cp09-polish/)

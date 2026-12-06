@@ -104,3 +104,7 @@
 | CP-09C | High | CP-09A | Reproducible startup and real email, OAuth and CAPTCHA lifecycle | BLOCKED | Pending | Sender and consent pending. Startup can proceed. |
 | CP-09D | High | CP-09C | Live campaign, approved ingestion, matching and analytics | BLOCKED | Pending | LLM availability, QA access and ingestion approval |
 | CP-09E | High | CP-09B–D | Local release gates and external review handoff | TODO | Pending | Pending |
+
+## CP-09B checkpoint update
+
+CP-09B sidebar, shared lens and navigation/authentication copy are implemented and verified by the targeted fixture. Broader screen and interaction checks carry forward to CP-09E. The focused implementation commit is identified by `[CP-09B]`. [Visual evidence](evidence/frontend/cp09-polish/)

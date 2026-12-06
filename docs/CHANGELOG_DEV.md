@@ -24,3 +24,7 @@
 ## CP-09A · 2026-12-06
 
 Recorded local service readiness and observed responses for all eight external integrations.
+
+## CP-09B focused polish
+
+Removed the sidebar's decorative leading stripe, preserved the lens and keyboard focus, fixed spring measurement across route selection and container boundaries, and simplified navigation and authentication copy.

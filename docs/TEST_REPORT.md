@@ -170,3 +170,7 @@
 ## Run 013 · CP-09A · 2026-12-06
 
 Windows local virtualenv, baseline 5dacfe3. A one-shot HTTPX probe checked the GitHub Models catalog, Gemini configured model metadata, YouTube channels.list, Apify account and actor metadata, Resend domain list, and both OIDC metadata endpoints. A read-only PostgreSQL query and HTTP GETs to both FastAPI health endpoints passed. No automated application suite was run in this checkpoint. [Sanitized results](PROVIDER_VERIFICATION.md)
+
+## Run 014 · CP-09B · 2026-12-06
+
+Windows, Chrome and Vite; based on CP-09A `2187f07`. `node scripts/verify_cp09_sidebar.mjs` reproduced three active indicators and zero intermediate route frames before the patch. After the patch, expanded, collapsed and mobile sidebar alignment, keyboard focus and Escape passed. The route transition recorded seven intermediate frames. Settings passed six viewport checks, reduced-motion and solid-material switching. No uncaught page errors. `npm run lint` and `npm run build` passed. [Fixture screenshots and video](evidence/frontend/cp09-polish/)

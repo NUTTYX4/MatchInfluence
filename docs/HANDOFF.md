@@ -34,3 +34,7 @@
 ## CP-09A handoff · 2026-12-06
 
 Baseline 5dacfe30b27c45129703e53b95fa52d58711409e matched the fetched branch. Added PROVIDER_VERIFICATION.md and updated continuity documents. CP-09B is next. Inspect the sidebar lens, use an isolated browser fixture and preserve the live database. Email sender, OAuth consent, CAPTCHA and inference remain open. Results and probe details are in the provider report and TEST_REPORT.md. Use `git status --short --branch` and `git log -1 --oneline` to locate the current checkpoint.
+
+## CP-09B checkpoint
+
+Changed `frontend-ui/src/hooks/useSpringRect.ts`, `src/layouts/AppLayout.{css,tsx}`, and `src/pages/Authentication.tsx`. Added `scripts/verify_cp09_sidebar.mjs` and sanitized fixture screenshots and video. Run `node scripts/verify_cp09_sidebar.mjs` from the repository root. Next is CP-09C startup and the consent-dependent authentication lifecycle. Consult Git for the latest checkpoint and worktree status.

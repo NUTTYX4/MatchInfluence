@@ -261,19 +261,19 @@ export function Authentication({ onLogin }: AuthenticationProps) {
           <span className="auth-brand-title">MatchInfluence</span>
         </div>
 
-        <h1 className="auth-headline">Creator discovery built for calm, decisive brand teams.</h1>
+        <h1 className="auth-headline">Find the right creators for your brand.</h1>
         <p className="auth-subcopy">
-          Turn natural-language campaign briefs into ranked YouTube and Instagram creator shortlists with transparent budget fit and audience quality signals.
+          Tell us about your campaign. Discover relevant influencers, compare estimated performance and find creators that fit your budget.
         </p>
 
         <div className="auth-feature-strip">
           <GlassSubtle className="auth-feature-tile">
-            <strong>Brief-to-shortlist clarity</strong>
-            <span>Confirm extracted budget and reach goals before running matches.</span>
+            <strong>AI-powered campaign matching</strong>
+            <span>Review your budget and reach goals before finding matches.</span>
           </GlassSubtle>
           <GlassSubtle className="auth-feature-tile">
-            <strong>Honest creator metrics</strong>
-            <span>Missing rate cards and engagement figures are shown clearly, never guessed.</span>
+            <strong>YouTube and Instagram discovery</strong>
+            <span>Compare relevance, available pricing and estimated reach.</span>
           </GlassSubtle>
         </div>
 
@@ -281,10 +281,10 @@ export function Authentication({ onLogin }: AuthenticationProps) {
           <HairlineIllustration variant="auth" />
           <div>
             <strong style={{ display: 'block', fontFamily: 'var(--font-label)', fontSize: '0.9rem', color: 'var(--color-on-primary-container)' }}>
-              Serene Logic workspace
+              Creator and budget comparisons
             </strong>
             <p className="text-body-sm" style={{ color: 'var(--color-on-primary-container)', marginTop: 4 }}>
-              Server-side session security, scoped campaign workspaces, and deterministic match ranking.
+              Shortlist creators who fit your campaign and budget.
             </p>
           </div>
         </GlassLavenderTint>

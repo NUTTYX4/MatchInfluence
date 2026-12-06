@@ -25,3 +25,7 @@
 ## CP-09A · 2026-12-06
 
 Provider verification report published locally for review. YouTube public lookup passed and the local stack is healthy. GitHub Models and Gemini metadata checks failed. Email is blocked on sender setup. OAuth and CAPTCHA live validation remain pending. CP-09 checkpoint documents implemented and verified 1/5 (20%), independently reviewed 0/5 (0%). Four checkpoint tasks remain. Next task is CP-09B.
+
+## CP-09B focused checkpoint · 2026-12-06
+
+Sidebar and shared lens corrections are implemented and fixture-browser verified. Product copy now describes the supported workflow. The remaining full-screen polish and acceptance items are tracked under CP-09E. Local customer-account verification remains blocked. CP-09A and the focused CP-09B checkpoint are 2/5 implemented and tested (40%), 0/5 externally reviewed. Next independent work is CP-09C startup verification.

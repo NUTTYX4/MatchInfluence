@@ -119,3 +119,7 @@
 ## CP-09A · Provider verification · Awaiting independent review
 
 Review the measured check results and provider limitations. [Provider report](PROVIDER_VERIFICATION.md)
+
+## CP-09B · Focused interface polish · Awaiting independent review
+
+Review before/after captures and the motion video for sidebar changes. The browser fixture exercises active-route geometry, keyboard focus and preferences without using a live account. [Evidence](evidence/frontend/cp09-polish/)

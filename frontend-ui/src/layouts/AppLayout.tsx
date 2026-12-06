@@ -28,16 +28,16 @@ interface AppLayoutProps {
 }
 
 const NAV_ITEMS = [
-  { path: '/', label: 'Shape a Brief', icon: SparkIcon },
-  { path: '/creators', label: 'Creators', icon: CreatorsIcon },
-  { path: '/briefs', label: 'My Briefs', icon: BriefsIcon },
+  { path: '/', label: 'Create Campaign', icon: SparkIcon },
+  { path: '/creators', label: 'Discover Creators', icon: CreatorsIcon },
+  { path: '/briefs', label: 'My Campaigns', icon: BriefsIcon },
   { path: '/analytics', label: 'Analytics', icon: AnalyticsIcon },
 ];
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'Workspace & Brief Builder',
-  '/creators': 'Creator Discovery & Matching',
-  '/briefs': 'Campaign History',
+  '/': 'Create Campaign',
+  '/creators': 'Discover Creators',
+  '/briefs': 'My Campaigns',
   '/analytics': 'Campaign Analytics',
   '/settings': 'Settings & Profile',
   '/__showcase': 'Lavender Liquid Glass Showcase (Dev)',
