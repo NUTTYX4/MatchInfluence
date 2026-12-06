@@ -10,25 +10,35 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 
-def _build_connect_args(database_url: str, ssl_mode: Optional[str]) -> dict[str, Any]:
+def _build_connect_args(
+    database_url: str,
+    ssl_mode: Optional[str],
+    *,
+    search_path: Optional[str] = None,
+    statement_cache_size: Optional[int] = None,
+) -> dict[str, Any]:
     if not database_url.startswith("postgresql+asyncpg://"):
         return {}
-    if not ssl_mode:
-        return {}
-    mode = ssl_mode.strip().lower()
-    if mode == "disable":
-        return {"ssl": False}
-    if mode == "require":
-        ctx = ssl_lib.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl_lib.CERT_NONE
-        return {"ssl": ctx}
-    if mode in {"verify-ca", "verify-full"}:
-        ctx = ssl_lib.create_default_context()
-        ctx.check_hostname = mode == "verify-full"
-        ctx.verify_mode = ssl_lib.CERT_REQUIRED
-        return {"ssl": ctx}
-    return {}
+    args: dict[str, Any] = {}
+    if ssl_mode:
+        mode = ssl_mode.strip().lower()
+        if mode == "disable":
+            args["ssl"] = False
+        elif mode == "require":
+            ctx = ssl_lib.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl_lib.CERT_NONE
+            args["ssl"] = ctx
+        elif mode in {"verify-ca", "verify-full"}:
+            ctx = ssl_lib.create_default_context()
+            ctx.check_hostname = mode == "verify-full"
+            ctx.verify_mode = ssl_lib.CERT_REQUIRED
+            args["ssl"] = ctx
+    if statement_cache_size is not None:
+        args["statement_cache_size"] = max(0, int(statement_cache_size))
+    if search_path and search_path.strip():
+        args["server_settings"] = {"search_path": search_path.strip()}
+    return args
 
 
 def create_app_engine(database_url: Optional[str] = None, ssl_mode: Optional[str] = None) -> AsyncEngine:
@@ -41,7 +51,13 @@ def create_app_engine(database_url: Optional[str] = None, ssl_mode: Optional[str
     if url.startswith("postgresql+asyncpg://"):
         kwargs["pool_size"] = settings.DB_POOL_SIZE
         kwargs["max_overflow"] = settings.DB_MAX_OVERFLOW
-        connect_args = _build_connect_args(url, effective_ssl)
+        kwargs["pool_recycle"] = settings.DB_POOL_RECYCLE_SECONDS
+        connect_args = _build_connect_args(
+            url,
+            effective_ssl,
+            search_path=settings.DATABASE_SEARCH_PATH,
+            statement_cache_size=settings.DATABASE_STATEMENT_CACHE_SIZE,
+        )
         if connect_args:
             kwargs["connect_args"] = connect_args
     return create_async_engine(url, **kwargs)

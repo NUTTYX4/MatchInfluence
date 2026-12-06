@@ -632,3 +632,43 @@ async def test_cp13b_shortlist_note_clear_revision_compare_and_verified_rate_gat
     assert cmp_outdated.json()["campaign_revision"] == 2
     assert cmp_outdated.json()["creators"][0]["score_status"] == "outdated"
     assert cmp_outdated.json()["creators"][0]["relevance_score"] is None
+
+
+# ---------------------------------------------------------------------------
+# Render + Supabase Compatibility Unit Tests
+# ---------------------------------------------------------------------------
+
+def test_supabase_asyncpg_connect_args_and_render_https_email_validation():
+    from app.config import Settings
+    from app.database import _build_connect_args
+
+    cargs = _build_connect_args(
+        "postgresql+asyncpg://mi_runtime_user:pass@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres",
+        "require",
+        search_path="public,extensions",
+        statement_cache_size=0,
+    )
+    assert "ssl" in cargs
+    assert cargs["statement_cache_size"] == 0
+    assert cargs["server_settings"] == {"search_path": "public,extensions"}
+
+    # Render Free blocks SMTP ports 25/465/587 -> EMAIL_TRANSPORT=https_api must pass production validation
+    s = Settings(
+        ENVIRONMENT="production",
+        JWT_SECRET_KEY="a" * 40,
+        DATABASE_URL="postgresql+asyncpg://u:p@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres",
+        SQL_ECHO=False,
+        COOKIE_SECURE=True,
+        CSRF_ENABLED=True,
+        RATE_LIMIT_ENABLED=True,
+        REQUIRE_EMAIL_VERIFICATION=True,
+        EMAIL_TRANSPORT="https_api",
+        EMAIL_API_URL="https://api.resend.com/emails",
+        EMAIL_API_KEY="re_synthetic_key_123456",
+        SMTP_FROM_EMAIL="no-reply@matchinfluence.app",
+        FRONTEND_URL="https://matchinfluence-staging.onrender.com",
+        ALLOWED_ORIGINS="https://matchinfluence-staging.onrender.com",
+        RECAPTCHA_ENABLED=False,
+        ALLOW_RECAPTCHA_DISABLED_IN_PROD=True,
+    )
+    s.validate_production_startup()  # Must not raise

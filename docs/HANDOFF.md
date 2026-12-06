@@ -107,3 +107,9 @@ Use the existing QA markers for the populated recheck with `CP11_LIVE_AUDIT=1` a
 - **Release Candidate Branch:** `production/pre-production-testing` (created/updated only after clean-checkout `lightweight-onnx-pgvector` CI passes!)
 - **Pause Gate (`CP-15K` Private Railway Staging):** `railway` CLI is not installed and no Railway MCP server is connected in this session. Once the owner connects Railway and provides independent staging secrets (`JWT_SECRET_KEY`, `INTERNAL_INGEST_API_KEY`, private staging access policy), deploy directly from `production/pre-production-testing` using `railway.toml` (`engineering/deployment/Dockerfile.lightweight`).
 - **Preserved Untouched:** `.env.example`, live `221` creators, live `chroma_data/`, `main` branch (`b2c605d`).
+
+## Render + Supabase Alternative Hosting Evaluation Handoff · 2026-12-06
+
+- **Local Compatibility & Benchmarks:** `VERIFIED` (`52/52` pytest, `repo_hygiene.py` 0 violations, `docs/evidence/v2/render_cpu_benchmark.json`).
+- **Release Branch Preserved:** `production/pre-production-testing` remains at CI-verified `e46c1438bb365347765c545473cfdeab18e9499b` until these Supabase/Render portability changes pass CI and are promoted.
+- **Next Gate (Requires Authorized Company Administrator):** Connect Render + Supabase (Singapore) + HTTPS transactional email provider (`EMAIL_TRANSPORT=https_api`), supply independent staging secrets, and approve private staging deployment (synthetic 50–500 creators only; no billing enabled).

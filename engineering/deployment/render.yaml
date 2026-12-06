@@ -1,0 +1,83 @@
+# Portable Render Blueprint — MatchInfluence Lightweight Staging (ONNX FP32 + Supabase pgvector)
+# Reuses engineering/deployment/Dockerfile.lightweight; preserves railway.toml untouched.
+# All secrets use `sync: false` and MUST be entered individually in the Render dashboard.
+services:
+  - type: web
+    name: matchinfluence-staging
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: production/pre-production-testing
+    dockerfilePath: ./engineering/deployment/Dockerfile.lightweight
+    dockerContext: .
+    healthCheckPath: /health/ready
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: EMBEDDING_BACKEND
+        value: onnx
+      - key: VECTOR_BACKEND
+        value: pgvector
+      - key: MATCHING_ALGORITHM
+        value: cp11_default
+      - key: ONNX_VERIFY_CHECKSUM
+        value: "true"
+      - key: UVICORN_WORKERS
+        value: "1"
+      - key: PASSWORD_HASH_MAX_CONCURRENCY
+        value: "1"
+      - key: RUN_MIGRATIONS_ON_START
+        value: "false"
+      - key: ENABLE_BACKGROUND_INGESTION
+        value: "false"
+      - key: TRUST_ALL_PROXIES
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: CSRF_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "true"
+      # Render Free blocks outbound SMTP ports 25/465/587 -> use HTTPS API transport
+      - key: EMAIL_TRANSPORT
+        value: https_api
+      - key: EMAIL_API_URL
+        sync: false
+      - key: EMAIL_API_KEY
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      # Supabase PostgreSQL + pgvector (use IPv4-compatible Supavisor pooler URL)
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL_MODE
+        value: require
+      - key: DATABASE_SEARCH_PATH
+        value: public,extensions
+      - key: DATABASE_STATEMENT_CACHE_SIZE
+        value: "0"
+      - key: DB_POOL_SIZE
+        value: "2"
+      - key: DB_MAX_OVERFLOW
+        value: "2"
+      - key: DB_POOL_RECYCLE_SECONDS
+        value: "300"
+      # Independent staging secrets & origins (never copy local .env!)
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: INTERNAL_INGEST_API_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: RECAPTCHA_ENABLED
+        value: "false"
+      - key: ALLOW_RECAPTCHA_DISABLED_IN_PROD
+        value: "true"
+      - key: LLM_PROVIDER
+        value: disabled

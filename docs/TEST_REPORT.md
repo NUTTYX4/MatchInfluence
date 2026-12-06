@@ -275,3 +275,8 @@ CP-11 Chrome passed 20 isolated control groups, 12 latest discovery/analytics vi
 3. **Synthetic Scale Benchmark (`engineering/benchmarks/benchmark_scale_and_failures_v2.py` -> `docs/evidence/v2/scale_and_failure_benchmark.json`):**
    - `N=50..5000` on disposable `pgvector/pgvector:0.8.1-pg16` (`1 vCPU`, `512 MiB`): dense p95 `0.835 ms` (`N=50`) -> `1.130 ms` (`N=500`) -> `3.953 ms` (`N=5,000`); FTS p95 `0.678–1.925 ms`; `5,000`-row `pg_dump`/`pg_restore` verified.
    - Controlled failures (`7/7` passed): DB unavailable, wrong-dim/NaN/zero embeddings, fail-closed unknown provider, quota exhaustion, optimizer duplicate & irregular-budget scaling.
+
+## Render 0.1 CPU & Supabase Compatibility Verification · 2026-12-06
+
+1. **Backend Test Suite (`pytest -q`):** `52/52` passed (including `test_supabase_asyncpg_connect_args_and_render_https_email_validation`).
+2. **Render Free `0.1 CPU / 512 MB` vs. `1.0 CPU / 512 MB` Benchmark (`docs/evidence/v2/render_cpu_benchmark.json`):** Verified `extensions.vector` schema, `statement_cache_size=0`, bounded pool (`2+2`), separate migration + least-privilege runtime roles, shortlist persistence, and cross-user isolation across `50, 100, 250, 500` synthetic creators.

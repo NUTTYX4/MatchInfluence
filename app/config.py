@@ -35,9 +35,13 @@ class Settings(BaseSettings):
 
     # --- Database Configuration ---
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/matchinfluence"
+    MIGRATION_DATABASE_URL: Optional[str] = None  # Optional privileged migration role (least-privilege runtime separation)
     DATABASE_SSL_MODE: Optional[str] = None  # require | verify-ca | verify-full | disable
+    DATABASE_SEARCH_PATH: Optional[str] = "public,extensions"  # Supports Supabase `extensions` schema for pgvector
+    DATABASE_STATEMENT_CACHE_SIZE: Optional[int] = None  # Set to 0 for PgBouncer/Supavisor transaction pooling
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 10
+    DB_POOL_RECYCLE_SECONDS: int = 300
     AUTO_CREATE_LOCAL_DB: bool = False
 
     # --- Vector Store & Embeddings ---

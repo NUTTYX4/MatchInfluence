@@ -1,0 +1,126 @@
+{
+  "benchmark_version": "render-0.1cpu-supabase-compat-v1",
+  "generated_at_utc": "2026-12-06T16:33:56.434864+00:00",
+  "supabase_compatibility_verified": {
+    "extensions_schema_pgvector": true,
+    "search_path": "public,extensions",
+    "statement_cache_size": 0,
+    "bounded_pool": {
+      "DB_POOL_SIZE": 2,
+      "DB_MAX_OVERFLOW": 2
+    },
+    "separate_migration_and_least_privilege_runtime_roles": true,
+    "shortlist_persistence_ok": true,
+    "cross_user_isolation_ok": true
+  },
+  "profiles": {
+    "render_free_0_1_cpu_512mb": {
+      "profile": "render_0_1_cpu",
+      "cpu_limit": "0.1",
+      "memory_limit_mib": 512,
+      "readiness_ms": 14026.5,
+      "ready_status": "ready",
+      "cold_match_ms": 5491.15,
+      "startup_mem": {
+        "current_mib": 153.7,
+        "peak_mib": 157.8
+      },
+      "idle_mem": {
+        "current_mib": 154.0,
+        "peak_mib": 157.9
+      },
+      "after_cold_match_mem": {
+        "current_mib": 462.75,
+        "peak_mib": 472.0
+      },
+      "peak_mem": {
+        "current_mib": 448.88,
+        "peak_mib": 512.0
+      },
+      "per_size_warm_match": [
+        {
+          "size": 50,
+          "warm_p50_ms": 298.92,
+          "warm_p95_ms": 372.0,
+          "warm_mean_ms": 290.96
+        },
+        {
+          "size": 100,
+          "warm_p50_ms": 200.84,
+          "warm_p95_ms": 295.13,
+          "warm_mean_ms": 221.22
+        },
+        {
+          "size": 250,
+          "warm_p50_ms": 294.87,
+          "warm_p95_ms": 297.27,
+          "warm_mean_ms": 246.97
+        },
+        {
+          "size": 500,
+          "warm_p50_ms": 295.06,
+          "warm_p95_ms": 300.97,
+          "warm_mean_ms": 260.68
+        }
+      ],
+      "concurrent_4x_at_500_total_ms": 1614.01,
+      "concurrent_4x_at_500_max_ms": 1608.6,
+      "shortlist_least_privilege_ok": true,
+      "cross_user_isolation_ok": true
+    },
+    "comparison_1_0_cpu_512mb": {
+      "profile": "comparison_1_0_cpu",
+      "cpu_limit": "1.0",
+      "memory_limit_mib": 512,
+      "readiness_ms": 1654.97,
+      "ready_status": "ready",
+      "cold_match_ms": 561.21,
+      "startup_mem": {
+        "current_mib": 87.41,
+        "peak_mib": 88.09
+      },
+      "idle_mem": {
+        "current_mib": 87.62,
+        "peak_mib": 88.09
+      },
+      "after_cold_match_mem": {
+        "current_mib": 248.46,
+        "peak_mib": 254.86
+      },
+      "peak_mem": {
+        "current_mib": 249.96,
+        "peak_mib": 310.8
+      },
+      "per_size_warm_match": [
+        {
+          "size": 50,
+          "warm_p50_ms": 41.63,
+          "warm_p95_ms": 44.59,
+          "warm_mean_ms": 38.93
+        },
+        {
+          "size": 100,
+          "warm_p50_ms": 31.33,
+          "warm_p95_ms": 42.03,
+          "warm_mean_ms": 34.27
+        },
+        {
+          "size": 250,
+          "warm_p50_ms": 34.92,
+          "warm_p95_ms": 48.9,
+          "warm_mean_ms": 38.08
+        },
+        {
+          "size": 500,
+          "warm_p50_ms": 28.71,
+          "warm_p95_ms": 54.93,
+          "warm_mean_ms": 36.22
+        }
+      ],
+      "concurrent_4x_at_500_total_ms": 148.54,
+      "concurrent_4x_at_500_max_ms": 147.41,
+      "shortlist_least_privilege_ok": true,
+      "cross_user_isolation_ok": true
+    }
+  }
+}

@@ -8,13 +8,15 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.config import settings
+from app.database import _build_connect_args
 from app.db_bootstrap import ensure_database_exists
 from app.models.influencer import Base
 import app.models.campaign  # noqa: F401
 import app.models.user  # noqa: F401
 
+_EFFECTIVE_MIGRATION_URL = settings.MIGRATION_DATABASE_URL or settings.DATABASE_URL
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+config.set_main_option("sqlalchemy.url", _EFFECTIVE_MIGRATION_URL)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -41,30 +43,20 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 def _connect_args() -> dict:
-    if not settings.DATABASE_URL.startswith("postgresql+asyncpg://") or not settings.DATABASE_SSL_MODE:
-        return {}
-    mode = settings.DATABASE_SSL_MODE.strip().lower()
-    if mode == "disable":
-        return {"ssl": False}
-    if mode == "require":
-        ctx = ssl_lib.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl_lib.CERT_NONE
-        return {"ssl": ctx}
-    if mode in {"verify-ca", "verify-full"}:
-        ctx = ssl_lib.create_default_context()
-        ctx.check_hostname = mode == "verify-full"
-        ctx.verify_mode = ssl_lib.CERT_REQUIRED
-        return {"ssl": ctx}
-    return {}
+    return _build_connect_args(
+        _EFFECTIVE_MIGRATION_URL,
+        settings.DATABASE_SSL_MODE,
+        search_path=settings.DATABASE_SEARCH_PATH,
+        statement_cache_size=settings.DATABASE_STATEMENT_CACHE_SIZE,
+    )
 
 
 async def run_async_migrations() -> None:
     if settings.AUTO_CREATE_LOCAL_DB and not settings.is_production:
-        await ensure_database_exists(settings.DATABASE_URL)
+        await ensure_database_exists(_EFFECTIVE_MIGRATION_URL)
 
     ini_section = config.get_section(config.config_ini_section, {})
-    ini_section["sqlalchemy.url"] = settings.DATABASE_URL
+    ini_section["sqlalchemy.url"] = _EFFECTIVE_MIGRATION_URL
     connect_args = _connect_args()
     connectable = async_engine_from_config(
         ini_section,
