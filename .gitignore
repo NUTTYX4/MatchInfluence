@@ -1,23 +1,54 @@
-# Environments
+# Python Environments & Caches
 venv/
 .venv/
 env/
 __pycache__/
+*.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Environment Variables
+# Environment & Secret Files (templates like .env.example remain tracked)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
 
-# Local Databases
+# Local Databases, Dumps & Vector Stores
 chroma_data/
 *.sqlite3
+*.db
+*.dump
+*.sql
+*.bak
 
-# OS Files
+# Frontend Dependencies & Build Output
+frontend-ui/node_modules/
+frontend-ui/dist/
+
+# Large Model Binaries & Unpinned Local Model Cache Files
+*.onnx
+*.safetensors
+*.bin
+model_artifacts/**/tokenizer.json
+model_artifacts/**/tokenizer_config.json
+model_artifacts/**/vocab.txt
+model_artifacts/**/special_tokens_map.json
+model_artifacts/**/config.json
+
+# Logs, Traces & Benchmark Scratch Outputs
+*.log
+playwright-report/
+test-results/
+output/
+scratch/
+tmp/
+
+# OS & Local IDE Files
 .DS_Store
+Thumbs.db
 repomix-output.xml
-
-# Local IDE & Machine-Specific Files
 .vscode/
 SKILLS_INVENTORY.md
-output/
-*.onnx

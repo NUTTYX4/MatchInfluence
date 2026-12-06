@@ -152,3 +152,41 @@ For a production deployment, the architecture requires a server environment with
 *   **API Security & Abstraction:** All external AI, OAuth, SMTP, and data scraper API keys are strictly managed via backend environment variables. No API keys or sensitive endpoints are exposed to client-side user settings or UI state.
 *   **Avatar & Profile Persistence (Zero Cloud Storage Required):** User profile pictures (PFPs) uploaded in Settings are processed and persisted as base64 Data URLs inside PostgreSQL (`avatar_url` TEXT column), guaranteeing instant avatar rendering without requiring external AWS S3 buckets or CDN storage.
 *   **Strict Identity Validation:** Both frontend and backend reject simple username strings or malformed inputs, mandating complete domain emails (e.g., `@gmail.com`, `@agency.tld`) across login, registration, and recovery flows.
+
+
+---
+
+## Repository Map (`CP-15B`)
+
+```text
+MatchInfluence/
+├── app/                         # FastAPI backend, routers, services, ORM models
+├── frontend-ui/                 # React 19 + Vite SPA (Serene Logic: Lavender Glass)
+├── alembic/                     # Reversible PostgreSQL + pgvector migrations
+├── tests/                       # Automated pytest suite (unit + PostgreSQL integration)
+├── .github/workflows/           # CI pipelines (legacy + lightweight ONNX/pgvector + hygiene)
+├── scripts/start.sh             # Container startup entrypoint
+├── model_artifacts/             # Pinned ONNX FP32 checksums (manifest.json) & Apache-2.0 notice
+├── engineering/
+│   ├── deployment/              # Reproducible multi-stage lightweight Dockerfile
+│   ├── benchmarks/              # Matching, ONNX, pgvector, and scale benchmark suites
+│   ├── validation/              # Browser E2E checks, synthetic generators, repo_hygiene.py
+│   ├── utilities/               # Artifact export & local startup helpers
+│   └── legacy/                  # Retired scripts preserved for historical reference
+├── docs/
+│   ├── architecture/            # System architecture, matching intelligence, SaaS workflows
+│   ├── operations/              # Local setup, deployment, benchmarks, release readiness
+│   ├── security/                # Security policy, auth design, data compliance & pipeline
+│   ├── evidence/                # Sanitized benchmark JSON & responsive UI screenshots
+│   ├── archive/                 # Superseded historical checkpoint reports
+│   └── PROJECT_STATUS.md ...    # Active continuity documents (see AGENTS.md)
+├── Dockerfile                   # Legacy PyTorch + ChromaDB rollback image
+├── requirements.txt             # Legacy backend requirements
+├── requirements-lightweight.txt # Lightweight ONNX FP32 + pgvector requirements (0 vulns)
+└── railway.toml                 # Railway deployment specification
+```
+
+### Release Branches
+- `production/frontend-experience`: active development & experimentation.
+- `production/pre-production-testing`: validated release candidates for private Railway staging.
+- `main`: approved production releases only.

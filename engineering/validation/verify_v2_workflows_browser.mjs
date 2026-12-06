@@ -45,7 +45,7 @@ const backendEnv = {
   STATIC_DIST_DIR: path.join(ROOT, 'frontend-ui', 'dist'),
 };
 
-const seedRes = spawnSync(PYTHON, [path.join(ROOT, 'scripts', 'seed_e2e_creators.py')], {
+const seedRes = spawnSync(PYTHON, [path.join(ROOT, 'engineering', 'validation', 'seed_e2e_creators.py')], {
   cwd: ROOT,
   env: backendEnv,
   encoding: 'utf-8',

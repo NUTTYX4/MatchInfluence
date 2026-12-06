@@ -38,7 +38,7 @@ from http.cookiejar import CookieJar
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT = REPO_ROOT / "docs" / "evidence" / "v2" / "lightweight_app_benchmark.json"
 DOCKER_CONTEXT = "desktop-linux"
 PGVECTOR_IMAGE = "pgvector/pgvector:0.8.1-pg16"
@@ -204,7 +204,7 @@ def main() -> int:
         return 1
 
     print("[1/7] Building lightweight FastAPI + ONNX FP32 + pgvector Docker image...")
-    _docker(["build", "--pull=false", "-f", str(REPO_ROOT / "Dockerfile.lightweight"), "-t", LW_IMAGE, str(REPO_ROOT)])
+    _docker(["build", "--pull=false", "-f", str(REPO_ROOT / "engineering" / "deployment" / "Dockerfile.lightweight"), "-t", LW_IMAGE, str(REPO_ROOT)])
     lw_image_mib = _image_size_mib(LW_IMAGE)
     legacy_image_mib = _image_size_mib(LEGACY_IMAGE)
 
