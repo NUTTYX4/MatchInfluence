@@ -1,413 +1,619 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { matchAPI, type MatchResult } from '../api/client';
-import { getPreferences, type UserPreferences } from '../utils/preferences';
+import { campaignAPI, matchAPI, type Campaign, type MatchResult } from '../api/client';
+import {
+  GlassButton,
+  GlassSegmentedControl,
+  GlassSheet,
+  GlassSubtle,
+  GlassToolbar,
+  SolidEditorial,
+} from '../components/ui/GlassPrimitives';
+import { HairlineIllustration } from '../components/ui/HairlineIllustration';
+import { GridIcon, InstagramIcon, SearchIcon, TableIcon, YouTubeIcon } from '../components/ui/Icons';
+import { formatCurrency, getPreferences, type UserPreferences } from '../utils/preferences';
 import './Creators.css';
 
 interface CreatorsProps {
   campaignId: string | null;
+  onSelectCampaign?: (id: string) => void;
 }
 
-export function Creators({ campaignId }: CreatorsProps) {
+const PAGE_SIZE = 10;
+
+function getShortlistStorageKey(campaignId: string) {
+  return `matchinfluence_local_shortlist_${campaignId}`;
+}
+
+function loadLocalShortlist(campaignId: string | null): string[] {
+  if (!campaignId) return [];
+  try {
+    const raw = localStorage.getItem(getShortlistStorageKey(campaignId));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function formatCompactReach(count: number): string {
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
+  if (count >= 1_000) return `${Math.round(count / 1_000)}k`;
+  return String(count);
+}
+
+function PlatformBadge({ platform }: { platform: string }) {
+  const isYt = platform.toLowerCase().includes('youtube');
+  return (
+    <span className="creator-plat">
+      {isYt ? <YouTubeIcon /> : <InstagramIcon />}
+      <span>{platform}</span>
+    </span>
+  );
+}
+
+function BudgetStatusBadge({ creator }: { creator: MatchResult }) {
+  if (!creator.pricing_available || creator.price_per_post == null) {
+    return <span className="lg-badge lg-badge-neutral">Pricing unavailable</span>;
+  }
+  if (creator.budget_fit === true) {
+    return <span className="lg-badge lg-badge-success">Within budget</span>;
+  }
+  if (creator.budget_fit === false) {
+    return <span className="lg-badge lg-badge-error">Over budget</span>;
+  }
+  return <span className="lg-badge lg-badge-neutral">Unassessed</span>;
+}
+
+export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
   const navigate = useNavigate();
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(campaignId);
+
   const [creators, setCreators] = useState<MatchResult[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<'fit' | 'cpe' | 'followers' | 'authenticity'>('fit');
-  const [platformFilter, setPlatformFilter] = useState<'All' | 'Instagram' | 'YouTube' | 'TikTok'>('All');
-  const [prefs, setPrefs] = useState<UserPreferences>(getPreferences());
+
+  const [search, setSearch] = useState('');
+  const [platformFilter, setPlatformFilter] = useState<'All' | 'YouTube' | 'Instagram'>('All');
+  const [budgetFilter, setBudgetFilter] = useState<'all' | 'fit' | 'unknown' | 'over'>('all');
+  const [sortBy, setSortBy] = useState<'fit' | 'followers' | 'cpe' | 'authenticity'>('fit');
+  const [layout, setLayout] = useState<'table' | 'grid'>('table');
+  const [page, setPage] = useState(1);
+
   const [selectedCreator, setSelectedCreator] = useState<MatchResult | null>(null);
-  const [addedToShortlist, setAddedToShortlist] = useState<string[]>([]);
+  const [shortlist, setShortlist] = useState<string[]>(() => loadLocalShortlist(campaignId));
+  const [prefs, setPrefs] = useState<UserPreferences>(getPreferences());
 
   useEffect(() => {
-    const handlePrefUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent<UserPreferences>;
-      if (customEvent.detail) {
-        setPrefs(customEvent.detail);
-      } else {
-        setPrefs(getPreferences());
-      }
+    const onPref = (e: Event) => {
+      const ce = e as CustomEvent<UserPreferences>;
+      setPrefs(ce.detail || getPreferences());
     };
-    window.addEventListener('preferencesUpdated', handlePrefUpdate);
-    return () => window.removeEventListener('preferencesUpdated', handlePrefUpdate);
+    window.addEventListener('preferencesUpdated', onPref);
+    return () => window.removeEventListener('preferencesUpdated', onPref);
   }, []);
 
-  const runMatch = (id: string) => {
-    setLoading(true);
-    setError(null);
-    matchAPI.run(id)
-      .then((res) => {
-        setCreators(res.results ?? []);
+  useEffect(() => {
+    campaignAPI
+      .list()
+      .then((list) => {
+        setCampaigns(list);
+        if (list.length > 0) {
+          setSelectedCampaignId((prev) => {
+            if (prev) return prev;
+            onSelectCampaign?.(list[0].id);
+            return list[0].id;
+          });
+        }
       })
-      .catch((e: any) => {
-        setError(e.message || 'Failed to run the matching engine. Please try again.');
-        setCreators([]);
-      })
-      .finally(() => setLoading(false));
-  };
+      .catch(() => {
+        // Handled when running match
+      });
+  }, [onSelectCampaign]);
 
   useEffect(() => {
     if (campaignId) {
-      runMatch(campaignId);
+      setSelectedCampaignId(campaignId);
     }
   }, [campaignId]);
 
-  // Apply Settings preferences (e.g., exclude unselected platforms & limit volume)
-  const filteredByPreferences = creators.filter(c => {
-    if (c.platform === 'Instagram' && !prefs.prefInstagram) return false;
-    if (c.platform === 'YouTube' && !prefs.prefYoutube) return false;
-    if (c.platform === 'TikTok' && !prefs.prefTiktok) return false;
-    return true;
-  }).slice(0, prefs.defaultResults);
+  useEffect(() => {
+    setShortlist(loadLocalShortlist(selectedCampaignId));
+  }, [selectedCampaignId]);
 
-  const sortedCreators = [...filteredByPreferences]
-    .filter(c => platformFilter === 'All' || c.platform === platformFilter)
-    .sort((a, b) => {
-      if (sortBy === 'fit') return b.composite_score - a.composite_score;
-      if (sortBy === 'cpe') return (a.cpe ?? Number.POSITIVE_INFINITY) - (b.cpe ?? Number.POSITIVE_INFINITY);
-      if (sortBy === 'followers') return b.follower_count - a.follower_count;
-      if (sortBy === 'authenticity') return b.authenticity_score - a.authenticity_score;
-      return 0;
+  const runMatch = useCallback((id: string) => {
+    setLoading(true);
+    setError(null);
+    matchAPI
+      .run(id, prefs.defaultResults)
+      .then((res) => {
+        setCreators(res.results ?? []);
+        setPage(1);
+      })
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : 'Failed to load creator matches.');
+        setCreators([]);
+      })
+      .finally(() => setLoading(false));
+  }, [prefs.defaultResults]);
+
+  useEffect(() => {
+    if (selectedCampaignId) {
+      runMatch(selectedCampaignId);
+    }
+  }, [selectedCampaignId, runMatch]);
+
+  const toggleShortlist = (influencerId: string) => {
+    if (!selectedCampaignId) return;
+    setShortlist((prev) => {
+      const next = prev.includes(influencerId)
+        ? prev.filter((id) => id !== influencerId)
+        : [...prev, influencerId];
+      try {
+        localStorage.setItem(getShortlistStorageKey(selectedCampaignId), JSON.stringify(next));
+      } catch {
+        // ignore quota errors
+      }
+      return next;
     });
+  };
 
-  const avgFit = filteredByPreferences.length > 0
-    ? Math.round(filteredByPreferences.reduce((acc, curr) => acc + curr.composite_score, 0) / filteredByPreferences.length)
+  const filteredCreators = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return creators
+      .filter((c) => {
+        if (c.platform === 'Instagram' && !prefs.prefInstagram) return false;
+        if (c.platform === 'YouTube' && !prefs.prefYoutube) return false;
+        if (platformFilter !== 'All' && c.platform.toLowerCase() !== platformFilter.toLowerCase()) return false;
+        if (budgetFilter === 'fit' && c.budget_fit !== true) return false;
+        if (budgetFilter === 'over' && c.budget_fit !== false) return false;
+        if (budgetFilter === 'unknown' && c.pricing_available && c.price_per_post != null) return false;
+        if (q && !c.username.toLowerCase().includes(q) && !c.platform.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === 'followers') return b.follower_count - a.follower_count;
+        if (sortBy === 'authenticity') return b.authenticity_score - a.authenticity_score;
+        if (sortBy === 'cpe') return (a.cpe ?? Number.POSITIVE_INFINITY) - (b.cpe ?? Number.POSITIVE_INFINITY);
+        return b.composite_score - a.composite_score;
+      });
+  }, [creators, prefs.prefInstagram, prefs.prefYoutube, platformFilter, budgetFilter, search, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredCreators.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedCreators = filteredCreators.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const avgFit = filteredCreators.length
+    ? Math.round(filteredCreators.reduce((s, c) => s + c.composite_score, 0) / filteredCreators.length)
     : 0;
-  const pricedCreators = filteredByPreferences.filter((c): c is typeof c & { cpe: number } => c.cpe !== null && c.cpe > 0);
-  const avgCpe = pricedCreators.length > 0
-    ? (pricedCreators.reduce((acc, curr) => acc + curr.cpe, 0) / pricedCreators.length).toFixed(2)
-    : '—';
-  const totalReach = (filteredByPreferences.reduce((acc, curr) => acc + curr.follower_count, 0) / 1000000).toFixed(1);
-
-  const availablePlatforms = ['All', ...[
-    prefs.prefInstagram ? 'Instagram' : null,
-    prefs.prefYoutube ? 'YouTube' : null,
-    prefs.prefTiktok ? 'TikTok' : null
-  ].filter(Boolean)] as const;
+  const priced = filteredCreators.filter((c): c is MatchResult & { cpe: number } => c.cpe !== null && c.cpe > 0);
+  const bestCpe = priced.length ? Math.min(...priced.map((c) => c.cpe)) : null;
+  const combinedReach = filteredCreators.reduce((s, c) => s + c.follower_count, 0);
 
   return (
-    <div className="creators-container animate-fade-in">
-      <header className="page-header">
-        <div className="header-titles">
-          <h1 className="text-headline-lg">Creators <span className="text-body-md text-muted font-normal">({filteredByPreferences.length} creators matched)</span></h1>
+    <div className="creators-page">
+      <header className="creators-header">
+        <div>
+          <h1 className="text-headline-lg">Creator Discovery &amp; Matching</h1>
+          <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>
+            Compare ranked YouTube and Instagram candidates, inspect fit explanations, and maintain a browser-local shortlist.
+          </p>
         </div>
-        <div className="header-actions">
-          <button className="btn btn-outline" onClick={() => navigate('/')}>← Edit Brief</button>
-          <button
-            className="btn btn-primary"
-            onClick={() => campaignId ? runMatch(campaignId) : navigate('/')}
-            disabled={loading}
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          {campaigns.length > 0 && (
+            <select
+              className="lg-select creators-select"
+              aria-label="Select campaign brief"
+              value={selectedCampaignId ?? ''}
+              onChange={(e) => {
+                const next = e.target.value || null;
+                setSelectedCampaignId(next);
+                if (next) onSelectCampaign?.(next);
+              }}
+            >
+              {campaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.niche} ({formatCurrency(c.budget, prefs.currency)})
+                </option>
+              ))}
+            </select>
+          )}
+          <GlassButton variant="glass" onClick={() => navigate('/')}>
+            Edit Brief
+          </GlassButton>
+          <GlassButton
+            variant="primary"
+            isLoading={loading}
+            disabled={!selectedCampaignId}
+            onClick={() => selectedCampaignId && runMatch(selectedCampaignId)}
           >
-            {loading ? <span className="spinner"></span> : 'Run New Match'}
-          </button>
+            Refresh Matches
+          </GlassButton>
         </div>
       </header>
 
-      {/* Error Banner */}
       {error && (
-        <div className="card" style={{
-          background: 'var(--color-error-container, #fef2f2)',
-          border: '1px solid var(--color-error, #dc2626)',
-          borderRadius: '12px',
-          padding: '12px 16px',
-          marginBottom: '16px',
-          color: 'var(--color-error, #dc2626)',
-          fontSize: '0.875rem',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '12px',
-        }}>
-          <span>⚠ {error}</span>
-          <button
-            type="button"
-            onClick={() => setError(null)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', fontSize: '1rem' }}
-          >✕</button>
+        <div className="lg-alert lg-alert-error" role="alert">
+          <span>{error}</span>
+          <GlassButton
+            variant="glass"
+            size="sm"
+            onClick={() => selectedCampaignId && runMatch(selectedCampaignId)}
+          >
+            Retry
+          </GlassButton>
         </div>
       )}
 
-      {/* No Campaign State */}
-      {!campaignId && !loading && (
-        <div className="card" style={{ padding: '48px', textAlign: 'center' }}>
-          <p className="text-headline-sm">No campaign selected.</p>
-          <p className="text-body-md text-muted" style={{ marginTop: '8px' }}>Go to Shape a Brief to create a campaign and find matched creators.</p>
-          <button className="btn btn-primary" style={{ marginTop: '20px' }} onClick={() => navigate('/')}>
-            Shape a Brief →
-          </button>
-        </div>
-      )}
-
-      {campaignId && (
+      {!selectedCampaignId && !loading ? (
+        <SolidEditorial className="creators-empty">
+          <HairlineIllustration variant="empty" />
+          <h2 className="text-headline-md">No campaign brief selected</h2>
+          <p className="text-body-sm text-muted" style={{ maxWidth: 420 }}>
+            Create a campaign brief first so MatchInfluence can rank relevant YouTube and Instagram creators.
+          </p>
+          <GlassButton variant="primary" onClick={() => navigate('/')}>
+            Shape a Brief
+          </GlassButton>
+        </SolidEditorial>
+      ) : (
         <>
-          {/* Summary Stat Cards */}
-          <div className="stats-grid">
-            <div className="stat-card">
-              <span className="stat-label">TOTAL MATCHES</span>
-              <span className="stat-value">{filteredByPreferences.length}</span>
-              <span className="stat-trend text-label-sm text-success">Verified Candidates</span>
-            </div>
-            <div className="stat-card stat-card-flex">
-              <div>
-                <span className="stat-label">AVG FIT SCORE</span>
-                <span className="stat-value">{avgFit}%</span>
-                <span className="stat-trend text-label-sm text-muted">{avgFit > 0 ? 'Optimal Alignment' : 'No data yet'}</span>
-              </div>
-              <div className="score-ring-mini">
-                <svg viewBox="0 0 36 36" className="circular-chart">
-                  <path className="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <path className="circle-fill" strokeDasharray={`${avgFit}, 100`} d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                </svg>
-                <span className="ring-text">{avgFit}</span>
-              </div>
-            </div>
-            <div className="stat-card">
-              <span className="stat-label">EST. AVG CPE</span>
-              <span className="stat-value">${avgCpe}</span>
-              <span className="stat-trend text-label-sm text-muted">Cost Per Engagement</span>
-            </div>
-            <div className="stat-card">
-              <span className="stat-label">TOTAL REACH</span>
-              <span className="stat-value">{totalReach}M+</span>
-              <span className="stat-trend text-label-sm text-success">Organic Volume</span>
-            </div>
-          </div>
+          <section className="creators-kpi-strip" aria-label="Matching summary">
+            <GlassSubtle className="creators-kpi">
+              <span className="creators-kpi-label">Matched Creators</span>
+              <span className="creators-kpi-val">{filteredCreators.length}</span>
+              <span className="creators-kpi-note">{shortlist.length} shortlisted locally</span>
+            </GlassSubtle>
+            <GlassSubtle className="creators-kpi">
+              <span className="creators-kpi-label">Average Fit Score</span>
+              <span className="creators-kpi-val">{filteredCreators.length ? `${avgFit}` : '—'}</span>
+              <span className="creators-kpi-note">Composite ranking (0–100)</span>
+            </GlassSubtle>
+            <GlassSubtle className="creators-kpi">
+              <span className="creators-kpi-label">Lowest Est. CPE</span>
+              <span className="creators-kpi-val">{bestCpe !== null ? formatCurrency(bestCpe, prefs.currency) : '—'}</span>
+              <span className="creators-kpi-note">Among priced creators</span>
+            </GlassSubtle>
+            <GlassSubtle className="creators-kpi">
+              <span className="creators-kpi-label">Combined Audience</span>
+              <span className="creators-kpi-val">{filteredCreators.length ? formatCompactReach(combinedReach) : '—'}</span>
+              <span className="creators-kpi-note">Estimated follower reach</span>
+            </GlassSubtle>
+          </section>
 
-          {/* Sort & Filter Controls Bar */}
-          <div className="controls-bar card">
-            <div className="filter-group">
-              <span className="text-label-sm text-muted">PLATFORM:</span>
-              {availablePlatforms.map((plat) => (
+          <GlassToolbar>
+            <div className="creators-toolbar-group" style={{ flex: '1 1 320px' }}>
+              <div className="creators-search-wrap">
+                <SearchIcon />
+                <input
+                  type="search"
+                  className="lg-input"
+                  placeholder="Search creator handle..."
+                  aria-label="Search creators"
+                  value={search}
+                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                />
+              </div>
+              <select
+                className="lg-select creators-select"
+                aria-label="Filter by budget status"
+                value={budgetFilter}
+                onChange={(e) => { setBudgetFilter(e.target.value as typeof budgetFilter); setPage(1); }}
+              >
+                <option value="all">All budget statuses</option>
+                <option value="fit">Within budget</option>
+                <option value="unknown">Pricing unavailable</option>
+                <option value="over">Over budget</option>
+              </select>
+              <select
+                className="lg-select creators-select"
+                aria-label="Sort creators"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              >
+                <option value="fit">Sort: Match score</option>
+                <option value="followers">Sort: Audience reach</option>
+                <option value="cpe">Sort: Lowest est. CPE</option>
+                <option value="authenticity">Sort: Authenticity</option>
+              </select>
+            </div>
+
+            <div className="creators-toolbar-group">
+              <GlassSegmentedControl
+                ariaLabel="Switch creator layout"
+                value={layout}
+                onChange={setLayout}
+                options={[
+                  { value: 'table', label: 'Table', icon: <TableIcon style={{ width: 14, height: 14 }} /> },
+                  { value: 'grid', label: 'Grid', icon: <GridIcon style={{ width: 14, height: 14 }} /> },
+                ]}
+              />
+            </div>
+          </GlassToolbar>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label="Filter by platform">
+              {(['All', 'YouTube', 'Instagram'] as const).map((plat) => (
                 <button
-                  key={plat as string}
-                  className={`chip ${platformFilter === plat ? 'chip-primary' : ''}`}
-                  onClick={() => setPlatformFilter(plat as any)}
+                  key={plat}
+                  type="button"
+                  className={`lg-chip ${platformFilter === plat ? 'active' : ''}`}
+                  onClick={() => { setPlatformFilter(plat); setPage(1); }}
                 >
-                  {plat}
+                  {plat === 'All' ? 'All platforms' : plat}
                 </button>
               ))}
             </div>
-
-            <div className="sort-group">
-              <span className="text-label-sm text-muted">SORT BY:</span>
-              <select
-                className="input-field sort-select"
-                value={sortBy}
-                onChange={(e: any) => setSortBy(e.target.value)}
-              >
-                <option value="fit">Fit Score (High to Low)</option>
-                <option value="cpe">CPE (Low to High)</option>
-                <option value="followers">Followers (High to Low)</option>
-                <option value="authenticity">Authenticity (High to Low)</option>
-              </select>
-            </div>
+            <span className="text-muted" style={{ fontSize: '0.76rem' }}>
+              Shortlist selections are stored locally in this browser.
+            </span>
           </div>
 
-          {/* Creators Match Grid */}
           {loading ? (
-            <div className="loading-container card">
-              <div className="spinner spinner-lg"></div>
-              <p className="text-headline-sm">Analyzing Candidates...</p>
-              <p className="text-body-sm text-muted">Our AI is computing Fit Scores and testing semantic overlaps.</p>
-            </div>
-          ) : (
-            <div className="creators-grid">
-              {sortedCreators.length === 0 ? (
-                <div className="card empty-state" style={{ gridColumn: '1 / -1', padding: '48px', textAlign: 'center' }}>
-                  <p className="text-headline-sm" style={{ marginBottom: '8px' }}>
-                    {creators.length === 0 ? 'No creators found for this brief.' : 'No creators match the current platform filters.'}
-                  </p>
-                  <p className="text-body-md text-muted" style={{ marginBottom: '20px' }}>
-                    {creators.length === 0
-                      ? 'The scraper may not have ingested creators for this niche yet. Try re-running the match after the data pipeline updates, or adjust your brief.'
-                      : 'Adjust your platform preferences in Settings or switch platform filter tabs.'}
-                  </p>
-                  <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                    {creators.length === 0 ? (
-                      <button className="btn btn-primary" onClick={() => navigate('/')}>← Adjust Brief</button>
-                    ) : (
-                      <button className="btn btn-primary" onClick={() => navigate('/settings')}>Open Workspace Settings</button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                sortedCreators.map((creator, idx) => {
-                  const rankBadgeClass = creator.rank === 1 ? 'gold' : creator.rank === 2 ? 'silver' : creator.rank === 3 ? 'bronze' : 'default-rank';
-                  const isShortlisted = addedToShortlist.includes(creator.username);
-                  return (
-                    <div key={creator.username} className="creator-card card animate-slide-up" style={{ animationDelay: `${idx * 0.08}s` }}>
-                      <div className="creator-card-header">
-                        <div className="creator-profile-info">
-                          <div className={`badge-rank ${rankBadgeClass}`}>
-                            #{creator.rank}
-                          </div>
-                          <div className="creator-avatar">
-                            {creator.username.startsWith('@') ? creator.username.charAt(1).toUpperCase() : creator.username.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <h3 className="text-headline-sm creator-name">{creator.username}</h3>
-                            <span className="badge badge-primary platform-badge">
-                              {creator.platform}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Fit Score Circular Gauge */}
-                        <div className="fit-score-container">
-                          <div className="score-ring">
-                            <svg viewBox="0 0 36 36" className="circular-chart-lg">
-                              <path className="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                              <path className="circle-fill" strokeDasharray={`${creator.composite_score}, 100`} d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            </svg>
-                            <div className="score-value-group">
-                              <span className="score-number">{creator.composite_score}</span>
-                              <span className="score-unit">FIT</span>
+            <SolidEditorial style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }} aria-live="polite">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="lg-skeleton" style={{ height: 52 }} />
+              ))}
+            </SolidEditorial>
+          ) : pagedCreators.length === 0 ? (
+            <SolidEditorial className="creators-empty">
+              <HairlineIllustration variant="empty" />
+              <h2 className="text-headline-md">No creators match the current filters</h2>
+              <p className="text-body-sm text-muted" style={{ maxWidth: 420 }}>
+                Try clearing a platform or budget filter, or ingest additional YouTube and Instagram creators into this workspace.
+              </p>
+              <GlassButton
+                variant="lavender"
+                onClick={() => { setSearch(''); setPlatformFilter('All'); setBudgetFilter('all'); }}
+              >
+                Reset Filters
+              </GlassButton>
+            </SolidEditorial>
+          ) : layout === 'table' ? (
+            <SolidEditorial className="creators-table-wrap">
+              <table className="creators-table">
+                <thead>
+                  <tr>
+                    <th>Creator</th>
+                    <th>Match Score</th>
+                    <th className="num">Audience</th>
+                    <th className="num">Authenticity</th>
+                    <th className="num">Est. CPE</th>
+                    <th>Budget Fit</th>
+                    <th style={{ textAlign: 'right' }}>Shortlist</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedCreators.map((c) => {
+                    const isSaved = shortlist.includes(c.influencer_id);
+                    const score = Math.round(c.composite_score);
+                    return (
+                      <tr key={c.influencer_id} onClick={() => setSelectedCreator(c)}>
+                        <td>
+                          <div className="creator-id-cell">
+                            <div className="creator-avatar">{c.username.replace('@', '').slice(0, 2).toUpperCase()}</div>
+                            <div>
+                              <div className="creator-handle">@{c.username.replace('@', '')}</div>
+                              <PlatformBadge platform={c.platform} />
                             </div>
                           </div>
+                        </td>
+                        <td>
+                          <span className="score-inline">
+                            <span className="score-track">
+                              <span className="score-fill" style={{ width: `${Math.min(100, Math.max(0, score))}%` }} />
+                            </span>
+                            {score}
+                          </span>
+                        </td>
+                        <td className="num">{formatCompactReach(c.follower_count)}</td>
+                        <td className="num">{Math.round(c.authenticity_score)}%</td>
+                        <td className="num">{c.cpe != null ? formatCurrency(c.cpe, prefs.currency) : '—'}</td>
+                        <td><BudgetStatusBadge creator={c} /></td>
+                        <td style={{ textAlign: 'right' }}>
+                          <GlassButton
+                            variant={isSaved ? 'primary' : 'glass'}
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleShortlist(c.influencer_id);
+                            }}
+                          >
+                            {isSaved ? 'Shortlisted' : 'Shortlist'}
+                          </GlassButton>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </SolidEditorial>
+          ) : (
+            <div className="creators-grid">
+              {pagedCreators.map((c) => {
+                const isSaved = shortlist.includes(c.influencer_id);
+                const score = Math.round(c.composite_score);
+                return (
+                  <SolidEditorial key={c.influencer_id} className="creator-card" onClick={() => setSelectedCreator(c)}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                      <div className="creator-id-cell">
+                        <div className="creator-avatar">{c.username.replace('@', '').slice(0, 2).toUpperCase()}</div>
+                        <div>
+                          <div className="creator-handle">@{c.username.replace('@', '')}</div>
+                          <PlatformBadge platform={c.platform} />
                         </div>
                       </div>
+                      <span className="lg-badge lg-badge-lavender mono">{score} fit</span>
+                    </div>
 
-                      {/* Alignment Index Section */}
-                      <div className="alignment-index-section">
-                        <div className="alignment-header">
-                          <span className="text-label-sm text-muted">ALIGNMENT INDEX</span>
-                        </div>
-                        <div className="progress-item">
-                          <div className="progress-label-row">
-                            <span className="text-label-sm">Semantic Overlap</span>
-                            <span className="text-label-sm font-bold">{creator.semantic_score}%</span>
-                          </div>
-                          <div className="progress-bar">
-                            <div className="progress-bar-fill" style={{ width: `${creator.semantic_score}%` }}></div>
-                          </div>
-                        </div>
-                        <div className="progress-item">
-                          <div className="progress-label-row">
-                            <span className="text-label-sm">Audience Authenticity</span>
-                            <span className="text-label-sm font-bold">{creator.authenticity_score}%</span>
-                          </div>
-                          <div className="progress-bar">
-                            <div className="progress-bar-fill" style={{ width: `${creator.authenticity_score}%` }}></div>
-                          </div>
-                        </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <BudgetStatusBadge creator={c} />
+                      <GlassButton
+                        variant={isSaved ? 'primary' : 'glass'}
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleShortlist(c.influencer_id);
+                        }}
+                      >
+                        {isSaved ? 'Shortlisted' : 'Shortlist'}
+                      </GlassButton>
+                    </div>
+
+                    <div className="creator-card-metrics">
+                      <div>
+                        <div className="ccm-label">Audience</div>
+                        <div className="ccm-val">{formatCompactReach(c.follower_count)}</div>
                       </div>
-
-                      {/* Key Metrics Row */}
-                      <div className="metrics-row">
-                        <div className="metric-box">
-                          <span className="text-label-sm text-muted">FOLLOWERS</span>
-                          <span className="metric-num">{(creator.follower_count / 1000).toFixed(0)}K</span>
-                        </div>
-                        <div className="metric-box">
-                          <span className="text-label-sm text-muted">ENG. RATE</span>
-                          <span className="metric-num">{creator.engagement_rate}%</span>
-                        </div>
-                        <div className="metric-box">
-                          <span className="text-label-sm text-muted">EST. CPE</span>
-                          <span className="metric-num">${creator.cpe}</span>
-                        </div>
+                      <div>
+                        <div className="ccm-label">Authenticity</div>
+                        <div className="ccm-val">{Math.round(c.authenticity_score)}%</div>
                       </div>
-
-                      {/* The Synapse (AI Explanation Card) */}
-                      <div className="synapse-card">
-                        <div className="synapse-header-row">
-                          <span className="synapse-label">THE SYNAPSE (AI REASONING)</span>
-                        </div>
-                        <p className="synapse-text">{creator.explanation}</p>
-                      </div>
-
-                      <div className="creator-card-actions" style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                          className="btn btn-secondary"
-                          style={{ flex: 1 }}
-                          onClick={() => setSelectedCreator(creator)}
-                        >
-                          View Full Profile
-                        </button>
-                        <button
-                          className={`btn ${isShortlisted ? 'btn-outline' : 'btn-primary'}`}
-                          style={{ padding: '8px 14px' }}
-                          onClick={() => {
-                            if (isShortlisted) {
-                              setAddedToShortlist(prev => prev.filter(p => p !== creator.username));
-                            } else {
-                              setAddedToShortlist(prev => [...prev, creator.username]);
-                            }
-                          }}
-                        >
-                          {isShortlisted ? '✓ Shortlisted' : '+ Shortlist'}
-                        </button>
+                      <div>
+                        <div className="ccm-label">Est. CPE</div>
+                        <div className="ccm-val">{c.cpe != null ? formatCurrency(c.cpe, prefs.currency) : '—'}</div>
                       </div>
                     </div>
-                  );
-                })
-              )}
+                  </SolidEditorial>
+                );
+              })}
             </div>
+          )}
+
+          {totalPages > 1 && (
+            <GlassSubtle className="creators-pagination">
+              <span className="text-body-sm text-muted">
+                Page {safePage} of {totalPages} ({filteredCreators.length} creators)
+              </span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <GlassButton
+                  variant="glass"
+                  size="sm"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </GlassButton>
+                <GlassButton
+                  variant="glass"
+                  size="sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                </GlassButton>
+              </div>
+            </GlassSubtle>
           )}
         </>
       )}
 
-      {/* Creator Profile Detail Modal */}
-      {selectedCreator && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(37, 40, 51, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)'
-        }}>
-          <div className="card animate-scale-up" style={{ width: '90%', maxWidth: '600px', maxHeight: '85vh', overflowY: 'auto', background: '#ffffff', padding: '32px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', borderBottom: '1px solid var(--color-surface-container-high)', paddingBottom: '16px' }}>
-              <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                <div className="creator-avatar" style={{ width: '64px', height: '64px', fontSize: '1.5rem' }}>
-                  {selectedCreator.username.startsWith('@') ? selectedCreator.username.charAt(1).toUpperCase() : selectedCreator.username.charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <h2 className="text-headline-md">{selectedCreator.username}</h2>
-                  <span className="badge badge-primary">{selectedCreator.platform} Verified Creator</span>
-                </div>
-              </div>
-              <button className="btn btn-outline btn-sm" onClick={() => setSelectedCreator(null)}>Close</button>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '20px', textAlign: 'center' }}>
-              <div className="stat-card" style={{ padding: '12px' }}>
-                <span className="stat-label">AUDIENCE REACH</span>
-                <span className="stat-value" style={{ fontSize: '1.5rem' }}>{(selectedCreator.follower_count / 1000).toFixed(0)}K</span>
-              </div>
-              <div className="stat-card" style={{ padding: '12px' }}>
-                <span className="stat-label">ENGAGEMENT</span>
-                <span className="stat-value" style={{ fontSize: '1.5rem', color: 'var(--color-success)' }}>{selectedCreator.engagement_rate}%</span>
-              </div>
-              <div className="stat-card" style={{ padding: '12px' }}>
-                <span className="stat-label">CPE EFFICIENCY</span>
-                <span className="stat-value" style={{ fontSize: '1.5rem' }}>${selectedCreator.cpe}</span>
-              </div>
-            </div>
-
-            <div className="synapse-card" style={{ marginBottom: '24px' }}>
-              <span className="synapse-label">THE SYNAPSE (DEEP AI RATIONALE)</span>
-              <p className="synapse-text" style={{ marginTop: '8px', fontSize: '0.95rem' }}>{selectedCreator.explanation}</p>
-              <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                <span className="chip chip-primary">✓ Zero Bot Activity</span>
-                <span className="chip chip-primary">✓ High Brand Safety</span>
-                <span className="chip chip-primary">✓ Consistent Retention</span>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button className="btn btn-outline" onClick={() => setSelectedCreator(null)}>Dismiss</button>
-              <button
-                className="btn btn-primary"
-                onClick={() => {
-                  if (!addedToShortlist.includes(selectedCreator.username)) {
-                    setAddedToShortlist(prev => [...prev, selectedCreator.username]);
-                  }
-                  setSelectedCreator(null);
-                }}
+      {/* Signature Creator Detail Drawer / Mobile Sheet */}
+      <GlassSheet
+        open={Boolean(selectedCreator)}
+        onClose={() => setSelectedCreator(null)}
+        title={selectedCreator ? `@${selectedCreator.username.replace('@', '')}` : ''}
+        subtitle={selectedCreator ? `${selectedCreator.platform} · Rank #${selectedCreator.rank}` : undefined}
+        footer={
+          selectedCreator ? (
+            <>
+              <span className="text-muted" style={{ fontSize: '0.78rem' }}>
+                Saved locally in browser
+              </span>
+              <GlassButton
+                variant={shortlist.includes(selectedCreator.influencer_id) ? 'lavender' : 'primary'}
+                onClick={() => toggleShortlist(selectedCreator.influencer_id)}
               >
-                {addedToShortlist.includes(selectedCreator.username) ? '✓ Already in Shortlist' : '+ Add to Campaign Shortlist'}
-              </button>
+                {shortlist.includes(selectedCreator.influencer_id) ? 'Remove from Shortlist' : 'Add to Shortlist'}
+              </GlassButton>
+            </>
+          ) : null
+        }
+      >
+        {selectedCreator && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <BudgetStatusBadge creator={selectedCreator} />
+              <span className="lg-badge lg-badge-lavender mono">
+                Fit score {Math.round(selectedCreator.composite_score)} / 100
+              </span>
+              <span className="lg-badge lg-badge-oatmeal mono">
+                Rate: {selectedCreator.pricing_available && selectedCreator.price_per_post != null
+                  ? formatCurrency(selectedCreator.price_per_post, prefs.currency)
+                  : 'Pricing unavailable'}
+              </span>
+            </div>
+
+            <div
+              className="creator-card-metrics"
+              style={{
+                padding: 14,
+                background: 'var(--color-surface-container-low)',
+                border: '1px solid var(--color-border-hairline)',
+                borderRadius: 'var(--radius-md)',
+              }}
+            >
+              <div>
+                <div className="ccm-label">Audience</div>
+                <div className="ccm-val">{selectedCreator.follower_count.toLocaleString()}</div>
+              </div>
+              <div>
+                <div className="ccm-label">Engagement Rate</div>
+                <div className="ccm-val">
+                  {selectedCreator.engagement_available && selectedCreator.engagement_rate != null
+                    ? `${(selectedCreator.engagement_rate * 100).toFixed(2)}%`
+                    : 'Unavailable'}
+                </div>
+              </div>
+              <div>
+                <div className="ccm-label">Est. CPE</div>
+                <div className="ccm-val">
+                  {selectedCreator.cpe != null ? formatCurrency(selectedCreator.cpe, prefs.currency) : '—'}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-headline-sm" style={{ marginBottom: 12 }}>Score Breakdown</h3>
+              <div className="drawer-factor">
+                <div className="drawer-factor-top">
+                  <span>Composite match score</span>
+                  <span className="mono">{Math.round(selectedCreator.composite_score)}%</span>
+                </div>
+                <div className="drawer-factor-track">
+                  <div className="drawer-factor-fill" style={{ width: `${Math.min(100, Math.round(selectedCreator.composite_score))}%` }} />
+                </div>
+              </div>
+              <div className="drawer-factor">
+                <div className="drawer-factor-top">
+                  <span>Audience &amp; topic relevance</span>
+                  <span className="mono">{Math.round(selectedCreator.semantic_score)}%</span>
+                </div>
+                <div className="drawer-factor-track">
+                  <div className="drawer-factor-fill" style={{ width: `${Math.min(100, Math.round(selectedCreator.semantic_score))}%` }} />
+                </div>
+              </div>
+              <div className="drawer-factor">
+                <div className="drawer-factor-top">
+                  <span>Audience authenticity</span>
+                  <span className="mono">{Math.round(selectedCreator.authenticity_score)}%</span>
+                </div>
+                <div className="drawer-factor-track">
+                  <div className="drawer-factor-fill" style={{ width: `${Math.min(100, Math.round(selectedCreator.authenticity_score))}%` }} />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-headline-sm" style={{ marginBottom: 6 }}>Match Explanation</h3>
+              <p className="text-body-sm text-muted">
+                {selectedCreator.explanation || 'No additional explanation was returned for this match run.'}
+              </p>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </GlassSheet>
     </div>
   );
 }

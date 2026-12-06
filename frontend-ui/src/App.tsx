@@ -1,13 +1,26 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Authentication } from './pages/Authentication';
 import { AppLayout } from './layouts/AppLayout';
 import { ShapeABrief } from './pages/ShapeABrief';
 import { Creators } from './pages/Creators';
 import { MyBriefs } from './pages/MyBriefs';
-import { Analytics } from './pages/Analytics';
 import { Settings } from './pages/Settings';
 import { authAPI, setSessionExpiredHandler, type UserProfile } from './api/client';
+
+// Lazy-load Analytics (Recharts) and dev-only Showcase to keep initial bundle lean
+const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default: m.Analytics })));
+const DevShowcase = import.meta.env.DEV
+  ? lazy(() => import('./pages/DevShowcase').then((m) => ({ default: m.DevShowcase })))
+  : null;
+
+function RouteFallback() {
+  return (
+    <div style={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
+      <span className="lg-spinner lg-spinner-lg" aria-label="Loading view" />
+    </div>
+  );
+}
 
 function App() {
   const [authChecked, setAuthChecked] = useState(false);
@@ -77,7 +90,7 @@ function App() {
   if (!authChecked) {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-        <span className="spinner" aria-label="Restoring session" />
+        <span className="lg-spinner lg-spinner-lg" aria-label="Restoring session" />
       </div>
     );
   }
@@ -86,32 +99,41 @@ function App() {
     return <Authentication onLogin={handleLogin} />;
   }
 
-  const handleCampaignCreated = (id: string) => {
-    setActiveCampaignId(id);
-  };
-
   return (
-    <AppLayout onLogout={handleLogout} userProfile={userProfile}>
-      <Routes>
-        <Route
-          path="/"
-          element={<ShapeABrief onCampaignCreated={handleCampaignCreated} />}
-        />
-        <Route
-          path="/creators"
-          element={<Creators campaignId={activeCampaignId} />}
-        />
-        <Route path="/briefs" element={<MyBriefs onSelect={setActiveCampaignId} />} />
-        <Route
-          path="/analytics"
-          element={<Analytics campaignId={activeCampaignId} />}
-        />
-        <Route
-          path="/settings"
-          element={<Settings userProfile={userProfile} onUpdateProfile={setUserProfile} />}
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+    <AppLayout
+      onLogout={handleLogout}
+      userProfile={userProfile}
+      activeCampaignId={activeCampaignId}
+    >
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route
+            path="/"
+            element={<ShapeABrief onCampaignCreated={setActiveCampaignId} />}
+          />
+          <Route
+            path="/creators"
+            element={<Creators campaignId={activeCampaignId} onSelectCampaign={setActiveCampaignId} />}
+          />
+          <Route path="/briefs" element={<MyBriefs onSelect={setActiveCampaignId} />} />
+          <Route
+            path="/analytics"
+            element={<Analytics campaignId={activeCampaignId} />}
+          />
+          <Route
+            path="/settings"
+            element={
+              <Settings
+                userProfile={userProfile}
+                onUpdateProfile={setUserProfile}
+                onLogout={handleLogout}
+              />
+            }
+          />
+          {DevShowcase && <Route path="/__showcase" element={<DevShowcase />} />}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </AppLayout>
   );
 }

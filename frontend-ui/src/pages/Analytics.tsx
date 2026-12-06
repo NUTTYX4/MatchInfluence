@@ -1,320 +1,327 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  BarChart, Bar, LineChart, Line
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Scatter,
+  ScatterChart,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from 'recharts';
-import { analyticsAPI, campaignAPI, type AnalyticsData } from '../api/client';
+import { analyticsAPI, campaignAPI, type AnalyticsData, type Campaign } from '../api/client';
+import { GlassButton, GlassSubtle, GlassToolbar, SolidEditorial } from '../components/ui/GlassPrimitives';
+import { HairlineIllustration } from '../components/ui/HairlineIllustration';
+import { DownloadIcon, SearchIcon } from '../components/ui/Icons';
+import { formatCurrency, getPreferences } from '../utils/preferences';
 import './Analytics.css';
 
 interface AnalyticsProps {
   campaignId: string | null;
 }
 
+function escapeCsvCell(val: string | number | null | undefined): string {
+  const s = val == null ? '' : String(val);
+  // Neutralize spreadsheet formula prefixes
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function Analytics({ campaignId }: AnalyticsProps) {
+  const prefs = getPreferences();
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(campaignId);
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [campaigns, setCampaigns] = useState<Array<{ id: string; niche: string; budget: number }>>([]);
-  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(campaignId);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<'rank' | 'composite_score' | 'authenticity_score' | 'cpe'>('rank');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [sortAsc, setSortAsc] = useState(true);
 
-  // Fetch campaigns list for the selector dropdown
   useEffect(() => {
-    campaignAPI.list()
-      .then(res => setCampaigns(res as Array<{ id: string; niche: string; budget: number }>))
-      .catch(() => {});
+    campaignAPI
+      .list()
+      .then((list) => {
+        setCampaigns(list);
+        if (list.length > 0) {
+          setSelectedCampaignId((prev) => prev || list[0].id);
+        }
+      })
+      .catch(() => {
+        // Non-blocking
+      });
   }, []);
 
-  // Keep selectedCampaignId in sync when parent campaignId changes
   useEffect(() => {
     if (campaignId) setSelectedCampaignId(campaignId);
   }, [campaignId]);
 
-  // Fetch analytics when selected campaign changes
-  useEffect(() => {
-    if (!selectedCampaignId) return;
+  const loadAnalytics = (id: string) => {
     setLoading(true);
     setError(null);
-    analyticsAPI.get(selectedCampaignId)
-      .then(res => {
-        setData(res);
-      })
-      .catch((e: any) => {
-        setError(e.message || 'Failed to load analytics data.');
+    analyticsAPI
+      .get(id)
+      .then((res) => setData(res))
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : 'Unable to load campaign analytics.');
         setData(null);
       })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    if (selectedCampaignId) {
+      loadAnalytics(selectedCampaignId);
+    }
   }, [selectedCampaignId]);
 
-  const handleSort = (field: 'rank' | 'composite_score' | 'authenticity_score' | 'cpe') => {
+  const handleSort = (field: typeof sortField) => {
     if (sortField === field) {
-      setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+      setSortAsc((prev) => !prev);
     } else {
       setSortField(field);
-      setSortOrder(field === 'rank' || field === 'cpe' ? 'asc' : 'desc');
+      setSortAsc(field === 'rank' || field === 'cpe');
     }
   };
 
-  const handleExport = (type: 'CSV' | 'PDF') => {
-    alert(`Exporting analytics as ${type}...`);
+  const filteredHistory = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return (data?.history_logs ?? [])
+      .filter((row) => !q || row.username.toLowerCase().includes(q) || row.platform.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const dir = sortAsc ? 1 : -1;
+        const av = a[sortField] ?? Number.POSITIVE_INFINITY;
+        const bv = b[sortField] ?? Number.POSITIVE_INFINITY;
+        return (av - bv) * dir;
+      });
+  }, [data, searchTerm, sortField, sortAsc]);
+
+  const handleExportCsv = () => {
+    if (!data || filteredHistory.length === 0) return;
+    const headers = ['Rank', 'Creator', 'Platform', 'Composite Score', 'Semantic Score', 'Authenticity Score', 'Estimated CPE', 'Matched At'];
+    const rows = filteredHistory.map((r) => [
+      r.rank,
+      `@${r.username.replace('@', '')}`,
+      r.platform,
+      r.composite_score.toFixed(1),
+      r.semantic_score.toFixed(1),
+      r.authenticity_score.toFixed(1),
+      r.cpe != null ? r.cpe.toFixed(4) : '',
+      r.created_at || '',
+    ]);
+    const csv = [headers, ...rows].map((line) => line.map(escapeCsvCell).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `matchinfluence-analytics-${data.campaign_id.slice(0, 8)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
-  // Derived KPIs from real data
   const totalMatches = data?.history_logs.length ?? 0;
-  const avgFit = data && data.history_logs.length > 0
-    ? Math.round(data.history_logs.reduce((acc, r) => acc + r.composite_score, 0) / data.history_logs.length)
+  const avgFit = totalMatches
+    ? Math.round((data?.history_logs ?? []).reduce((s, r) => s + r.composite_score, 0) / totalMatches)
     : 0;
-  const pricedCpes = (data?.cpe_ranking ?? []).map(r => r.cpe).filter((v): v is number => v !== null && v > 0);
-  const bestCpe = pricedCpes.length > 0
-    ? Math.min(...pricedCpes).toFixed(2)
-    : '—';
-  const totalReach = data && data.cpe_ranking.length > 0
-    ? (data.cpe_ranking.reduce((acc, r) => acc + r.followers, 0) / 1000000).toFixed(1)
-    : '0';
+  const pricedCpes = (data?.cpe_ranking ?? []).map((r) => r.cpe).filter((v): v is number => v != null && v > 0);
+  const bestCpe = pricedCpes.length ? Math.min(...pricedCpes) : null;
+  const estimatedReach = (data?.cpe_ranking ?? []).reduce((s, r) => s + r.followers, 0);
 
-  // Sparkline from history_logs composite scores (up to 7 points)
-  const sparklineData = data && data.history_logs.length > 0
-    ? data.history_logs.slice(0, 7).map(r => ({ val: r.composite_score }))
-    : [{ val: 0 }];
-
-  const filteredHistory = (data?.history_logs ?? [])
-    .filter(item => item.username.toLowerCase().includes(searchTerm.toLowerCase()) || item.platform.toLowerCase().includes(searchTerm.toLowerCase()))
-    .sort((a, b) => {
-      const multiplier = sortOrder === 'asc' ? 1 : -1;
-      const aVal = a[sortField] ?? Number.POSITIVE_INFINITY;
-      const bVal = b[sortField] ?? Number.POSITIVE_INFINITY;
-      return (aVal - bVal) * multiplier;
-    });
-
-  const selectedCampaign = campaigns.find(c => c.id === selectedCampaignId);
+  const cpeChartData = (data?.cpe_ranking ?? [])
+    .filter((r) => r.cpe != null && r.cpe > 0)
+    .slice(0, 8)
+    .map((r) => ({
+      name: `@${r.username.replace('@', '').slice(0, 14)}`,
+      cpe: Number((r.cpe ?? 0).toFixed(3)),
+    }));
 
   return (
-    <div className="analytics-container animate-fade-in">
-      <header className="page-header">
-        <div className="header-left">
-          <h1 className="text-headline-lg">Analytics <span className="accent-dot">●</span></h1>
-          <div className="brief-selector-container">
-            <span className="text-label-sm text-muted">BRIEF CAMPAIGN:</span>
-            {campaigns.length > 0 ? (
-              <select
-                className="input-field brief-selector"
-                value={selectedCampaignId ?? ''}
-                onChange={(e) => setSelectedCampaignId(e.target.value || null)}
-              >
-                <option value="">Select a campaign...</option>
-                {campaigns.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {c.niche} (${c.budget.toLocaleString()})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="text-body-sm text-muted">
-                {selectedCampaign ? `${selectedCampaign.niche}` : 'No campaigns found'}
-              </span>
-            )}
-          </div>
+    <div className="analytics-page">
+      <header className="analytics-header">
+        <div>
+          <h1 className="text-headline-lg">Campaign Analytics</h1>
+          <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>
+            Estimated pre-campaign matching analytics from your latest run (not post-campaign measured ad delivery).
+          </p>
         </div>
-        <div className="header-actions">
-          <button className="btn btn-outline" onClick={() => handleExport('CSV')}>Export CSV ↓</button>
-          <button className="btn btn-outline" onClick={() => handleExport('PDF')}>Export PDF ▤</button>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          {campaigns.length > 0 && (
+            <select
+              className="lg-select creators-select"
+              aria-label="Select campaign for analytics"
+              value={selectedCampaignId ?? ''}
+              onChange={(e) => setSelectedCampaignId(e.target.value || null)}
+            >
+              {campaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.niche} ({formatCurrency(c.budget, prefs.currency)})
+                </option>
+              ))}
+            </select>
+          )}
+          <GlassButton
+            variant="primary"
+            disabled={!data || filteredHistory.length === 0}
+            onClick={handleExportCsv}
+          >
+            <DownloadIcon />
+            Export CSV
+          </GlassButton>
         </div>
       </header>
 
-      {/* Error Banner */}
       {error && (
-        <div className="card" style={{
-          background: 'var(--color-error-container, #fef2f2)',
-          border: '1px solid var(--color-error, #dc2626)',
-          borderRadius: '12px',
-          padding: '12px 16px',
-          marginBottom: '16px',
-          color: 'var(--color-error, #dc2626)',
-          fontSize: '0.875rem',
-        }}>
-          ⚠ {error}
+        <div className="lg-alert lg-alert-error" role="alert">
+          <span>{error}</span>
+          {selectedCampaignId && (
+            <GlassButton variant="glass" size="sm" onClick={() => loadAnalytics(selectedCampaignId)}>
+              Retry
+            </GlassButton>
+          )}
         </div>
       )}
 
-      {/* No Campaign Selected */}
-      {!selectedCampaignId && !loading && (
-        <div className="card" style={{ padding: '64px', textAlign: 'center' }}>
-          <p className="text-headline-sm" style={{ marginBottom: '8px' }}>No campaign selected.</p>
-          <p className="text-body-md text-muted">Create a brief and run the matching engine first, then return here to view analytics.</p>
-        </div>
-      )}
-
-      {/* Loading */}
-      {loading && (
-        <div className="card" style={{ padding: '48px', textAlign: 'center' }}>
-          <div className="spinner spinner-lg" style={{ margin: '0 auto 16px' }}></div>
-          <p className="text-body-md text-muted">Loading analytics data...</p>
-        </div>
-      )}
-
-      {/* Empty State — campaign selected but no data */}
-      {!loading && selectedCampaignId && !error && (!data || data.history_logs.length === 0) && (
-        <div className="card" style={{ padding: '64px', textAlign: 'center' }}>
-          <p className="text-headline-sm" style={{ marginBottom: '8px' }}>No analytics data yet.</p>
-          <p className="text-body-md text-muted">
-            Run the matching engine for this campaign first. Analytics will appear once creator matches have been processed.
+      {!selectedCampaignId ? (
+        <SolidEditorial className="briefs-empty">
+          <HairlineIllustration variant="empty" />
+          <h2 className="text-headline-md">Select a campaign to inspect analytics</h2>
+          <p className="text-body-sm text-muted" style={{ maxWidth: 420 }}>
+            Create a brief and run creator matching first to populate fit-vs-authenticity and estimated CPE charts.
           </p>
-        </div>
-      )}
-
-      {/* Full Analytics UI — only when data is present */}
-      {!loading && data && data.history_logs.length > 0 && (
+        </SolidEditorial>
+      ) : loading ? (
+        <SolidEditorial style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="lg-skeleton" style={{ height: 120 }} />
+          <div className="lg-skeleton" style={{ height: 220 }} />
+        </SolidEditorial>
+      ) : (
         <>
-          {/* KPI Row */}
-          <div className="kpi-grid">
-            <div className="stat-card kpi-card">
-              <div className="kpi-top">
-                <span className="stat-label">TOTAL MATCHES</span>
-                <span className="stat-value">{totalMatches}</span>
+          <section className="analytics-kpi-grid" aria-label="Estimated analytics summary">
+            <GlassSubtle className="creators-kpi">
+              <span className="creators-kpi-label">Latest Run Matches</span>
+              <span className="creators-kpi-val">{totalMatches}</span>
+              <span className="creators-kpi-note">Deduplicated latest run</span>
+            </GlassSubtle>
+            <GlassSubtle className="creators-kpi">
+              <span className="creators-kpi-label">Avg Estimated Fit</span>
+              <span className="creators-kpi-val">{totalMatches ? `${avgFit}%` : '—'}</span>
+              <span className="creators-kpi-note">Composite match score</span>
+            </GlassSubtle>
+            <GlassSubtle className="creators-kpi">
+              <span className="creators-kpi-label">Lowest Est. CPE</span>
+              <span className="creators-kpi-val">{bestCpe != null ? formatCurrency(bestCpe, prefs.currency) : '—'}</span>
+              <span className="creators-kpi-note">Among priced creators</span>
+            </GlassSubtle>
+            <GlassSubtle className="creators-kpi">
+              <span className="creators-kpi-label">Estimated Reach</span>
+              <span className="creators-kpi-val">{estimatedReach > 0 ? estimatedReach.toLocaleString() : '—'}</span>
+              <span className="creators-kpi-note">Combined audience size</span>
+            </GlassSubtle>
+          </section>
+
+          <div className="analytics-charts-grid">
+            <SolidEditorial className="analytics-chart-card">
+              <div>
+                <h2 className="text-headline-sm">Estimated Fit vs. Authenticity</h2>
+                <p className="text-body-sm text-muted">Top-right creators combine high brief relevance with stronger audience quality.</p>
               </div>
-              <div className="kpi-sparkline">
-                <ResponsiveContainer width="100%" height={40}>
-                  <LineChart data={sparklineData}>
-                    <Line type="monotone" dataKey="val" stroke="#847796" strokeWidth={2.5} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
+              <div className="analytics-chart-frame">
+                {data && data.fit_authenticity_map.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ScatterChart margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
+                      <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
+                      <XAxis type="number" dataKey="x_authenticity" name="Authenticity" unit="%" domain={[0, 100]} tick={{ fontSize: 12, fill: '#5d605b' }} />
+                      <YAxis type="number" dataKey="y_composite_fit" name="Fit" unit="%" domain={[0, 100]} tick={{ fontSize: 12, fill: '#5d605b' }} />
+                      <Tooltip cursor={{ strokeDasharray: '3 3' }} />
+                      <Scatter name="Creators" data={data.fit_authenticity_map} fill="#5a4e6b" />
+                    </ScatterChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="text-body-sm text-muted" style={{ height: '100%', display: 'grid', placeItems: 'center' }}>
+                    No match run points yet for this campaign.
+                  </div>
+                )}
               </div>
-            </div>
-            <div className="stat-card kpi-card">
-              <div className="kpi-top">
-                <span className="stat-label">AVG FIT SCORE</span>
-                <span className="stat-value">{avgFit}%</span>
+            </SolidEditorial>
+
+            <SolidEditorial className="analytics-chart-card">
+              <div>
+                <h2 className="text-headline-sm">Estimated Cost per Engagement (Priced Creators)</h2>
+                <p className="text-body-sm text-muted">Unpriced creators are excluded from CPE bars rather than plotted as zero.</p>
               </div>
-              <div className="kpi-sparkline">
-                <ResponsiveContainer width="100%" height={40}>
-                  <LineChart data={sparklineData}>
-                    <Line type="monotone" dataKey="val" stroke="#16a34a" strokeWidth={2.5} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
+              <div className="analytics-chart-frame">
+                {cpeChartData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={cpeChartData} margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
+                      <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#5d605b' }} />
+                      <YAxis tick={{ fontSize: 12, fill: '#5d605b' }} />
+                      <Tooltip />
+                      <Bar dataKey="cpe" name="Est. CPE" fill="#847796" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="text-body-sm text-muted" style={{ height: '100%', display: 'grid', placeItems: 'center' }}>
+                    No priced creator CPE data available in this run.
+                  </div>
+                )}
               </div>
-            </div>
-            <div className="stat-card kpi-card">
-              <div className="kpi-top">
-                <span className="stat-label">BEST EST. CPE</span>
-                <span className="stat-value">{bestCpe !== '—' ? `$${bestCpe}` : '—'}</span>
-              </div>
-              <div className="kpi-sparkline">
-                <ResponsiveContainer width="100%" height={40}>
-                  <LineChart data={sparklineData.map(d => ({ val: 100 - d.val }))}>
-                    <Line type="monotone" dataKey="val" stroke="#847796" strokeWidth={2.5} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-            <div className="stat-card kpi-card">
-              <div className="kpi-top">
-                <span className="stat-label">TOTAL REACH</span>
-                <span className="stat-value">{totalReach}M+</span>
-              </div>
-              <div className="kpi-sparkline">
-                <ResponsiveContainer width="100%" height={40}>
-                  <LineChart data={sparklineData}>
-                    <Line type="monotone" dataKey="val" stroke="#847796" strokeWidth={2.5} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+            </SolidEditorial>
           </div>
 
-          {/* Two-Column Charts Grid */}
-          <div className="charts-grid">
-            <div className="chart-card card">
-              <div className="chart-header">
-                <h2 className="text-headline-sm">Fit vs Authenticity Matrix</h2>
-                <span className="text-label-sm text-muted">Bubble = Creator</span>
-              </div>
-              <div className="chart-body">
-                <ResponsiveContainer width="100%" height={320}>
-                  <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e1e3dd" />
-                    <XAxis type="number" dataKey="x_authenticity" name="Authenticity" unit="%" domain={[0, 100]} stroke="#797b76" />
-                    <YAxis type="number" dataKey="y_composite_fit" name="Fit Score" unit="%" domain={[0, 100]} stroke="#797b76" />
-                    <Tooltip cursor={{ strokeDasharray: '3 3' }} formatter={(value, name) => [value + '%', name]} />
-                    <Scatter name="Creators" data={data.fit_authenticity_map} fill="#847796" />
-                  </ScatterChart>
-                </ResponsiveContainer>
-              </div>
+          <GlassToolbar>
+            <div className="creators-search-wrap" style={{ maxWidth: 320 }}>
+              <SearchIcon />
+              <input
+                type="search"
+                className="lg-input"
+                placeholder="Filter match log by creator or platform..."
+                aria-label="Filter match log"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
+            <span className="lg-badge lg-badge-oatmeal">Estimated pre-campaign metrics</span>
+          </GlassToolbar>
 
-            <div className="chart-card card">
-              <div className="chart-header">
-                <h2 className="text-headline-sm">CPE Efficiency Ranking</h2>
-                <span className="text-label-sm text-muted">Cost Per Engagement (USD)</span>
-              </div>
-              <div className="chart-body">
-                <ResponsiveContainer width="100%" height={320}>
-                  <BarChart layout="vertical" data={data.cpe_ranking} margin={{ top: 10, right: 30, left: 40, bottom: 10 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e1e3dd" horizontal={false} />
-                    <XAxis type="number" unit="$" stroke="#797b76" />
-                    <YAxis type="category" dataKey="username" stroke="#252833" tick={{ fontSize: 13, fontWeight: 500 }} />
-                    <Tooltip formatter={(val) => [`$${val}`, 'CPE']} />
-                    <Bar dataKey="cpe" fill="#847796" radius={[0, 8, 8, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          {/* Full-width Bottom Table */}
-          <div className="history-section card">
-            <div className="table-header">
-              <h2 className="text-headline-sm">Performance History</h2>
-              <div className="table-search">
-                <input
-                  type="text"
-                  className="input-field"
-                  placeholder="Search by creator or platform..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="table-responsive">
-              <table className="data-table analytics-table">
-                <thead>
+          <SolidEditorial className="briefs-table-wrap">
+            <table className="briefs-table">
+              <thead>
+                <tr>
+                  <th><button type="button" onClick={() => handleSort('rank')}>Rank</button></th>
+                  <th>Creator</th>
+                  <th>Platform</th>
+                  <th className="num"><button type="button" onClick={() => handleSort('composite_score')}>Est. Fit</button></th>
+                  <th className="num"><button type="button" onClick={() => handleSort('authenticity_score')}>Authenticity</button></th>
+                  <th className="num"><button type="button" onClick={() => handleSort('cpe')}>Est. CPE</button></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredHistory.length === 0 ? (
                   <tr>
-                    <th onClick={() => handleSort('rank')}>Rank {sortField === 'rank' ? (sortOrder === 'asc' ? '↑' : '↓') : ''}</th>
-                    <th>Username</th>
-                    <th>Platform</th>
-                    <th onClick={() => handleSort('composite_score')}>Fit Score {sortField === 'composite_score' ? (sortOrder === 'asc' ? '↑' : '↓') : ''}</th>
-                    <th>Semantic Overlap</th>
-                    <th onClick={() => handleSort('authenticity_score')}>Authenticity {sortField === 'authenticity_score' ? (sortOrder === 'asc' ? '↑' : '↓') : ''}</th>
-                    <th onClick={() => handleSort('cpe')}>Est. CPE {sortField === 'cpe' ? (sortOrder === 'asc' ? '↑' : '↓') : ''}</th>
-                    <th>Date Analyzed</th>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 28 }} className="text-muted">
+                      No matching log entries found.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {filteredHistory.map((row, idx) => (
-                    <tr key={idx} className="alternating-row">
-                      <td className="font-bold">#{row.rank}</td>
-                      <td className="font-bold text-primary">{row.username}</td>
-                      <td><span className="badge badge-primary">{row.platform}</span></td>
-                      <td>
-                        <div className="score-cell">
-                          <span className="font-bold">{row.composite_score}%</span>
-                          <div className="progress-bar mini-progress">
-                            <div className="progress-bar-fill" style={{ width: `${row.composite_score}%` }}></div>
-                          </div>
-                        </div>
-                      </td>
-                      <td>{row.semantic_score}%</td>
-                      <td>{row.authenticity_score}%</td>
-                      <td className="font-bold">${row.cpe}</td>
-                      <td className="text-muted">{row.created_at ?? '—'}</td>
+                ) : (
+                  filteredHistory.map((row) => (
+                    <tr key={row.match_id}>
+                      <td className="mono">#{row.rank}</td>
+                      <td style={{ fontWeight: 600 }}>@{row.username.replace('@', '')}</td>
+                      <td><span className="lg-badge lg-badge-lavender">{row.platform}</span></td>
+                      <td className="num">{Math.round(row.composite_score)}%</td>
+                      <td className="num">{Math.round(row.authenticity_score)}%</td>
+                      <td className="num">{row.cpe != null ? formatCurrency(row.cpe, prefs.currency) : '—'}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </SolidEditorial>
         </>
       )}
     </div>
