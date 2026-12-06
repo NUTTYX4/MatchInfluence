@@ -161,6 +161,33 @@ def parse_db_identity(raw_url: str) -> tuple[str | None, str | None]:
     return pg_role, project_ref
 
 
+def _validate_target_url(raw_url: str, *, expected_ref: str, allow_local: bool) -> None:
+    """Reject ambiguous or redirected connection targets before using credentials."""
+    parsed = urlparse(_normalize_asyncpg_dsn(raw_url))
+    if parsed.scheme != "postgresql" or not parsed.hostname or parsed.query or parsed.fragment:
+        raise RuntimeError("Use a PostgreSQL URL with an explicit host and no query or fragment; configure TLS separately.")
+    if allow_local:
+        if not _is_loopback_host_url(raw_url):
+            raise RuntimeError("Local rehearsal requires a loopback database URL.")
+        return
+    host = parsed.hostname.lower()
+    role, username_ref = parse_role_spec(unquote(parsed.username) if parsed.username else None)
+    if not role:
+        raise RuntimeError("Hosted database URL must specify a PostgreSQL role.")
+    if (parsed.port or 5432) != 5432:
+        raise RuntimeError("Hosted Supabase connections require port 5432.")
+    if parsed.path != "/postgres":
+        raise RuntimeError("Hosted staging requires the explicitly selected postgres database.")
+    if host.endswith(".pooler.supabase.com"):
+        if username_ref != expected_ref:
+            raise RuntimeError("Hosted pooler URL must contain the expected Supabase project ref in the username.")
+    elif host == f"db.{expected_ref}.supabase.co":
+        if username_ref is not None and username_ref != expected_ref:
+            raise RuntimeError("Hosted direct database URL contains conflicting project references.")
+    else:
+        raise RuntimeError("Hosted database URL must use the verified Supabase pooler or direct project hostname.")
+
+
 def _sanitize_dsn(raw_url: str) -> dict[str, Any]:
     parsed = urlparse(_normalize_asyncpg_dsn(raw_url))
     pg_role, project_ref = parse_db_identity(raw_url)
@@ -805,6 +832,10 @@ async def run_cli(args: argparse.Namespace) -> dict[str, Any]:
         raise RuntimeError(
             f"Supabase Supavisor session pooler requires port 5432, got {target_info.get('port')}."
         )
+
+    _validate_target_url(migration_url, expected_ref=expected_ref, allow_local=allow_local)
+    if runtime_url:
+        _validate_target_url(runtime_url, expected_ref=expected_ref, allow_local=allow_local)
 
     conn = await _connect(
         migration_url,
