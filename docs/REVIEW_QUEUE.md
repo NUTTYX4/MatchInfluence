@@ -183,3 +183,8 @@ CP-11A backend and benchmark are published. CP-11B isolated browser evidence is 
 - **Separate review:** A Codex reviewer independently checked the changes. The follow-up tightened session-pooler settings and runtime isolation, asserted actual ranked creator results in the benchmark, and documented proxy behavior as pending live verification. External ChatGPT review of this follow-up is pending.
 - **Candidate CI:** All four checks passed for `6e4353580f95d461c75ecc25aefc3a3f6c06aa91`. [Run 47677238547](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47677238547)
 - **Open deployment items:** Confirm plan and workspace eligibility, test real ingress and TLS controls, and complete private cloud acceptance. The release SHA stays `e46c1438bb365347765c545473cfdeab18e9499b` pending those gates.
+
+## CP-15 MCP staging preparation · 2026-12-06
+
+- Release now points to CI-verified `6e4353580f95d461c75ecc25aefc3a3f6c06aa91`. The first Render sync was planned at the same SHA, with automatic sync disabled. [Render plan](https://dashboard.render.com/blueprint/exs-dcapsac0916s73d2ump0/sync/exe-dcapsas0916s73d2uo40)
+- PostgreSQL 17 with pgvector 0.8.2 passed disposable Alembic verification. Hosted migration and deployment await authorized secrets, Data API and network controls, and live verification. No application URL or cloud acceptance results yet.

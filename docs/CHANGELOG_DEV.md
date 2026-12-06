@@ -98,3 +98,7 @@ Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks
 - Enforced verified TLS, required reCAPTCHA, gated the staging SPA and API, separated migration credentials and disabled staging auto-deploy, inference and background ingestion.
 - Updated the existing Render benchmark with offline ONNX creator vectors, cgroup and process attribution, SQL counts, catalogue change, edit/rematch, four simultaneous campaigns and restart checks.
 - Confirmed four green candidate CI jobs for `6e43535` and recorded the provider account access blockers. [Run 47677238547](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47677238547)
+
+## 2026-12-06 — MCP staging preparation
+
+- Promoted the exact CI-tested release SHA. Prepared one unapproved Render Blueprint and validated Alembic against PostgreSQL 17 with pgvector 0.8.2 in a disposable database. Inspected the target Sydney project through the read-only MCP connection.

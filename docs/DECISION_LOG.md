@@ -34,3 +34,7 @@ CP-11 applies a bounded topical retrieval and evidence qualifier before ranking 
 ## DEC-V2-05 — Same-origin private staging on a verified free workspace · 2026-12-06
 
 Use the checksum-verified FP32 image on Render Free and the IPv4 Supabase session pooler in the same region when authorized. Both providers publish Singapore. Keep verified TLS, database allowlisting, the disabled Data API, app-layer staging access and independent privileged migrations. Northflank requires a verified payment method and confirmation of Sandbox allocation and eligibility. Railway Free is the fallback. Keep the 350 MiB cgroup gate and collect live wake and usage data before evaluating split hosting. [Release procedure](operations/RELEASE_READINESS.md)
+
+## DEC-V2-06 — Reuse the existing Sydney staging project · 2026-12-06
+
+Keep Supabase in Sydney and plan Render Free in Singapore for the initial staging candidate. Measure end-to-end network latency after the private instance and verified pooler are up before deciding whether to request a regional migration. The dedicated database and privileged migration path stay gated on credentials and network restrictions.
