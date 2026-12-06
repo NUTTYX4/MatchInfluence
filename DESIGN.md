@@ -1,58 +1,54 @@
-# MatchInfluence V3 — Frontend Visual Design Specification (`DESIGN.md`)
+# MatchInfluence V3 — Design System Specification (`DESIGN.md`)
 
-> **Status:** `AWAITING_USER_DIRECTION_APPROVAL` (CP-06 Design Direction Approval Gate — Editorial Ledger Refined)  
-> **Branch:** `production/frontend-experience` (synced with verified `production/backend-hardening` @ `9740420`)  
-> **Note:** Existing `frontend-ui/src/` remains untouched until the user approves the refined Editorial Ledger direction. All demonstration figures in the prototypes are explicitly labeled **Synthetic demonstration data**.
-
----
-
-## 1. Design Principles (Hallmark + Unslop + Astryx + Hairline + Vercel Guidelines)
-
-- **Zero AI Slop:** No purple-to-blue gradients, no colored glows, no decorative emoji icons, no uppercase tracked eyebrow labels, no card-inside-card nesting, no unverified accuracy claims.
-- **Token-First Architecture (Astryx-Aligned):** Every color, surface, border, typography scale, spacing step (4px grid), and radius lives in `:root` CSS custom properties. Component primitives (Button, Input, Table, Card, Badge, Dialog, FilterBar, EmptyState, ErrorRetryBanner) share consistent sizing, focus rings (`:focus-visible`), and ARIA semantics without adding unnecessary runtime libraries.
-- **Restrained Hairline Motion:** Single-stroke isometric SVG figures appear only in high-signal moments (Sign-in, Brief analysis, Empty workspace state) and honor `prefers-reduced-motion: reduce`.
-- **Honest Data Representation:** Missing creator pricing renders explicitly as `—` / `Pricing unavailable` (never `$0.00`), and missing YouTube engagement renders explicitly as `Engagement unavailable` (never `0%`).
+> **Approved Direction:** **Serene Logic: Lavender Glass**  
+> **Status:** `IMPLEMENTED_AND_BROWSER_VERIFIED` (`CP-07` on `production/frontend-experience`)  
+> **Awaiting:** Final External Review Gate (ChatGPT) before merge to `main`.
 
 ---
 
-## 2. Three Distinct Visual Directions
+## 1. Brand Identity & Preserved Oatmeal Lavender Color System
 
-### Direction 1: **Editorial Ledger** *(Recommended — Refined in CP-06)*
-- **Initial Concept:** `docs/design/concepts/concept-1-editorial-ledger.html` (mobile overflow fixed & verified across `320–1440px`)
-- **Refined Interactive Prototype (8 Views + States):** `docs/design/concepts/editorial-ledger-refined.html`
-- **Refined Evidence Screenshots (15 PNGs):** `docs/evidence/frontend/refined-editorial/` covering Discovery Table, Discovery Grid, Creator Detail Slide-over Drawer, Brief Builder, Campaign History, Analytics (scatter + bar), Settings & Profile, Authentication, Loading/Empty/Error states, and 390px mobile layouts.
-- **Responsive Verification:** Automated headless Chrome CDP checks passed **45 / 45** viewport assertions (`320, 390, 768, 1024, 1440px`) with `0` horizontal overflow (`scrollWidth <= innerWidth`), plus interactive verification of mobile drawer navigation, platform filtering, and Table/Grid switching.
-- **Customer-Facing Copy:** Plain language throughout — removed internal engineering jargon (`384-D`, `45/30/15/10` weights) from primary UI surfaces while preserving transparent match-factor explanations in the Creator Detail Drawer.
-- **Palette:** Warm stone paper `#F8F7F4` canvas, `#FFFFFF` primary sheet, `#F1EFEA` muted inset, deep charcoal `#181816` ink, `#575652` secondary ink, single terracotta-vermilion accent `#B84A27` (4.6:1+ contrast with white), forest `#1F6B48` within-budget, crimson `#A62C3B` over-budget.
-- **Typography:** `Newsreader` (editorial serif display, 500) + `Plus Jakarta Sans` (UI/body, 400/500) + `JetBrains Mono` (tabular scores, CPE, budgets).
-- **Layout & Navigation:** Quiet `224px` left rail collapsing cleanly on mobile; `1120px` capped main canvas; high-density scannable creator dossier table (replaces repetitive tall cards) paired with side-by-side brief extraction confirmation.
-- **Data Visualization:** Precision horizontal CPE efficiency bars with explicit unpriced rows + clean scatter mapping.
-- **Hairline Figure:** Isometric signal prism tilting subtly toward pointer movement.
-- **Why Recommended:** Differentiates MatchInfluence immediately from generic dark or blue-gradient SaaS templates; editorial paper-and-ink hierarchy matches how marketing agencies and brand partnerships teams actually review creator dossiers, rate cards, and campaign briefs for hours without eye fatigue.
+The user approved the **Editorial Ledger** layout and interaction architecture while preserving the original **MatchInfluence — Serene Logic Oatmeal Lavender** color identity. All core brand tokens live centrally in `frontend-ui/src/styles/lavender-glass.css` so future theme updates remain single-source:
 
-### Direction 2: **Graphite Instrument**
-- **Prototype:** `docs/design/concepts/concept-2-graphite-instrument.html`
-- **Screenshots:** `docs/evidence/frontend/concepts/concept-2-{workspace-desktop,workspace-mobile,auth-desktop}.png`
-- **Palette:** Deep graphite `#0E1013` canvas, `#15181D` surface, `#1C2027` raised row, alabaster `#F3F4F6` primary text & CTA, calibrated amber-gold `#E09F3E` signal, emerald `#34D399` budget fit.
-- **Typography:** `IBM Plex Sans` (400/500) + `IBM Plex Mono` (all telemetry & score bars).
-- **Layout & Navigation:** Compact `204px` dark rail + split workbench (left: live campaign constraints & weights; right: calibrated creator matrix with inline score gauges).
-- **Data Visualization:** Inline horizontal score gauges + tabular monospace telemetry.
-- **Hairline Figure:** Isometric vector-lattice grid.
-- **Best Fit If:** The company wants a technical, dark-mode-first quantitative workbench feel aimed at performance analysts.
+| Token | Hex | Usage |
+| :--- | :--- | :--- |
+| `--color-primary` | `#847796` | Primary lavender accent, chart series, borders |
+| `--color-primary-dim` | `#5A4E6B` | Accessible AA+ primary buttons, active nav indicators, focus rings |
+| `--color-primary-container` | `#E6D6FA` | Lavender containers, avatars, active badges, Hairline fills |
+| `--color-on-primary` | `#FEF7FF` | Primary button foreground |
+| `--color-on-primary-container` | `#554966` | Foreground on lavender containers |
+| `--color-secondary` / `--color-secondary-container` | `#675D55` / `#EEE0D5` | Oatmeal secondary accents & warm badges |
+| `--color-tertiary` / `--color-tertiary-container` | `#252833` / `#E0E2F1` | Charcoal headings & cool lavender tint |
+| `--color-surface` / `--color-background` | `#FAF9F5` / `#F5F4F0` | Warm ivory & oatmeal atmospheric canvas |
+| `--color-surface-container-lowest` | `#FFFFFF` | Opaque editorial surfaces (tables, forms, charts) |
+| `--color-on-surface` / `--color-on-surface-variant` | `#30332F` / `#5D605B` | Primary & secondary readable ink |
+| Semantic Success / Warning / Error | `#15803D` (`#DCFCE7`) / `#9A600C` (`#FEF3C7`) / `#A8364B` (`#FCE8E8`) | Budget fit, warnings, validation errors |
 
-### Direction 3: **Nordic Studio**
-- **Prototype:** `docs/design/concepts/concept-3-nordic-studio.html`
-- **Screenshots:** `docs/evidence/frontend/concepts/concept-3-{workspace-desktop,workspace-mobile,auth-desktop}.png`
-- **Palette:** Cool birch-white `#F5F7F9` canvas, `#FFFFFF` modules, `#EBF0F5` recessed controls, slate ink `#14212E`, cobalt-ink `#1D4ED8` accent (6.5:1 contrast), sage `#15803D` semantic fit.
-- **Typography:** `DM Sans` (400/500) + `JetBrains Mono` (scores & budgets).
-- **Layout & Navigation:** Full-width `56px` top navigation bar (no left sidebar) + asymmetric 12-column split (sticky brief summary left, 2-column visual creator portfolio grid right).
-- **Data Visualization:** Clean score pills and 3-column metric strips per creator card.
-- **Hairline Figure:** Isometric stacked brief-cards riffle.
-- **Best Fit If:** The company prefers a bright, airy top-nav workspace with card-based visual scanning over a dense dossier table.
+*Note: Previous terracotta concept prototypes under `docs/design/concepts/` are retained strictly as historical exploration artifacts and are NOT used in `frontend-ui/src/`.*
 
 ---
 
-## 3. Component & Dependency Strategy (Astryx + 21st.dev)
+## 2. Typography
 
-- **No unnecessary runtime bloat:** Implement the approved direction using pure CSS tokens + clean React 19 TypeScript primitives (borrowing Astryx's consistent prop conventions: `isDisabled`, `isLoading`, explicit `label`, accessible keyboard focus, and standardized empty/error/loading states) rather than pulling in heavy CSS-in-JS or unvetted third-party UI kits.
-- **21st.dev Patterns:** If specialized interactive primitives (e.g., accessible combobox/command palette or date-range filter) are needed after direction approval, inspect individual component source/MIT license/a11y before adapting into the approved token system.
+- **Interface & Body:** `Inter` (clean SaaS legibility, system sans-serif fallback).
+- **Brand Wordmark, Section Headings & Labels:** `Space Grotesk` (distinctive geometric warmth).
+- **Numerical Telemetry:** `JetBrains Mono` with `font-variant-numeric: tabular-nums` for match scores, reach, budgets, and estimated CPE.
+
+---
+
+## 3. Lavender Glass Material Architecture
+
+Glass belongs primarily to the **navigation and interaction layer** (floating sidebar, sticky topbar, toolbars, command palette, popovers, sheet frames). Content-heavy surfaces (creator tables, brief forms, charts, drawer body) use **`SolidEditorial`** (`#FFFFFF`) for guaranteed WCAG 2.2 AA readability.
+
+- **Primitives (`frontend-ui/src/components/ui/GlassPrimitives.tsx`):** `GlassSubtle`, `GlassFloating`, `GlassElevated`, `GlassLavenderTint`, `SolidEditorial`, `GlassButton`, `GlassSegmentedControl`, `GlassToolbar`, `GlassPopover`, `GlassSheet`.
+- **Accessibility Fallbacks:** `@supports not (backdrop-filter)` solid fallback, `prefers-reduced-transparency: reduce` + `[data-transparency="reduced"]` solid high-contrast mode, `prefers-reduced-motion: reduce` + `[data-motion="reduced"]`, and restored `:focus-visible` outlines (`2.5px solid #5A4E6B`).
+- **Hairline Illustrations (`HairlineIllustration.tsx`):** Restrained isometric SVG figures in `#5A4E6B`, `#847796`, `#E6D6FA`, and `#252833` used on Authentication, Brief Builder processing, and Empty states.
+
+---
+
+## 4. Related Design Documentation
+
+- Reference Board: `docs/design/REFERENCE_BOARD.md`
+- Motion System: `docs/design/MOTION_SYSTEM.md`
+- Component Inventory: `docs/design/COMPONENT_INVENTORY.md`
+- Screen Status Matrix: `docs/FRONTEND_STATUS.md`

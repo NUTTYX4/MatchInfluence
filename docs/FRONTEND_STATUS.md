@@ -1,32 +1,28 @@
-# MatchInfluence V3 — Frontend Redesign Status (`docs/FRONTEND_STATUS.md`)
+# MatchInfluence V3 — Frontend Implementation Status (`docs/FRONTEND_STATUS.md`)
 
 > **Branch:** `production/frontend-experience`  
 > **Synced Backend Checkpoint:** `9740420be4d7a86b9dec1d6d8dd31d16c268e138` (`production/backend-hardening` — CI Run `47620973797` `success`)  
-> **Current Phase:** CP-06 — Refined Editorial Ledger Prototype (`AWAITING_DESIGN_DIRECTION_APPROVAL`)
+> **Approved Design System:** **Serene Logic: Lavender Glass** (`DESIGN.md`)  
+> **Current Phase:** `CP-07` Complete — Awaiting Final External Review Gate
 
-## Baseline, Concepts & Refined Prototype Deliverables
+## Screen-by-Screen Verification Matrix
 
-| Artifact | Status | Location |
-| :--- | :---: | :--- |
-| Current UI/UX Audit | `COMPLETE` | `docs/design/CURRENT_UI_AUDIT.md` |
-| Current UI Baseline Screenshots (1440px & 390px) | `CAPTURED` | `docs/evidence/frontend/baseline/current-auth-{desktop,mobile}.png` |
-| Concept 1 — Editorial Ledger (Initial, Mobile Overflow Fixed) | `VERIFIED_320_TO_1440` | `docs/design/concepts/concept-1-editorial-ledger.html` + updated `concept-1-workspace-mobile.png` |
-| Concept 2 — Graphite Instrument (Initial, Mobile Overflow Fixed) | `VERIFIED_320_TO_1440` | `docs/design/concepts/concept-2-graphite-instrument.html` + updated `concept-2-workspace-mobile.png` |
-| Concept 3 — Nordic Studio (Initial, Mobile Overflow Fixed) | `VERIFIED_320_TO_1440` | `docs/design/concepts/concept-3-nordic-studio.html` + updated `concept-3-workspace-mobile.png` |
-| **Refined Editorial Ledger Prototype (8 Views + Loading/Empty/Error)** | `READY_FOR_APPROVAL` | `docs/design/concepts/editorial-ledger-refined.html` |
-| Refined Editorial Ledger Evidence (15 Desktop/Mobile/State PNGs) | `CAPTURED_AND_INSPECTED` | `docs/evidence/frontend/refined-editorial/01..15-*.png` |
-| Design System Specification | `UPDATED_CP06` | `DESIGN.md` |
+| Screen / Component | Implemented | API Integrated | Browser Verified | Responsive (`320–1920px`) | Accessibility Verified | Performance Verified | Externally Reviewed |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Application Shell (`AppLayout` + `CommandPalette`) | `YES` | `YES` (`/auth/me`, `/auth/logout`) | `YES` | `YES` (6/6 viewports, 0 overflow) | `YES` (`Ctrl+K`, Escape, `:focus-visible`) | `YES` (`92.25 kB` gz main) | `PENDING` |
+| Authentication (`Authentication.tsx`) | `YES` | `YES` (login, register, verify, resend, forgot, reset, `/auth/config`, OIDC, reCAPTCHA v3) | `YES` | `YES` (6/6 viewports, 0 overflow) | `YES` (labels, alerts, focus) | `YES` (`303 ms` load) | `PENDING` |
+| Workspace & AI Brief Builder (`ShapeABrief.tsx`) | `YES` | `YES` (`/campaigns`, `/campaigns/analyze`, `POST /campaigns`) | `YES` | `YES` (6/6 viewports, 0 overflow) | `YES` (explicit confirm checkbox, alerts) | `YES` | `PENDING` |
+| Creator Discovery & Matching (`Creators.tsx`) | `YES` | `YES` (`/match`, `/campaigns`, YouTube + Instagram only, local-only shortlist) | `YES` | `YES` (6/6 viewports, 0 overflow) | `YES` (table/grid, ARIA groups) | `YES` | `PENDING` |
+| Creator Detail Drawer / Mobile Sheet (`GlassSheet`) | `YES` | `YES` (real scores & explanation, honest missing data) | `YES` | `YES` (desktop drawer + 390px bottom sheet) | `YES` (focus restore, Escape close) | `YES` | `PENDING` |
+| Campaign History (`MyBriefs.tsx`) | `YES` | `YES` (`GET /campaigns`) | `YES` | `YES` (6/6 viewports, 0 overflow) | `YES` | `YES` | `PENDING` |
+| Campaign Analytics (`Analytics.tsx`) | `YES` | `YES` (`/campaigns/{id}/analytics`, real formula-safe CSV export) | `YES` | `YES` (6/6 viewports, 0 overflow) | `YES` (estimated metrics labeled) | `YES` (lazy chunk `109.7 kB` gz) | `PENDING` |
+| Settings & Profile (`Settings.tsx`) | `YES` | `YES` (`PUT /auth/me`, `/auth/logout`, live motion & transparency prefs) | `YES` | `YES` (6/6 viewports, 0 overflow) | `YES` (reduced motion & solid glass tested) | `YES` | `PENDING` |
 
-## 8-View Refined Prototype Coverage (`editorial-ledger-refined.html`)
-
-| View / State | Prototype Status | Responsive (`320, 390, 768, 1024, 1440px`) | React Implementation (`frontend-ui/src/`) |
-| :--- | :---: | :---: | :---: |
-| 1. Authentication (Email, Remember-Me, Forgot Password, Google & Microsoft SSO, reCAPTCHA notice) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
-| 2. Workspace & Responsive Navigation (Desktop Rail + Mobile Slide-over Drawer) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
-| 3. AI Campaign Brief Builder (Split Editor + Structured Preview + Hairline Motion) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
-| 4. Creator Discovery & Matching (Search, Platform/Budget Filters, Sort, Table/Grid Switch, Shortlist) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
-| 5. Creator Detail Slide-over Drawer (Plain-language fit breakdown, pricing status, outreach copy) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
-| 6. Campaign History (`MyBriefs` status table & quick navigation) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
-| 7. Analytics Dashboard (KPI Strip + Inline SVG CPE-vs-Reach Scatter + Platform Bars) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
-| 8. Settings & Profile (Profile, Verified Email Badge, Connected SSO, Active Sessions Revoke) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
-| Interactive States (`Loading` skeletons, `Empty` Hairline state + Reset CTA, `Error` + Retry CTA) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
+## Visual Evidence (`docs/evidence/frontend/lavender-glass/`)
+- `01-auth-desktop-1440.png`, `02-auth-mobile-390.png`
+- `03-brief-builder-desktop-1440.png`, `14-brief-builder-mobile-390.png`
+- `04-creators-table-desktop-1440.png`, `05-creators-grid-desktop-1440.png`, `06-creator-drawer-desktop-1440.png`, `07-creator-sheet-mobile-390.png`, `08-creators-mobile-390.png`
+- `09-campaign-history-desktop-1440.png`
+- `10-analytics-desktop-1440.png`
+- `11-settings-desktop-1440.png`, `12-settings-reduced-solid-1440.png`
+- `13-command-palette-desktop-1440.png`

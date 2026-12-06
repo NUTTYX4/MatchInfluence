@@ -126,6 +126,19 @@
   - **Interactive Assertions:** Mobile slide-over drawer open/close (`sidebarOpen: true`), platform filter (`YouTube` -> `3` rows), Table-to-Grid layout switch (`3` cards) — **PASSED**
   - **Visual Evidence:** `15` refined PNGs saved under `docs/evidence/frontend/refined-editorial/` + `3` updated mobile PNGs under `docs/evidence/frontend/concepts/` (visually inspected).
 
+### Run 011 — `CP-07` Serene Logic: Lavender Glass Full-Stack E2E, 6-Viewport Responsive & Regression Suite (2026-12-06)
+- **Tested Branch:** `production/frontend-experience`
+- **Executed Commands & Outcomes:**
+  1. `cd frontend-ui && npm run lint` (`oxlint`): **PASSED** — `0 warnings, 0 errors` (`11ms`).
+  2. `cd frontend-ui && npm run build` (`tsc -b && vite build`): **PASSED** (`230ms`) — `index.js`: `309.37 kB` (`92.25 kB` gzipped), `index.css`: `33.46 kB` (`6.48 kB` gzipped), lazy `Analytics.js`: `381.16 kB` (`109.71 kB` gzipped).
+  3. `cd frontend-ui && npm audit --omit=dev`: **PASSED** — `0 vulnerabilities`.
+  4. `.\.venv\Scripts\pytest.exe -v` (isolated PostgreSQL 16 `matchinfluence_test_ci`): **PASSED** — `27 passed, 0 failed` (`19.70s`).
+  5. Full-Stack Isolated Headless Chrome CDP E2E (live FastAPI `uvicorn` serving `frontend-ui/dist`, isolated PostgreSQL 16 + temporary ChromaDB seeded with 3 real MiniLM-embedded YouTube/Instagram creators):
+     - **6-Viewport Overflow Matrix (`320×568`, `390×844`, `768×1024`, `1024×768`, `1440×900`, `1920×1080` × 6 screens):** **36 / 36 PASSED (`0` failures)**
+     - **Initial Page Load Performance:** `DOMContentLoaded = 302 ms`, `Load = 303 ms`
+     - **Functional E2E Assertions:** Registration & cookie login (`true`), session restoration across reload (`true`), real campaign brief creation & confirmation (`true`), real `/match` returning `3` YouTube/Instagram creators with `TikTok` absent (`hasTikTok: false`) and explicit `Pricing unavailable` (`true`), Table → Grid toggle (`3` cards), floating glass Detail Drawer open (`true`) + mobile 390px bottom sheet + Escape-to-close (`true`), Campaign History (`1` row), Analytics estimated metrics (`true`), Settings Reduced Motion (`data-motion="reduced"`) & Solid Glass (`data-transparency="reduced"`), Command Palette open (`true`), and real Logout redirect to Auth (`true`).
+     - **Visual Evidence:** `14` desktop & mobile PNGs saved and inspected under `docs/evidence/frontend/lavender-glass/`.
+
 ---
 
 ## External Provider Live Verification Matrix (Company Credentials Required)

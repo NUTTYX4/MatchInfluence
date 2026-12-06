@@ -200,7 +200,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', maxWidth: '100%', minWidth: 0 }}>
           {campaigns.length > 0 && (
             <select
               className="lg-select creators-select"

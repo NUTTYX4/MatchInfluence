@@ -59,9 +59,11 @@ export function Settings({ userProfile, onUpdateProfile, onLogout }: SettingsPro
   };
 
   const updatePrefs = (patch: Partial<UserPreferences>) => {
-    const next = { ...prefs, ...patch };
-    setPrefs(next);
-    savePreferences(next);
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      savePreferences(next);
+      return next;
+    });
     setPrefSaved(true);
     setTimeout(() => setPrefSaved(false), 2200);
   };
