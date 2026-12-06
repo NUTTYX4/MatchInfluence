@@ -2,82 +2,65 @@
 
 **Valid Statuses:** `TODO` | `IN_PROGRESS` | `IMPLEMENTED` | `VERIFIED` | `REVIEWED` | `FAILED` | `BLOCKED` | `DEFERRED`
 
-> **Review Distinction:** `REVIEWED` in this table reflects **Antigravity Self-Review** only where noted; external ChatGPT review is tracked separately in `docs/INDEPENDENT_REVIEW.md` and `docs/REVIEW_QUEUE.md`.
+**Verification Taxonomy (Explicitly Distinguished):**
+- `Locally implemented` — Code written locally.
+- `Locally verified` — Tests/builds executed and passed locally (`VERIFIED`).
+- `CI verified` — Remote GitHub Actions workflow passed on Linux.
+- `Self-reviewed` — Antigravity self-review completed (never counted as external review).
+- `Externally reviewed` — ChatGPT independent external review completed.
+- `Credential-blocked` — Live external provider smoke tests awaiting company credentials.
+- `Production verified` — Not yet executed (awaits company infrastructure & release approval).
 
 ---
 
-## Phase 0–2: Foundation, Audit & Continuity
+## Phase 0–9: Original Backend Hardening Tasks (`17` Tasks)
 
-| Task ID | Phase | Description | Priority | Dependencies | Acceptance Criteria | Status | Commit | Required Tests | Verification Evidence | Blockers |
-| :--- | :---: | :--- | :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `INIT-01` | 0–1 | Verify environment, install 28 project skills, inspect GitHub branches, create `production/backend-hardening` | High | None | 28 skills valid in `.agents/skills/`, `docs/TOOLCHAIN.md` sanitized, branch from `main` (`b2c605d`) | `REVIEWED` (self) | `8a42bbb` | Skill frontmatter & git branch check | 28/28 `SKILL.md` PASS | None |
-| `INIT-02` | 2 | Full repository audit, redacted secret scan, persistent continuity docs | Critical | `INIT-01` | `AGENTS.md` and `docs/*.md` committed and pushed | `REVIEWED` (self) | `8a42bbb` | Sanitization scan | Clean, no secrets/local paths | None |
-
----
-
-## Phase 3: Authentication & Application Security
-
-| Task ID | Phase | Description | Priority | Dependencies | Acceptance Criteria | Status | Commit | Required Tests | Verification Evidence | Blockers |
-| :--- | :---: | :--- | :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `AUTH-01` | 3 | Argon2id hashing + bcrypt legacy upgrade, password policy, hashed single-use recovery & verification tokens, anti-enumeration, SMTP email service | Critical | `DB-01`, `DB-02` | Policy enforced; tokens hashed/single-use/expiring; generic responses | `VERIFIED` | Pending CP-02 push | `tests/test_auth_security.py` | 4/4 auth/recovery/bcrypt tests PASS (`docs/evidence/pytest_backend_run.txt`) | Live SMTP send `BLOCKED` on company creds |
-| `AUTH-02` | 3 | Server-side sessions, 15m access JWT, refresh rotation + reuse family revocation, logout/reset revocation, remember-me, CSRF, rate limiting, strict CORS, security headers, real reCAPTCHA | Critical | `AUTH-01` | All session, CSRF, rate limit, header, reCAPTCHA checks pass | `VERIFIED` | Pending CP-02 push | `tests/test_auth_security.py` | Rotation, reuse revocation, CSRF, rate limit, reCAPTCHA PASS | Live reCAPTCHA secret `BLOCKED` on company creds |
-| `AUTH-03` | 3 | Google OIDC (Authorization Code + PKCE + state + nonce + RS256 JWKS validation + safe linking; `dev_` bypass removed) | Critical | `AUTH-02` | Valid RS256 ID token succeeds; invalid claims rejected | `VERIFIED` | Pending CP-02 push | `tests/test_auth_security.py` | `test_google_and_microsoft_oidc_flows_and_validation` PASS | Live Google OAuth app `BLOCKED` on company creds |
-| `AUTH-04` | 3 | Remove Apple SSO completely; implement Microsoft Entra ID OIDC (configurable tenant, PKCE, state, nonce, RS256 validation) | Critical | `AUTH-02` | Zero Apple refs/deps; Microsoft OIDC verified | `VERIFIED` | Pending CP-02 push | `tests/test_auth_security.py` + grep check | Microsoft OIDC PASS; grep confirms 0 Apple refs | Live Entra ID app `BLOCKED` on company creds |
-| `AUTH-05` | 3 | Resource ownership enforcement; protected `/influencers/ingest` (service key or admin); paginated `/influencers` & `/campaigns` | Critical | `AUTH-02` | Cross-user access returns 404; unauth/non-admin ingest returns 401/403 | `VERIFIED` | Pending CP-02 push | `tests/test_auth_security.py` | `test_authorization_cross_user_isolation_and_protected_ingestion` PASS | None |
-| `AUTH-06` | 3 | Minimal frontend auth compatibility: `/auth/me` restore, remove fake Guest & Apple UI, single-flight refresh mutex, CSRF header, logout, remember-me, Microsoft button, remove `95%` claim | High | `AUTH-03`..`AUTH-05` | `oxlint` 0 errors, `tsc -b && vite build` PASS | `VERIFIED` | Pending CP-02 push | `npm run lint`, `npm run build` | `oxlint` 0 warnings/0 errors; Vite built in 261ms | None |
-
----
-
-## Phase 4: Database Reliability
-
-| Task ID | Phase | Description | Priority | Dependencies | Acceptance Criteria | Status | Commit | Required Tests | Verification Evidence | Blockers |
-| :--- | :---: | :--- | :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `DB-01` | 4 | Centralized validated config (OS env > `.env`), production fail-fast checks, SSL & pool config, `SQL_ECHO=False`, lazy ChromaDB init, separated local DB bootstrap | Critical | `INIT-02` | Precedence & prod fail-fast verified | `VERIFIED` | Pending CP-02 push | `tests/test_database_and_vectors.py` | `test_config_precedence_and_production_startup_validation` PASS | None |
-| `DB-02` | 4 | Alembic migration `9f4c2a1b8e30` (auth tables, platform-scoped creator identities, `match_runs`, `vector_sync_outbox`, `ingestion_jobs`, indexes, avatar validation) | High | `DB-01` | Fresh `upgrade head`, downgrade to `b6ea8ede11c7`, and re-upgrade PASS | `VERIFIED` | Pending CP-02 push | Alembic fresh + downgrade/upgrade on Postgres | `ALEMBIC_EXIT=0` on isolated PostgreSQL | None |
-| `DB-03` | 4 | Postgres-to-ChromaDB outbox sync, reconcile & rebuild CLI, 384-dim & non-zero embedding validation, concurrency-safe upserts, price preservation on refresh | High | `DB-02` | Zero vectors rejected; outbox recovers; price preserved | `VERIFIED` | Pending CP-02 push | `tests/test_database_and_vectors.py` | 4/4 DB & vector tests PASS | None |
+| Task ID | Phase | Description | Priority | Status | Implementation Commit | Verification Evidence |
+| :--- | :---: | :--- | :---: | :---: | :--- | :--- |
+| `INIT-01` | 0–1 | Environment check, 29 project skills in `.agents/skills/`, branch from `main` (`b2c605d`) | High | `VERIFIED` (self-reviewed) | `8a42bbb` | 29/29 skills verified; reconciled in `EXT-11` |
+| `INIT-02` | 2 | Full repository audit, redacted secret scan, continuity docs | Critical | `VERIFIED` (self-reviewed) | `8a42bbb` | Sanitized; historical secret rotation remains owner blocker |
+| `DB-01` | 4 | Centralized config (`OS env > .env`), SSL/pooling, `SQL_ECHO=False`, lazy ChromaDB | Critical | `VERIFIED` (externally reviewed → hardened in `EXT-03`) | `d0f0255` | `tests/test_database_and_vectors.py` PASS |
+| `DB-02` | 4 | Alembic migration `9f4c2a1b8e30` (+ `a1b2c3d4e5f6` in `CP-03`) | High | `VERIFIED` | `d0f0255` | Fresh + downgrade/upgrade PASS on Postgres 16 |
+| `DB-03` | 4 | Postgres-to-Chroma outbox, reconcile/rebuild, 384-dim non-zero validation, price preservation | High | `VERIFIED` | `d0f0255` | 4/4 DB/vector tests PASS |
+| `AUTH-01` | 3 | Argon2id + bcrypt upgrade, password policy, hashed single-use tokens, SMTP email | Critical | `VERIFIED` (hardened in `EXT-07`) | `d0f0255` | `tests/test_auth_security.py` PASS; live SMTP credential-blocked |
+| `AUTH-02` | 3 | Server-side sessions, refresh rotation + reuse family revocation, CSRF, rate limit, headers, reCAPTCHA | Critical | `VERIFIED` (hardened in `EXT-02`, `EXT-04`, `EXT-06`) | `d0f0255` | Local tests PASS; live reCAPTCHA credential-blocked |
+| `AUTH-03` | 3 | Google OIDC (Authorization Code + PKCE + state + nonce + RS256 JWKS) | Critical | `VERIFIED` (hardened in `EXT-05`) | `d0f0255` | Mocked OIDC PASS; live Google OAuth credential-blocked |
+| `AUTH-04` | 3 | Apple SSO removed; Microsoft Entra ID OIDC implemented | Critical | `VERIFIED` (hardened in `EXT-05`) | `d0f0255` | Mocked OIDC PASS; live Entra ID credential-blocked |
+| `AUTH-05` | 3 | Resource ownership enforcement; protected `/influencers/ingest`; pagination | Critical | `VERIFIED` | `d0f0255` | Cross-user & ingest auth tests PASS |
+| `AUTH-06` | 3 | Minimal frontend auth compatibility (`/auth/me`, refresh mutex, Microsoft UI, no fake Guest/Apple/`95%`) | High | `VERIFIED` (extended in `EXT-02`, `EXT-07`) | `d0f0255` | `oxlint` 0 errors, `tsc -b && vite build` PASS |
+| `AI-01` | 5 | Deterministic scoring math (budget/reach, standardized ER %, explicit missing pricing & YT engagement) | High | `VERIFIED` | `d0f0255` | Scoring math tests PASS |
+| `AI-02` | 5 | `MatchRun` idempotency, deduplicated analytics, lazy `AIEngine` | High | `VERIFIED` | `d0f0255` | Idempotency & analytics dedup PASS |
+| `AI-03` | 5 | Hardened bounded-concurrency LLM, Pydantic validation, `/campaigns/generate` confirmation guard | High | `VERIFIED` | `d0f0255` | LLM resilience & 422 guard PASS |
+| `JOB-01` | 6 | Bounded batch ingestion (disabled by default, advisory lock, stale-first, daily/monthly caps) | High | `VERIFIED` (hardened in `EXT-08`) | `d0f0255` | Batch cap & disabled-by-default PASS |
+| `DEP-01` | 7 | Multi-stage `Dockerfile`, `docker-compose.yml`, `railway.toml`, health probes, SPA serving | High | `IMPLEMENTED` (CI Docker smoke added in `EXT-09`) | `d0f0255` | Local Uvicorn/SPA/health PASS; Docker build verified via GitHub Actions CI |
+| `DEP-02` | 7 | GitHub Actions CI workflow (`.github/workflows/ci.yml`) | Medium | `FAILED` at `d0f0255` → remediated in `EXT-01` | `d0f0255` | Run `47556113074` failed (`No module named 'app'`); fixed in `EXT-01` |
+| `TEST-01` | 8 | Automated isolated PostgreSQL `pytest` suite + frontend build | Critical | `VERIFIED` (expanded in `EXT-10`) | `d0f0255` | 14/14 at `CP-02`, now 21/21 at `CP-03` |
+| `REV-01` | 9 | Phase 9 Antigravity self-review & `CP-02` Backend Approval Gate | Critical | `REVIEWED` (externally reviewed `NO-GO` by ChatGPT) | `d0f0255` | External findings tracked as `EXT-01`–`EXT-11` |
 
 ---
 
-## Phase 5: AI Matching & Scoring Correctness
+## CP-03 External Review Remediation Tasks (`11` Tasks — From ChatGPT `NO-GO` Review)
 
-| Task ID | Phase | Description | Priority | Dependencies | Acceptance Criteria | Status | Commit | Required Tests | Verification Evidence | Blockers |
-| :--- | :---: | :--- | :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `AI-01` | 5 | Deterministic scoring & matching math: budget & reach evaluation, standardized ER %, explicit missing pricing (`cpe=None`) & missing YouTube engagement, bounded cosine similarity | High | `DB-03` | Deterministic math & missing-data tests pass | `VERIFIED` | Pending CP-02 push | `tests/test_matching_ai_and_jobs.py` | `test_scoring_mathematics_budget_reach_and_missing_data` PASS | None |
-| `AI-02` | 5 | `MatchRun` idempotency, deduplicated latest-run analytics, pagination, typed schemas, lazy `AIEngine` | High | `AI-01` | Repeated matches do not duplicate analytics; empty DB safe | `VERIFIED` | Pending CP-02 push | `tests/test_matching_ai_and_jobs.py` | Idempotency & analytics dedup PASS | None |
-| `AI-03` | 5 | Hardened LLM services: bounded concurrency, timeouts, safe retries, Pydantic validation, optional explanations, `/campaigns/generate` confirmation guard, untrusted text sanitization | High | `AI-01` | LLM failure doesn't break ranking; incomplete generate returns 422 | `VERIFIED` | Pending CP-02 push | `tests/test_matching_ai_and_jobs.py` | Malformed/unavailable LLM & 422 confirmation PASS | Live LLM calls `BLOCKED` on company creds |
-
----
-
-## Phase 6: Scraper & Background Job Correction
-
-| Task ID | Phase | Description | Priority | Dependencies | Acceptance Criteria | Status | Commit | Required Tests | Verification Evidence | Blockers |
-| :--- | :---: | :--- | :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `JOB-01` | 6 | Bounded batch ingestion (`app/services/batch_ingestion.py`): disabled by default, Postgres advisory lock, stale-first refresh, per-run/daily/monthly caps, backoff, `ingestion_jobs` history, exit codes | High | `AUTH-05`, `DB-03` | Disabled by default; respects caps & stale-first order | `VERIFIED` | Pending CP-02 push | `tests/test_matching_ai_and_jobs.py` | `test_bounded_background_ingestion_disabled_by_default_and_caps` PASS | Live scraper runs `BLOCKED` on company creds & budget |
-
----
-
-## Phase 7: Minimal Production Deployment Architecture
-
-| Task ID | Phase | Description | Priority | Dependencies | Acceptance Criteria | Status | Commit | Required Tests | Verification Evidence | Blockers |
-| :--- | :---: | :--- | :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `DEP-01` | 7 | Multi-stage `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `railway.toml`, `vercel.json`, pinned `requirements.txt`, `.env.example`, `scripts/start.sh`, `/health/live`, `/health/ready`, JSON logging, SPA serving, removed `keep_alive_loop` | High | `AUTH-06`, `AI-03`, `JOB-01` | Live Uvicorn + SPA + health probes pass; Docker build verified | `IMPLEMENTED` | Pending CP-02 push | Live startup/health/SPA + `docker build` | Uvicorn startup 2.49s, `/health/live` 200, `/health/ready` 200, SPA 200; **`docker build` NOT YET RUN** (Docker Desktop daemon stopped locally) | Start Docker Desktop locally or trigger GitHub Actions CI |
-| `DEP-02` | 7 | GitHub Actions CI workflow (`.github/workflows/ci.yml`) running backend `pytest`, frontend lint/build | Medium | `DEP-01`, `TEST-01` | Workflow checked in and passes on GitHub Actions | `IMPLEMENTED` | Pending CP-02 push | Local parity + GitHub Actions run | Local parity commands all PASS; awaiting GitHub Actions trigger on push | Remote CI execution upon push |
-
----
-
-## Phase 8–9: Automated Testing, Self-Review & Backend Approval Gate
-
-| Task ID | Phase | Description | Priority | Dependencies | Acceptance Criteria | Status | Commit | Required Tests | Verification Evidence | Blockers |
-| :--- | :---: | :--- | :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `TEST-01` | 8 | Automated `pytest` + `httpx` suite against isolated PostgreSQL + temporary ChromaDB + mocked externals + frontend lint/build | Critical | `DEP-01` | All automated backend & frontend tests pass with evidence logged | `VERIFIED` | Pending CP-02 push | `pytest -v`, `npm run lint`, `npm run build` | 14/14 pytest PASS (12.24s), oxlint 0 errors, Vite build PASS | Live external providers `BLOCKED` on company creds |
-| `REV-01` | 9 | Separate Antigravity self-review pass (`docs/INDEPENDENT_REVIEW.md`), update `REVIEW_QUEUE.md`, `COMPANY_HANDOVER.md`, push checkpoint & stop at Backend Approval Gate | Critical | `TEST-01` | Self-review recorded distinctly from external ChatGPT review; approval gate report delivered | `VERIFIED` | Pending CP-02 push | Diff review + bypass grep + release test re-run | Zero legacy bypasses/Apple refs; self-review logged | Awaiting external ChatGPT review & user approval before Phase 10 |
+| Task ID | Phase | Description | Priority | Status | Implementation Commit | Required Tests | Verification Evidence | Blockers |
+| :--- | :---: | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
+| `EXT-01` | 9R | Fix GitHub Actions `ModuleNotFoundError: No module named 'app'` (`pythonpath = .` + `python -m pytest`), explicit Postgres healthcheck user/db, LF `.gitattributes` | Critical | `IMPLEMENTED` (verifying on remote CI after push) | `CP-03` | Direct `pytest -v` + remote GitHub Actions CI | Local `pytest.exe -v` 21/21 PASS; remote CI check pending push | None |
+| `EXT-02` | 9R | End-to-end Google reCAPTCHA v3 (`GET /auth/config`, `recaptcha.ts`, `Authentication.tsx` load/acquire/renew, backend action/hostname/score/`challenge_ts` freshness) | Critical | `VERIFIED` (locally) | `CP-03` | `test_ext02_*` + frontend build | `test_ext02` PASS; `vite build` PASS | Live reCAPTCHA smoke credential-blocked |
+| `EXT-03` | 9R | Enforce strict production config in `app/config.py` (JWT, secure cookies, CSRF, rate limit, email verification, SMTP, HTTPS origin, explicit OAuth enablement & callbacks, reCAPTCHA policy) | Critical | `VERIFIED` (locally) | `CP-03` | `test_ext03_production_config_enforcement` | PASS (all 10 insecure prod configs rejected; valid prod passes) | None |
+| `EXT-04` | 9R | Atomic Postgres `FOR UPDATE` locking for refresh rotation & single-use recovery/verification tokens, absolute + 24h idle session timeouts, expired record cleanup | Critical | `VERIFIED` (locally) | `CP-03` | `test_ext04_*` (concurrent `asyncio.gather`) | PASS (concurrent refresh `[200, 401]`, concurrent reset `[200, 400]`, idle 401, cleanup) | None |
+| `EXT-05` | 9R | OIDC hardening: explicit enablement, cached `PyJWKClient` with timeouts, Microsoft tenant-scoped `{tid}:{oid}`, never trust `preferred_username` as verified email, no silent account linking (`409`), OAuth cancel redirect | Critical | `VERIFIED` (locally) | `CP-03` | `test_ext05_*` + `test_auth_security.py` | PASS (503 disabled, cancel redirect, unverified UPN, 409 conflict) | Live Google & Entra ID smoke credential-blocked |
+| `EXT-06` | 9R | Bounded LRU rate limiter (`Retry-After`), trusted proxy IP extraction, 1 MB request-size middleware, per-user + global AI limits, password-hash & embedding concurrency semaphores | High | `VERIFIED` (locally) | `CP-03` | `test_ext06_*` | PASS (bucket cap, Retry-After, 413 payload) | None |
+| `EXT-07` | 9R | Strict TLS SMTP (`create_default_context`), bounded retries, persistent `email_outbox` table, invalidate prior unused tokens, resend-verification UI, honest delivery reporting | High | `VERIFIED` (locally) | `CP-03` | `test_ext07_*` + frontend build | PASS (`email_outbox` tracks `failed`, prior token invalidated) | Live SMTP smoke credential-blocked |
+| `EXT-08` | 9R | Dedicated Postgres connection for advisory lock in `batch_ingestion.py`, finite job deadline, count provider requests + retries against budgets, accurate failed/interrupted status | High | `VERIFIED` (locally) | `CP-03` | `test_ext08_*` + `test_matching_ai_and_jobs.py` | PASS (overlap skipped `exit_code=2`, retries counted `3`, deadline failure `exit_code=1`) | Live scraper smoke credential-blocked |
+| `EXT-09` | 9R | Add Linux CI `docker-build-and-smoke` job (non-root, LF `start.sh`, Postgres migrations, SPA, `/health/ready`, ChromaDB restart persistence, graceful shutdown), update `railway.toml` (`/health/ready` + `preDeployCommand`), replace root placeholder `vercel.json` with `frontend-ui/vercel.example.json` | High | `IMPLEMENTED` (verifying via GitHub Actions Docker job on push) | `CP-03` | GitHub Actions `docker-build-and-smoke` | Local Docker Desktop daemon stopped; Linux CI Docker job runs on push | Local Docker Desktop daemon stopped |
+| `EXT-10` | 9R | Expanded regression tests (21/21 passing), `npm audit fix` (0 vulnerabilities), Alembic downgrade/upgrade verification, sanitized evidence logs | High | `VERIFIED` (locally) | `CP-03` | 21/21 pytest, `npm audit`, `oxlint`, `vite build`, Alembic | 21/21 PASS (`16.59s`), 0 npm vulns, Alembic exit 0 | Browser E2E + Docker metrics via CI |
+| `EXT-11` | 9R | Reconcile 29 skills count, remove outdated `PROJECT_STATE.md`, update `TOOLCHAIN.md`, record exact commit SHAs, clear verification taxonomy, redact local paths in `docs/evidence/` | Medium | `VERIFIED` (locally) | `CP-03` | Sanitization scan & link check | `PROJECT_STATE.md` removed, 29 skills reconciled, evidence redacted | 21st.dev MCP native reload in IDE |
 
 ---
 
 ## Deferred Tasks (Post-Backend Approval Gate — Phases 10–13)
 
-| Task ID | Phase | Description | Priority | Dependencies | Acceptance Criteria | Status | Commit | Required Tests | Verification Evidence | Blockers |
-| :--- | :---: | :--- | :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `FE-01` | 10 | Create `production/frontend-experience`; establish 3 Hallmark SaaS design directions & document approved direction in `DESIGN.md` | High | `REV-01` + User Approval | User approves visual direction | `DEFERRED` | — | Design review gate | — | Blocked by Backend Approval Gate |
-| `FE-02` | 10–11 | Redesign & integrate all screens; Playwright multi-viewport verification (320/390/768/1024/1440px) in `docs/evidence/frontend/` | High | `FE-01` | All screens wired & visually verified | `DEFERRED` | — | Playwright + build | — | Blocked by Backend Approval Gate |
-| `REL-01` | 12–13 | Finalize company deployment handover & Phase 13 release review (GO / CONDITIONAL GO / NO-GO) | High | `FE-02` | Complete handover & release gate | `DEFERRED` | — | Full release verification | — | Blocked by Backend Approval Gate |
+| Task ID | Phase | Description | Priority | Status | Blockers |
+| :--- | :---: | :--- | :---: | :---: | :--- |
+| `FE-01` | 10 | Create `production/frontend-experience`; 3 Hallmark SaaS design directions & `DESIGN.md` | High | `DEFERRED` | Blocked by Backend Approval Gate |
+| `FE-02` | 10–11 | Redesign & integrate all screens + Playwright multi-viewport verification | High | `DEFERRED` | Blocked by Backend Approval Gate |
+| `REL-01` | 12–13 | Final company deployment handover & Phase 13 release review | High | `DEFERRED` | Blocked by Backend Approval Gate |

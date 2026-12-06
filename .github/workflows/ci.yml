@@ -19,13 +19,14 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres -d matchinfluence_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
       ENVIRONMENT: test
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/matchinfluence_test
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/matchinfluence_test
       JWT_SECRET_KEY: ci-test-secret-key-at-least-32-characters-long
       INTERNAL_INGEST_API_KEY: ci-internal-ingest-key-32-chars-minimum
       RECAPTCHA_ENABLED: "false"
@@ -41,9 +42,13 @@ jobs:
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu
           pip install -r requirements.txt pytest==8.3.5 pytest-asyncio==0.26.0 asgi-lifespan==2.1.0
       - name: Run Alembic migrations on fresh PostgreSQL
-        run: alembic upgrade head
+        run: python -m alembic upgrade head
+      - name: Verify Alembic downgrade and re-upgrade
+        run: |
+          python -m alembic downgrade b6ea8ede11c7
+          python -m alembic upgrade head
       - name: Run pytest suite
-        run: pytest -v
+        run: python -m pytest -v
 
   frontend-build:
     runs-on: ubuntu-latest
@@ -60,3 +65,64 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  docker-build-and-smoke:
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production Docker image (CPU-only, multi-stage)
+        run: |
+          docker build -t matchinfluence:ci .
+          docker images matchinfluence:ci --format "IMAGE={{.Repository}}:{{.Tag}} SIZE={{.Size}}"
+      - name: Run container smoke test with PostgreSQL, migrations, SPA, health, and restart persistence
+        run: |
+          docker network create mi-ci-net
+          docker run -d --name mi-pg --network mi-ci-net \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=matchinfluence \
+            postgres:16-alpine
+          for i in $(seq 1 20); do
+            docker exec mi-pg pg_isready -U postgres -d matchinfluence && break
+            sleep 1
+          done
+          docker volume create mi-chroma-ci
+          # Verify non-root user and LF line endings on start.sh
+          docker run --rm matchinfluence:ci id -u | grep -qx "10001"
+          docker run --rm matchinfluence:ci sh -c 'head -n 1 /app/scripts/start.sh | od -c' | grep -vq '\\r'
+          # Run production migrations in container
+          docker run --rm --network mi-ci-net \
+            -e ENVIRONMENT=development \
+            -e DATABASE_URL=postgresql+asyncpg://postgres:postgres@mi-pg:5432/matchinfluence \
+            -e JWT_SECRET_KEY=ci-docker-smoke-secret-key-at-least-32-chars \
+            matchinfluence:ci python -m alembic upgrade head
+          # Start app container with persistent ChromaDB volume
+          docker run -d --name mi-app --network mi-ci-net -p 8000:8000 \
+            -v mi-chroma-ci:/data/chroma \
+            -e ENVIRONMENT=development \
+            -e DATABASE_URL=postgresql+asyncpg://postgres:postgres@mi-pg:5432/matchinfluence \
+            -e JWT_SECRET_KEY=ci-docker-smoke-secret-key-at-least-32-chars \
+            -e ALLOWED_ORIGINS=http://localhost:8000 \
+            -e FRONTEND_URL=http://localhost:8000 \
+            -e CHROMA_DB_PATH=/data/chroma \
+            -e ENABLE_BACKGROUND_INGESTION=false \
+            matchinfluence:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/health/live && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/health/live
+          curl -fsS http://127.0.0.1:8000/health/ready | grep -q '"status":"ready"'
+          curl -fsS http://127.0.0.1:8000/ | grep -qi '<!doctype html>'
+          # Verify ChromaDB volume write & persistence across container restart
+          docker exec mi-app sh -c 'echo "persisted-ok" > /data/chroma/.ci_persist_check'
+          docker restart mi-app
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/health/ready && break
+            sleep 1
+          done
+          docker exec mi-app cat /data/chroma/.ci_persist_check | grep -qx "persisted-ok"
+          # Graceful shutdown check
+          docker stop -t 15 mi-app
+          docker rm -f mi-app mi-pg
+          docker volume rm mi-chroma-ci
+          docker network rm mi-ci-net

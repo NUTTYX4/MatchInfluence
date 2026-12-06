@@ -37,5 +37,21 @@
 
 ## Section 2: External Reviewer Findings (ChatGPT)
 
-- **Status:** `AWAITING_EXTERNAL_REVIEW`
-- **Findings:** None recorded yet.
+### External Review #1 — `CP-02` (`d0f025592557078245cc887848f20dec86f77ecd`) — 2026-12-06
+- **Reviewer:** ChatGPT (Independent External Technical Review)
+- **Reviewed Commit:** `d0f025592557078245cc887848f20dec86f77ecd` (`production/backend-hardening`)
+- **CI Run Inspected:** https://github.com/NUTTYX4/MatchInfluence/actions/runs/47556113074
+- **Release Decision:** **`NO-GO`** for Backend Approval Gate at `CP-02`.
+- **Confirmed Findings & Remediation Task IDs:**
+  - `EXT-01` — Confirmed GitHub Actions backend test failure (`ModuleNotFoundError: No module named 'app'`), Postgres service healthcheck user/db flags, and Action runtime warnings.
+  - `EXT-02` — Incomplete end-to-end reCAPTCHA client integration in `Authentication.tsx` and backend validation of hostname/action/score/freshness.
+  - `EXT-03` — Production configuration enforcement (`app/config.py`: require CSRF, rate limiting, email verification, SMTP/email, trusted public origin, explicit OAuth enablement & callback URLs, reCAPTCHA policy).
+  - `EXT-04` — Authentication concurrency (atomic PostgreSQL transactions/row locking for refresh rotation, recovery/verification token consumption, session absolute+idle lifetimes, cleanup).
+  - `EXT-05` — Google & Microsoft OIDC hardening (tenant-scoped uniqueness, strict email ownership/explicit linking, never auto-trust `preferred_username` as verified email, JWKS caching/timeouts, error/cancellation handling).
+  - `EXT-06` — Request limits & proxy security (bounded rate-limiter storage & cleanup, trusted reverse-proxy `X-Forwarded-For` handling, per-user/global AI limits, request-size limits, password-hash/model concurrency limits, `Retry-After`).
+  - `EXT-07` — Reliable transactional email (strict TLS cert validation, persistent email outbox or bounded retries, resend-verification UI, token invalidation, never report success when delivery fails).
+  - `EXT-08` — Background jobs & API budgets (dedicated DB connection for Postgres advisory lock, finite job deadline, count provider requests & retries, accurate failed/interrupted status).
+  - `EXT-09` — Docker & deployment verification (add CI Docker build + non-root container smoke test + restart persistence + LF `start.sh` + Railway readiness check + Vercel split-deploy config & docs).
+  - `EXT-10` — Expanded verification evidence (concurrent refresh/recovery tests, existing-data migration test, browser E2E auth test with mocked providers, dependency vulnerability scans, real benchmarks).
+  - `EXT-11` — Documentation & skill inventory reconciliation (29 skills count, supersede/remove outdated `PROJECT_STATE.md`, exact commit hashes, status taxonomy, redact local paths from evidence).
+- **Status:** `IN_REMEDIATION` (`CP-03` in progress).

@@ -1,13 +1,15 @@
+import asyncio
 import hashlib
 import hmac
 import logging
+import math
 import re
 import secrets
 import time
 import uuid
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from datetime import datetime, timedelta, timezone
-from typing import Deque, Dict, Optional
+from typing import Deque, Optional
 
 import bcrypt
 import httpx
@@ -15,16 +17,25 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from fastapi import Depends, HTTPException, Request, Response, status
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import get_db
-from app.models.user import User, UserSession
+from app.models.user import AuthToken, User, UserSession
 
 logger = logging.getLogger(__name__)
 
 _argon2_hasher = PasswordHasher()
+_password_hash_sem: Optional[asyncio.Semaphore] = None
+
+
+def _get_password_hash_sem() -> asyncio.Semaphore:
+    global _password_hash_sem
+    if _password_hash_sem is None:
+        _password_hash_sem = asyncio.Semaphore(max(1, settings.PASSWORD_HASH_MAX_CONCURRENCY))
+    return _password_hash_sem
+
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
 _DATA_IMAGE_RE = re.compile(r"^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$")
@@ -36,12 +47,16 @@ def utcnow() -> datetime:
 
 
 # ==========================================
-# Password Hashing (Argon2id + Legacy bcrypt)
+# Password Hashing (Argon2id + Legacy bcrypt, Concurrency-Bounded)
 # ==========================================
 
 def get_password_hash(password: str) -> str:
-    """Hash a password using Argon2id."""
     return _argon2_hasher.hash(password)
+
+
+async def get_password_hash_async(password: str) -> str:
+    async with _get_password_hash_sem():
+        return await asyncio.to_thread(_argon2_hasher.hash, password)
 
 
 def is_legacy_bcrypt_hash(hashed_password: str) -> bool:
@@ -49,7 +64,6 @@ def is_legacy_bcrypt_hash(hashed_password: str) -> bool:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify password against Argon2id or legacy bcrypt hash."""
     if not hashed_password:
         return False
     if is_legacy_bcrypt_hash(hashed_password):
@@ -66,6 +80,11 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
+async def verify_password_async(plain_password: str, hashed_password: str) -> bool:
+    async with _get_password_hash_sem():
+        return await asyncio.to_thread(verify_password, plain_password, hashed_password)
+
+
 def password_needs_rehash(hashed_password: str) -> bool:
     if is_legacy_bcrypt_hash(hashed_password):
         return True
@@ -76,7 +95,6 @@ def password_needs_rehash(hashed_password: str) -> bool:
 
 
 def validate_password_strength(password: str) -> str:
-    """Consistent server-side password policy."""
     if not password or len(password) < 10:
         raise ValueError("Password must be at least 10 characters long.")
     if len(password) > 128:
@@ -200,7 +218,6 @@ def set_auth_cookies(
         max_age=refresh_max_age,
         path="/auth",
     )
-    # Readable by JS for double-submit CSRF header
     response.set_cookie(
         key="csrf_token",
         value=csrf_token,
@@ -240,50 +257,84 @@ def verify_csrf(request: Request) -> None:
 
 
 # ==========================================
-# Sliding-Window Rate Limiter
+# Bounded Sliding-Window Rate Limiter & Trusted Proxy IP (EXT-06)
 # ==========================================
 
-class InMemoryRateLimiter:
-    def __init__(self) -> None:
-        self._buckets: Dict[str, Deque[float]] = defaultdict(deque)
+class BoundedRateLimiter:
+    """
+    Bounded LRU sliding-window rate limiter with periodic cleanup and Retry-After headers.
+    Prevents unbounded memory growth under IP-spoofing or high-cardinality traffic.
+    """
+
+    def __init__(self, max_buckets: int = 10_000) -> None:
+        self._max_buckets = max(100, max_buckets)
+        self._buckets: OrderedDict[str, Deque[float]] = OrderedDict()
 
     def reset(self) -> None:
         self._buckets.clear()
+
+    def bucket_count(self) -> int:
+        return len(self._buckets)
 
     def check(self, key: str, max_requests: int, window_seconds: int) -> None:
         if not settings.RATE_LIMIT_ENABLED:
             return
         now = time.monotonic()
-        bucket = self._buckets[key]
         cutoff = now - window_seconds
+
+        bucket = self._buckets.get(key)
+        if bucket is None:
+            while len(self._buckets) >= self._max_buckets:
+                self._buckets.popitem(last=False)
+            bucket = deque()
+            self._buckets[key] = bucket
+        else:
+            self._buckets.move_to_end(key)
+
         while bucket and bucket[0] <= cutoff:
             bucket.popleft()
+
         if len(bucket) >= max_requests:
+            retry_after = max(1, int(math.ceil(bucket[0] + window_seconds - now)))
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Too many requests. Please wait before trying again.",
+                headers={"Retry-After": str(retry_after)},
             )
         bucket.append(now)
 
 
-rate_limiter = InMemoryRateLimiter()
+rate_limiter = BoundedRateLimiter(max_buckets=settings.RATE_LIMIT_MAX_BUCKETS)
 
 
 def client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
-
-
-# ==========================================
-# Server-Side reCAPTCHA Verification
-# ==========================================
-
-async def verify_recaptcha_token(token: Optional[str], remote_ip: Optional[str] = None) -> bool:
     """
-    Verify Google reCAPTCHA token server-side.
-    Never accepts hardcoded dev bypass strings.
+    Extract client IP safely. Only trusts X-Forwarded-For when the direct peer is
+    a configured trusted proxy (or TRUST_ALL_PROXIES=true behind Railway edge).
+    """
+    peer_ip = request.client.host if request.client else "unknown"
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded and (settings.TRUST_ALL_PROXIES or peer_ip in settings.trusted_proxy_ips_set):
+        # Take the left-most client IP from trusted proxy chain
+        candidate = forwarded.split(",")[0].strip()
+        if candidate:
+            return candidate[:64]
+    return peer_ip[:64]
+
+
+# ==========================================
+# Server-Side Google reCAPTCHA v3 Verification (EXT-02)
+# ==========================================
+
+async def verify_recaptcha_token(
+    token: Optional[str],
+    expected_action: Optional[str] = None,
+    remote_ip: Optional[str] = None,
+) -> bool:
+    """
+    Verify Google reCAPTCHA v3 token server-side:
+    - Never accepts hardcoded dev bypass strings.
+    - Checks success, minimum score, expected action, allowed hostname, and challenge_ts freshness.
     """
     if not settings.RECAPTCHA_ENABLED:
         return True
@@ -305,11 +356,36 @@ async def verify_recaptcha_token(token: Optional[str], remote_ip: Optional[str] 
             resp = await client.post(settings.RECAPTCHA_VERIFY_URL, data=payload)
             resp.raise_for_status()
             data = resp.json()
+
         if not data.get("success", False):
             return False
+
         score = data.get("score")
         if score is not None and float(score) < settings.RECAPTCHA_MIN_SCORE:
+            logger.warning("reCAPTCHA rejected due to low score: %s", score)
             return False
+
+        if expected_action and data.get("action") and data.get("action") != expected_action:
+            logger.warning("reCAPTCHA action mismatch: expected=%s got=%s", expected_action, data.get("action"))
+            return False
+
+        hostname = (data.get("hostname") or "").strip().lower()
+        allowed_hosts = settings.recaptcha_allowed_hostnames_list
+        if hostname and allowed_hosts and hostname not in allowed_hosts:
+            logger.warning("reCAPTCHA hostname mismatch: %s not in %s", hostname, allowed_hosts)
+            return False
+
+        challenge_ts = data.get("challenge_ts")
+        if challenge_ts:
+            try:
+                ts_dt = datetime.fromisoformat(str(challenge_ts).replace("Z", "+00:00"))
+                age_seconds = (utcnow() - ts_dt).total_seconds()
+                if age_seconds > settings.RECAPTCHA_MAX_AGE_SECONDS or age_seconds < -30:
+                    logger.warning("reCAPTCHA token failed freshness check (age=%.1fs)", age_seconds)
+                    return False
+            except ValueError:
+                return False
+
         return True
     except Exception as exc:
         logger.error("reCAPTCHA verification error: %s", exc)
@@ -317,8 +393,39 @@ async def verify_recaptcha_token(token: Optional[str], remote_ip: Optional[str] 
 
 
 # ==========================================
+# Session Cleanup Helper (EXT-04)
+# ==========================================
+
+async def cleanup_expired_auth_records(db: AsyncSession, retention_days: int = 7) -> dict:
+    """Purge expired/revoked sessions and expired/used auth tokens older than retention window."""
+    cutoff = utcnow() - timedelta(days=retention_days)
+    sess_res = await db.execute(
+        delete(UserSession).where(
+            or_(UserSession.expires_at < cutoff, UserSession.revoked_at < cutoff)
+        )
+    )
+    tok_res = await db.execute(
+        delete(AuthToken).where(
+            or_(AuthToken.expires_at < cutoff, AuthToken.used_at < cutoff)
+        )
+    )
+    await db.commit()
+    return {
+        "sessions_deleted": int(sess_res.rowcount or 0),
+        "tokens_deleted": int(tok_res.rowcount or 0),
+    }
+
+
+# ==========================================
 # FastAPI Auth Dependencies
 # ==========================================
+
+def is_session_idle_expired(session: UserSession, now: datetime) -> bool:
+    last_act = session.last_activity_at or session.created_at
+    if last_act.tzinfo is None:
+        last_act = last_act.replace(tzinfo=timezone.utc)
+    return (now - last_act) > timedelta(minutes=settings.SESSION_IDLE_TIMEOUT_MINUTES)
+
 
 async def get_current_user(
     request: Request,
@@ -369,7 +476,7 @@ async def get_current_user(
         )
     )
     active_session = session_result.scalar_one_or_none()
-    if not active_session:
+    if not active_session or is_session_idle_expired(active_session, now):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session is no longer active.",
@@ -391,15 +498,11 @@ async def require_admin_or_ingest_service(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> str:
-    """
-    Authorize internal ingestion endpoints via dedicated X-Internal-API-Key OR an authenticated admin user.
-    """
     provided_key = request.headers.get("X-Internal-API-Key", "")
     configured_key = settings.INTERNAL_INGEST_API_KEY
     if configured_key and provided_key and hmac.compare_digest(provided_key, configured_key):
         return "service:internal-ingest"
 
-    # Fall back to authenticated admin user
     user = await get_current_user(request, db)
     if user.role != "admin":
         raise HTTPException(

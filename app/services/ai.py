@@ -10,7 +10,15 @@ logger = logging.getLogger(__name__)
 
 _model_lock = threading.Lock()
 _model = None
+_embedding_sem: Optional[asyncio.Semaphore] = None
 _embedding_override: Optional[Callable[[str], Awaitable[List[float]]]] = None
+
+
+def _get_embedding_sem() -> asyncio.Semaphore:
+    global _embedding_sem
+    if _embedding_sem is None:
+        _embedding_sem = asyncio.Semaphore(max(1, settings.EMBEDDING_MAX_CONCURRENCY))
+    return _embedding_sem
 
 
 def set_embedding_override(fn: Optional[Callable[[str], Awaitable[List[float]]]]) -> None:
@@ -69,8 +77,9 @@ class AIEngine:
         if not cleaned_text:
             raise ValueError("Cannot generate embedding for empty text.")
 
-        if _embedding_override is not None:
-            vec = await _embedding_override(cleaned_text)
-            return validate_embedding(vec)
+        async with _get_embedding_sem():
+            if _embedding_override is not None:
+                vec = await _embedding_override(cleaned_text)
+                return validate_embedding(vec)
 
-        return await asyncio.to_thread(AIEngine._get_embedding_sync, cleaned_text)
+            return await asyncio.to_thread(AIEngine._get_embedding_sync, cleaned_text)

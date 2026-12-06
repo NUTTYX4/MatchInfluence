@@ -17,6 +17,7 @@ from sqlalchemy.orm import selectinload
 from app.config import settings
 from app.core.security import (
     get_current_user_id,
+    rate_limiter,
     require_admin_or_ingest_service,
     verify_csrf,
 )
@@ -94,6 +95,24 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "X-CSRF-Token", "X-Internal-API-Key"],
 )
+
+
+@app.middleware("http")
+async def request_size_limit_middleware(request: Request, call_next):
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > settings.MAX_REQUEST_BODY_BYTES:
+                return JSONResponse(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    content={"detail": "Request payload exceeds maximum allowed size."},
+                )
+        except ValueError:
+            return JSONResponse(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                content={"detail": "Invalid Content-Length header."},
+            )
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -199,6 +218,8 @@ async def analyze_campaign_brief(
     current_user_id: UUID = Depends(get_current_user_id),
 ):
     verify_csrf(request)
+    rate_limiter.check(f"ai-analyze:user:{current_user_id}", max_requests=20, window_seconds=300)
+    rate_limiter.check("ai-analyze:global", max_requests=200, window_seconds=300)
     return await analyze_brief_intent(payload.prompt)
 
 
@@ -215,6 +236,8 @@ async def generate_campaign(
     the user, returns 422 with the extracted draft so the user can confirm.
     """
     verify_csrf(request)
+    rate_limiter.check(f"ai-generate:user:{current_user_id}", max_requests=15, window_seconds=300)
+    rate_limiter.check("ai-generate:global", max_requests=150, window_seconds=300)
     extracted = await extract_campaign_parameters(payload.prompt)
 
     niche = payload.niche or extracted.get("niche")
@@ -325,6 +348,8 @@ async def match_influencers(
     current_user_id: UUID = Depends(get_current_user_id),
 ):
     verify_csrf(request)
+    rate_limiter.check(f"ai-match:user:{current_user_id}", max_requests=20, window_seconds=300)
+    rate_limiter.check("ai-match:global", max_requests=200, window_seconds=300)
     try:
         match_run_id, results = await MatchingOrchestrator.find_best_matches(db, payload, current_user_id)
         return MatchRunResponse(

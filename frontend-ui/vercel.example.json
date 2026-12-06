@@ -1,0 +1,12 @@
+{
+  "_comment": "OPTIONAL SPLIT-DEPLOYMENT TEMPLATE ONLY (Primary deployment is Railway single-service via railway.toml). Place in frontend-ui/vercel.json and replace YOUR_RAILWAY_BACKEND_HOST before deploying frontend separately to Vercel.",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/auth/:path*", "destination": "https://YOUR_RAILWAY_BACKEND_HOST/auth/:path*" },
+    { "source": "/campaigns/:path*", "destination": "https://YOUR_RAILWAY_BACKEND_HOST/campaigns/:path*" },
+    { "source": "/influencers/:path*", "destination": "https://YOUR_RAILWAY_BACKEND_HOST/influencers/:path*" },
+    { "source": "/match", "destination": "https://YOUR_RAILWAY_BACKEND_HOST/match" },
+    { "source": "/health/:path*", "destination": "https://YOUR_RAILWAY_BACKEND_HOST/health/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

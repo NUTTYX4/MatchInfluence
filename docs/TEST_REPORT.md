@@ -30,6 +30,32 @@
   6. `docker build`
      - **Result:** **SKIPPED / BLOCKED LOCALLY** — Docker Desktop daemon (`dockerDesktopLinuxEngine`) is not running on the host machine. Must be verified once Docker Desktop is started or via GitHub Actions CI.
 
+### Run 003 — Remote GitHub Actions CI on `CP-02` (`d0f0255`) — 2026-12-06
+- **CI Run:** https://github.com/NUTTYX4/MatchInfluence/actions/runs/47556113074
+- **Tested Revision:** `d0f025592557078245cc887848f20dec86f77ecd`
+- **Environment:** GitHub Actions `ubuntu-latest`, Python 3.11, PostgreSQL 16-alpine, Node 22
+- **Results:**
+  - `frontend-build`: **PASSED**
+  - `backend-tests` dependency installation: **PASSED**
+  - `backend-tests` fresh PostgreSQL `alembic upgrade head`: **PASSED**
+  - `backend-tests` `pytest -v`: **FAILED** (`ModuleNotFoundError: No module named 'app'` — `pytest` invoked without `python -m pytest` or `pythonpath = .`)
+- **Tracked Under:** `EXT-01`
+
+### Run 004 — Local `CP-03` External Review Remediation Suite (2026-12-06)
+- **Tested Revision:** `CP-03` working tree on `production/backend-hardening` (based on `d0f0255`)
+- **Environment:** Windows 11, Python 3.11.9 (`.venv`), PostgreSQL 16 (`matchinfluence_test_ci`), temporary ChromaDB, Node v24.17.0
+- **Executed Commands & Outcomes:**
+  1. `.\.venv\Scripts\pytest.exe -v` (direct `pytest` invocation verifying `pythonpath = .`)
+     - **Passed:** `21` | **Failed:** `0` | **Skipped:** `0` | **Duration:** `16.59s`
+     - **Evidence:** `docs/evidence/pytest_cp03_run.txt` (machine paths redacted)
+     - **New Coverage (`tests/test_cp03_remediations.py`):** `EXT-02` reCAPTCHA v3 action/hostname/freshness + `/auth/config`, `EXT-03` 10-case production config validation, `EXT-04` concurrent PostgreSQL `FOR UPDATE` refresh & password-reset atomicity + idle timeout + cleanup, `EXT-05` OIDC disabled 503 + cancellation redirect + unverified Microsoft `preferred_username` + `409` no-silent-link, `EXT-06` bounded LRU rate limiter + `Retry-After` + 1 MB `413` size guard, `EXT-07` `email_outbox` failure tracking + prior token invalidation, `EXT-08` dedicated-connection PostgreSQL advisory lock overlap prevention + retry request counting.
+  2. `alembic downgrade b6ea8ede11c7` && `alembic upgrade head` (`b6ea8ede11c7 <-> 9f4c2a1b8e30 <-> a1b2c3d4e5f6`)
+     - **Result:** **PASSED** (`exit 0`)
+  3. `cd frontend-ui && npm audit fix && npm audit --omit=dev`
+     - **Result:** **PASSED** — `0 vulnerabilities` (resolved 2 `react-router` advisories)
+  4. `cd frontend-ui && npm run lint && npm run build`
+     - **Result:** **PASSED** — `oxlint` 0 warnings/0 errors (`13ms`), `tsc -b && vite build` (`240ms`)
+
 ---
 
 ## External Provider Live Verification Matrix (Company Credentials Required)

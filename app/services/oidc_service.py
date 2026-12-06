@@ -18,19 +18,22 @@ GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs"
 GOOGLE_ISSUERS = {"https://accounts.google.com", "accounts.google.com"}
+MICROSOFT_CONSUMER_TENANT_ID = "9188040d-6c67-4c5b-b112-36a304b66dad"
+
+# Cached PyJWKClient instances per JWKS URL with 1-hour key caching & 10s network timeout
+_jwk_clients: Dict[str, PyJWKClient] = {}
 
 
 @dataclass
 class VerifiedOIDCIdentity:
     provider: str  # "google" | "microsoft"
-    subject: str
-    email: str
+    subject: str  # Stable provider subject (tenant-scoped "{tid}:{oid}" for Microsoft)
+    email: Optional[str]
     email_verified: bool
     full_name: str
     tenant_id: Optional[str] = None
 
 
-# Optional test hooks for deterministic offline OIDC testing
 _token_exchange_override: Optional[Callable[[str, str, str], Awaitable[Dict[str, Any]]]] = None
 _signing_key_override: Optional[Callable[[str, str], Any]] = None
 
@@ -52,8 +55,8 @@ def generate_pkce_pair() -> tuple[str, str]:
 
 
 def build_google_authorize_url(state: str, nonce: str, code_challenge: str) -> str:
-    if not settings.GOOGLE_CLIENT_ID:
-        raise ValueError("Google OAuth is not configured.")
+    if not settings.GOOGLE_OAUTH_ENABLED or not settings.GOOGLE_CLIENT_ID:
+        raise ValueError("Google OAuth is not enabled.")
     params = {
         "client_id": settings.GOOGLE_CLIENT_ID,
         "redirect_uri": settings.GOOGLE_REDIRECT_URI,
@@ -69,8 +72,8 @@ def build_google_authorize_url(state: str, nonce: str, code_challenge: str) -> s
 
 
 def build_microsoft_authorize_url(state: str, nonce: str, code_challenge: str) -> str:
-    if not settings.MICROSOFT_CLIENT_ID:
-        raise ValueError("Microsoft Entra ID OAuth is not configured.")
+    if not settings.MICROSOFT_OAUTH_ENABLED or not settings.MICROSOFT_CLIENT_ID:
+        raise ValueError("Microsoft Entra ID OAuth is not enabled.")
     tenant = settings.MICROSOFT_TENANT_ID.strip() or "common"
     auth_url = f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize"
     params = {
@@ -93,7 +96,7 @@ async def _exchange_code(provider: str, code: str, code_verifier: str) -> Dict[s
         return await _token_exchange_override(provider, code, code_verifier)
 
     if provider == "google":
-        if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
+        if not settings.GOOGLE_OAUTH_ENABLED or not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
             raise ValueError("Google OAuth credentials are not configured.")
         token_url = GOOGLE_TOKEN_URL
         data = {
@@ -105,7 +108,7 @@ async def _exchange_code(provider: str, code: str, code_verifier: str) -> Dict[s
             "redirect_uri": settings.GOOGLE_REDIRECT_URI,
         }
     elif provider == "microsoft":
-        if not settings.MICROSOFT_CLIENT_ID or not settings.MICROSOFT_CLIENT_SECRET:
+        if not settings.MICROSOFT_OAUTH_ENABLED or not settings.MICROSOFT_CLIENT_ID or not settings.MICROSOFT_CLIENT_SECRET:
             raise ValueError("Microsoft Entra ID OAuth credentials are not configured.")
         tenant = settings.MICROSOFT_TENANT_ID.strip() or "common"
         token_url = f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
@@ -121,7 +124,7 @@ async def _exchange_code(provider: str, code: str, code_verifier: str) -> Dict[s
     else:
         raise ValueError(f"Unsupported OIDC provider: {provider}")
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0)) as client:
         resp = await client.post(token_url, data=data)
         resp.raise_for_status()
         return resp.json()
@@ -139,8 +142,11 @@ def _get_signing_key(provider: str, raw_id_token: str) -> Any:
     else:
         raise ValueError(f"Unsupported OIDC provider: {provider}")
 
-    jwk_client = PyJWKClient(jwks_url)
-    return jwk_client.get_signing_key_from_jwt(raw_id_token).key
+    client = _jwk_clients.get(jwks_url)
+    if client is None:
+        client = PyJWKClient(jwks_url, cache_keys=True, lifespan=3600, timeout=10)
+        _jwk_clients[jwks_url] = client
+    return client.get_signing_key_from_jwt(raw_id_token).key
 
 
 def verify_google_id_token(raw_id_token: str, expected_nonce: Optional[str]) -> VerifiedOIDCIdentity:
@@ -162,12 +168,12 @@ def verify_google_id_token(raw_id_token: str, expected_nonce: Optional[str]) -> 
         raise ValueError("Google token nonce mismatch.")
 
     sub = str(claims.get("sub", "")).strip()
-    email = str(claims.get("email", "")).strip().lower()
+    email = str(claims.get("email", "")).strip().lower() or None
     email_verified = bool(claims.get("email_verified", False))
-    if not sub or not email:
-        raise ValueError("Google ID token missing required subject or email claim.")
+    if not sub:
+        raise ValueError("Google ID token missing required subject claim.")
 
-    full_name = str(claims.get("name") or email.split("@")[0]).strip()
+    full_name = str(claims.get("name") or (email.split("@")[0] if email else "Google User")).strip()
     return VerifiedOIDCIdentity(
         provider="google",
         subject=sub,
@@ -178,6 +184,12 @@ def verify_google_id_token(raw_id_token: str, expected_nonce: Optional[str]) -> 
 
 
 def verify_microsoft_id_token(raw_id_token: str, expected_nonce: Optional[str]) -> VerifiedOIDCIdentity:
+    """
+    Validate Microsoft Entra ID v2.0 ID token per official Entra OIDC rules:
+    - Verifies RS256 signature, audience, expiry, exact tenant issuer, and nonce.
+    - Scopes identity uniqueness by `{tid}:{oid}` (or `{tid}:{sub}` fallback).
+    - NEVER automatically trusts `preferred_username` as a verified email address.
+    """
     if not settings.MICROSOFT_CLIENT_ID:
         raise ValueError("Microsoft Entra ID client ID is not configured.")
 
@@ -194,14 +206,13 @@ def verify_microsoft_id_token(raw_id_token: str, expected_nonce: Optional[str]) 
     if not tid:
         raise ValueError("Microsoft ID token missing tenant ID (tid).")
 
-    # Enforce configured tenant restriction
     configured_tenant = settings.MICROSOFT_TENANT_ID.strip()
     allowed_tenants = settings.allowed_microsoft_tenants
     if configured_tenant not in {"common", "organizations", "consumers"} and tid != configured_tenant:
         raise ValueError("Microsoft token tenant does not match configured tenant.")
-    if configured_tenant == "organizations" and tid == "9188040d-6c67-4c5b-b112-36a304b66dad":
+    if configured_tenant == "organizations" and tid == MICROSOFT_CONSUMER_TENANT_ID:
         raise ValueError("Personal Microsoft accounts are not allowed for this configuration.")
-    if configured_tenant == "consumers" and tid != "9188040d-6c67-4c5b-b112-36a304b66dad":
+    if configured_tenant == "consumers" and tid != MICROSOFT_CONSUMER_TENANT_ID:
         raise ValueError("Organizational Microsoft accounts are not allowed for this configuration.")
     if allowed_tenants and tid not in allowed_tenants:
         raise ValueError("Microsoft tenant is not in the allowed tenant list.")
@@ -213,24 +224,32 @@ def verify_microsoft_id_token(raw_id_token: str, expected_nonce: Optional[str]) 
     if expected_nonce is not None and claims.get("nonce") != expected_nonce:
         raise ValueError("Microsoft token nonce mismatch.")
 
-    sub = str(claims.get("oid") or claims.get("sub") or "").strip()
-    email = str(claims.get("email") or claims.get("preferred_username") or "").strip().lower()
-    if not sub or not email or "@" not in email:
-        raise ValueError("Microsoft ID token missing required identity or email claim.")
+    raw_oid = str(claims.get("oid") or claims.get("sub") or "").strip()
+    if not raw_oid:
+        raise ValueError("Microsoft ID token missing stable object identifier.")
+    # Tenant-scoped subject prevents cross-tenant identity collision
+    tenant_scoped_subject = f"{tid}:{raw_oid}"
 
-    # Microsoft v2.0 tokens: only treat email as verified when xms_edov is True or email_verified is True
-    # (or organizational UPN when email claim is explicitly present and xms_edov is not False).
-    if "email_verified" in claims:
-        email_verified = bool(claims["email_verified"])
-    elif "xms_edov" in claims:
-        email_verified = bool(claims["xms_edov"])
+    # Strict email claim handling: never auto-trust preferred_username as verified email
+    explicit_email = str(claims.get("email") or "").strip().lower()
+    fallback_upn = str(claims.get("preferred_username") or "").strip().lower()
+    email = explicit_email if "@" in explicit_email else (fallback_upn if "@" in fallback_upn else None)
+
+    if explicit_email and "@" in explicit_email:
+        if "email_verified" in claims:
+            email_verified = bool(claims["email_verified"])
+        elif "xms_edov" in claims:
+            email_verified = bool(claims["xms_edov"])
+        else:
+            email_verified = False
     else:
+        # preferred_username is mutable and not guaranteed verified email
         email_verified = False
 
-    full_name = str(claims.get("name") or email.split("@")[0]).strip()
+    full_name = str(claims.get("name") or (email.split("@")[0] if email else "Microsoft User")).strip()
     return VerifiedOIDCIdentity(
         provider="microsoft",
-        subject=sub,
+        subject=tenant_scoped_subject,
         email=email,
         email_verified=email_verified,
         full_name=full_name,

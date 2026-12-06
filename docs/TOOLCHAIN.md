@@ -1,6 +1,6 @@
 # MatchInfluence agent toolchain
 
-Open this repository as the workspace in Codex or Antigravity. Both clients read the 29 skill manifests under `.agents/skills/`. The inventory links to each installed skill and its pinned source. Before editing code, read the repository instructions and project state. [Inventory](../SKILLS_INVENTORY.md) · [Agent instructions](../AGENTS.md) · [Project state](PROJECT_STATE.md)
+Open this repository as the workspace in Codex or Antigravity. Both clients read the 29 skill manifests under `.agents/skills/`. Before editing code, read the repository instructions and continuity documents. [Agent instructions](../AGENTS.md) · [Project status](PROJECT_STATUS.md) · [Task backlog](TASK_BACKLOG.md) · [Handoff](HANDOFF.md)
 
 ## Choosing a workflow
 

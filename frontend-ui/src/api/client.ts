@@ -105,7 +105,21 @@ export interface UserProfile {
   role?: string;
 }
 
+export interface PublicAuthConfig {
+  recaptcha_enabled: boolean;
+  recaptcha_site_key?: string | null;
+  google_oauth_enabled: boolean;
+  microsoft_oauth_enabled: boolean;
+  require_email_verification: boolean;
+}
+
 export const authAPI = {
+  getConfig: () =>
+    request<PublicAuthConfig>('/auth/config', {
+      method: 'GET',
+      skipAuthRefresh: true,
+    }),
+
   register: (
     email: string,
     password: string,

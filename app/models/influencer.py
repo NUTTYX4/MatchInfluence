@@ -127,9 +127,26 @@ class IngestionJob(Base):
     trigger = Column(String(32), nullable=False, default="scheduled")  # scheduled | manual | cli
     status = Column(String(20), nullable=False, default="running", index=True)  # running | completed | failed | skipped
     profiles_attempted = Column(Integer, nullable=False, default=0)
+    provider_requests_made = Column(Integer, nullable=False, default=0, server_default="0")
     profiles_refreshed = Column(Integer, nullable=False, default=0)
     profiles_discovered = Column(Integer, nullable=False, default=0)
     profiles_failed = Column(Integer, nullable=False, default=0)
     error_summary = Column(Text, nullable=True)
     started_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
     finished_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class EmailOutbox(Base):
+    """Persistent delivery tracking for transactional emails (verification & password recovery)."""
+
+    __tablename__ = "email_outbox"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    recipient_email = Column(String(255), nullable=False, index=True)
+    email_kind = Column(String(32), nullable=False)  # email_verification | password_reset
+    subject = Column(String(255), nullable=False)
+    status = Column(String(20), nullable=False, default="pending", index=True)  # pending | sent | failed
+    attempts = Column(Integer, nullable=False, default=0)
+    last_error = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)

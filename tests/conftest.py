@@ -95,8 +95,8 @@ async def db_session():
         await session.execute(
             text(
                 "TRUNCATE TABLE match_results, match_runs, campaigns, vector_sync_outbox, "
-                "influencer_metric_logs, influencers, ingestion_jobs, oauth_identities, "
-                "auth_tokens, user_sessions, users RESTART IDENTITY CASCADE"
+                "influencer_metric_logs, influencers, ingestion_jobs, email_outbox, "
+                "oauth_identities, auth_tokens, user_sessions, users RESTART IDENTITY CASCADE"
             )
         )
         await session.commit()
@@ -145,3 +145,7 @@ async def client(db_session: AsyncSession, tmp_path: Path):
     settings.RATE_LIMIT_ENABLED = True
     settings.CSRF_ENABLED = True
     settings.ENABLE_BACKGROUND_INGESTION = False
+    settings.GOOGLE_OAUTH_ENABLED = False
+    settings.MICROSOFT_OAUTH_ENABLED = False
+    settings.ALLOW_VERIFIED_EMAIL_AUTO_LINK = False
+    settings.SESSION_IDLE_TIMEOUT_MINUTES = 1440

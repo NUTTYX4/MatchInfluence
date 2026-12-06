@@ -1,5 +1,7 @@
 from functools import lru_cache
 from typing import List, Optional
+from urllib.parse import urlparse
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -7,6 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _PLACEHOLDER_SECRETS = {
     "",
     "your-super-secret-dev-key",
+    "replace_with_32_plus_char_random_secret",
     "change-me",
     "changeme",
     "secret",
@@ -22,9 +25,17 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:5173"
     STATIC_DIST_DIR: str = "frontend-ui/dist"
 
+    # --- Reverse Proxy & Request Limits (EXT-06) ---
+    TRUSTED_PROXY_IPS: str = "127.0.0.1,::1"
+    TRUST_ALL_PROXIES: bool = False  # Set true ONLY behind managed edge proxy like Railway
+    MAX_REQUEST_BODY_BYTES: int = 1_048_576  # 1 MB
+    RATE_LIMIT_MAX_BUCKETS: int = 10_000
+    PASSWORD_HASH_MAX_CONCURRENCY: int = 4
+    EMBEDDING_MAX_CONCURRENCY: int = 2
+
     # --- Database Configuration ---
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/matchinfluence"
-    DATABASE_SSL_MODE: Optional[str] = None  # e.g. "require", "verify-full"
+    DATABASE_SSL_MODE: Optional[str] = None  # require | verify-ca | verify-full | disable
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 10
     AUTO_CREATE_LOCAL_DB: bool = False
@@ -34,12 +45,13 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL_NAME: str = "all-MiniLM-L6-v2"
     EMBEDDING_DIM: int = 384
 
-    # --- Authentication & Sessions ---
+    # --- Authentication & Sessions (EXT-03 / EXT-04) ---
     JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     REMEMBER_ME_EXPIRE_DAYS: int = 30
+    SESSION_IDLE_TIMEOUT_MINUTES: int = 1440  # 24 hours idle expiry
     PASSWORD_RESET_EXPIRE_MINUTES: int = 15
     EMAIL_VERIFICATION_EXPIRE_HOURS: int = 24
     REQUIRE_EMAIL_VERIFICATION: bool = False
@@ -58,31 +70,39 @@ class Settings(BaseSettings):
     # --- Service-to-Service / Admin Ingestion ---
     INTERNAL_INGEST_API_KEY: str = ""
 
-    # --- reCAPTCHA ---
+    # --- Google reCAPTCHA v3 (EXT-02) ---
     RECAPTCHA_ENABLED: bool = False
+    ALLOW_RECAPTCHA_DISABLED_IN_PROD: bool = False
+    RECAPTCHA_SITE_KEY: str = ""
     RECAPTCHA_SECRET_KEY: str = ""
     RECAPTCHA_VERIFY_URL: str = "https://www.google.com/recaptcha/api/siteverify"
     RECAPTCHA_MIN_SCORE: float = 0.5
+    RECAPTCHA_ALLOWED_HOSTNAMES: str = ""
+    RECAPTCHA_MAX_AGE_SECONDS: int = 120
 
-    # --- Google OIDC ---
+    # --- Google OIDC (EXT-05) ---
+    GOOGLE_OAUTH_ENABLED: bool = False
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
     GOOGLE_REDIRECT_URI: str = "http://localhost:8000/auth/oauth/google/callback"
 
-    # --- Microsoft Entra ID OIDC ---
+    # --- Microsoft Entra ID OIDC (EXT-05) ---
+    MICROSOFT_OAUTH_ENABLED: bool = False
     MICROSOFT_CLIENT_ID: str = ""
     MICROSOFT_CLIENT_SECRET: str = ""
     MICROSOFT_TENANT_ID: str = "common"  # common | organizations | consumers | <tenant-guid>
     MICROSOFT_ALLOWED_TENANT_IDS: str = ""
     MICROSOFT_REDIRECT_URI: str = "http://localhost:8000/auth/oauth/microsoft/callback"
+    ALLOW_VERIFIED_EMAIL_AUTO_LINK: bool = False
 
-    # --- Transactional Email (SMTP) ---
+    # --- Transactional Email (EXT-07) ---
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = "no-reply@matchinfluence.local"
     SMTP_USE_TLS: bool = True
+    EMAIL_MAX_RETRIES: int = 2
 
     # --- AI & LLM Services ---
     LLM_BASE_URL: str = "https://models.github.ai/inference"
@@ -91,7 +111,7 @@ class Settings(BaseSettings):
     LLM_MAX_CONCURRENCY: int = 3
     LLM_TIMEOUT_SECONDS: float = 15.0
 
-    # --- Scraper & Background Ingestion Controls ---
+    # --- Scraper & Background Ingestion Controls (EXT-08) ---
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.1-flash-lite"
     YOUTUBE_API_KEY: str = ""
@@ -104,6 +124,7 @@ class Settings(BaseSettings):
     INGESTION_MAX_PROFILES_PER_RUN: int = 10
     INGESTION_DAILY_LIMIT: int = 50
     INGESTION_MONTHLY_LIMIT: int = 500
+    INGESTION_JOB_DEADLINE_SECONDS: int = 300
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -116,7 +137,6 @@ class Settings(BaseSettings):
         dotenv_settings,
         file_secret_settings,
     ):
-        # Standard 12-factor precedence: explicit init > OS environment > .env > file secrets
         return init_settings, env_settings, dotenv_settings, file_secret_settings
 
     @field_validator("DATABASE_URL", mode="after")
@@ -162,6 +182,19 @@ class Settings(BaseSettings):
     def allowed_microsoft_tenants(self) -> List[str]:
         return [t.strip() for t in self.MICROSOFT_ALLOWED_TENANT_IDS.split(",") if t.strip()]
 
+    @property
+    def trusted_proxy_ips_set(self) -> set[str]:
+        return {ip.strip() for ip in self.TRUSTED_PROXY_IPS.split(",") if ip.strip()}
+
+    @property
+    def recaptcha_allowed_hostnames_list(self) -> List[str]:
+        if self.RECAPTCHA_ALLOWED_HOSTNAMES.strip():
+            return [h.strip().lower() for h in self.RECAPTCHA_ALLOWED_HOSTNAMES.split(",") if h.strip()]
+        parsed = urlparse(self.FRONTEND_URL)
+        if parsed.hostname:
+            return [parsed.hostname.lower()]
+        return []
+
     def get_effective_jwt_secret(self) -> str:
         if self.JWT_SECRET_KEY and self.JWT_SECRET_KEY not in _PLACEHOLDER_SECRETS:
             return self.JWT_SECRET_KEY
@@ -172,11 +205,13 @@ class Settings(BaseSettings):
         return "dev-only-insecure-local-key-do-not-use-in-production-0000"
 
     def validate_production_startup(self) -> None:
-        """Fail fast on missing/unsafe configuration in staging or production."""
+        """Fail fast on missing or insecure configuration in staging or production."""
         if not self.is_production:
             return
 
         errors: List[str] = []
+
+        # 1. JWT Secret
         if (
             not self.JWT_SECRET_KEY
             or self.JWT_SECRET_KEY in _PLACEHOLDER_SECRETS
@@ -184,17 +219,54 @@ class Settings(BaseSettings):
         ):
             errors.append("JWT_SECRET_KEY must be set and at least 32 characters in production.")
 
+        # 2. Managed PostgreSQL & SQL logging
         if not self.DATABASE_URL or "localhost" in self.DATABASE_URL or "127.0.0.1" in self.DATABASE_URL:
             errors.append("DATABASE_URL must point to a managed PostgreSQL instance in production.")
-
         if self.SQL_ECHO:
             errors.append("SQL_ECHO must be False in production.")
 
-        if self.COOKIE_SAMESITE == "none" and not self.effective_cookie_secure:
-            errors.append("COOKIE_SAMESITE=none requires COOKIE_SECURE=true.")
+        # 3. Cookies, CSRF, Rate Limiting
+        if not self.effective_cookie_secure:
+            errors.append("COOKIE_SECURE must be True in production.")
+        if not self.CSRF_ENABLED:
+            errors.append("CSRF_ENABLED must be True in production.")
+        if not self.RATE_LIMIT_ENABLED:
+            errors.append("RATE_LIMIT_ENABLED must be True in production.")
 
-        if self.RECAPTCHA_ENABLED and not self.RECAPTCHA_SECRET_KEY:
-            errors.append("RECAPTCHA_SECRET_KEY is required when RECAPTCHA_ENABLED=true in production.")
+        # 4. Email verification & Transactional Email
+        if not self.REQUIRE_EMAIL_VERIFICATION:
+            errors.append("REQUIRE_EMAIL_VERIFICATION must be True in production.")
+        if not self.SMTP_HOST:
+            errors.append("SMTP_HOST must be configured in production.")
+        if not self.SMTP_FROM_EMAIL or self.SMTP_FROM_EMAIL.endswith((".local", "@example.com")):
+            errors.append("SMTP_FROM_EMAIL must use a verified production sender domain.")
+
+        # 5. Trusted Public Origin & CORS
+        fe = urlparse(self.FRONTEND_URL)
+        if fe.scheme != "https" or fe.hostname in {None, "localhost", "127.0.0.1"}:
+            errors.append("FRONTEND_URL must be an HTTPS public origin in production.")
+        origins = self.allowed_origins_list
+        if not origins or any("*" in o or "localhost" in o or "127.0.0.1" in o or not o.startswith("https://") for o in origins):
+            errors.append("ALLOWED_ORIGINS must list explicit HTTPS public origins in production.")
+
+        # 6. reCAPTCHA policy
+        if self.RECAPTCHA_ENABLED:
+            if not self.RECAPTCHA_SECRET_KEY or not self.RECAPTCHA_SITE_KEY:
+                errors.append("RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY are required when RECAPTCHA_ENABLED=true.")
+        elif not self.ALLOW_RECAPTCHA_DISABLED_IN_PROD:
+            errors.append("RECAPTCHA_ENABLED must be True in production unless explicitly overridden.")
+
+        # 7. Explicit OAuth enablement & HTTPS callback validation
+        if self.GOOGLE_OAUTH_ENABLED:
+            if not self.GOOGLE_CLIENT_ID or not self.GOOGLE_CLIENT_SECRET:
+                errors.append("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are required when GOOGLE_OAUTH_ENABLED=true.")
+            if not self.GOOGLE_REDIRECT_URI.startswith("https://"):
+                errors.append("GOOGLE_REDIRECT_URI must use HTTPS in production.")
+        if self.MICROSOFT_OAUTH_ENABLED:
+            if not self.MICROSOFT_CLIENT_ID or not self.MICROSOFT_CLIENT_SECRET:
+                errors.append("MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET are required when MICROSOFT_OAUTH_ENABLED=true.")
+            if not self.MICROSOFT_REDIRECT_URI.startswith("https://"):
+                errors.append("MICROSOFT_REDIRECT_URI must use HTTPS in production.")
 
         if errors:
             raise RuntimeError("Production configuration validation failed: " + "; ".join(errors))

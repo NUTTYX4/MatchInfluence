@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { authAPI, type UserProfile } from '../api/client';
+import { authAPI, type PublicAuthConfig, type UserProfile } from '../api/client';
+import { acquireRecaptchaToken, loadRecaptchaV3 } from '../utils/recaptcha';
 import './Authentication.css';
 
 interface AuthenticationProps {
@@ -41,18 +42,59 @@ export function Authentication({ onLogin }: AuthenticationProps) {
   const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [authConfig, setAuthConfig] = useState<PublicAuthConfig>({
+    recaptcha_enabled: Boolean(import.meta.env.VITE_RECAPTCHA_SITE_KEY),
+    recaptcha_site_key: import.meta.env.VITE_RECAPTCHA_SITE_KEY || null,
+    google_oauth_enabled: false,
+    microsoft_oauth_enabled: false,
+    require_email_verification: false,
+  });
+  const [captchaReady, setCaptchaReady] = useState(false);
+  const [captchaError, setCaptchaError] = useState('');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token');
+    const authErr = params.get('auth_error');
     const path = window.location.pathname;
     if (path.includes('reset-password') && token) {
       setRecoveryToken(token);
       setAuthMode('reset');
-    } else if (path.includes('verify-email') && token) {
-      setVerificationToken(token);
+    } else if (path.includes('verify-email')) {
+      if (token) setVerificationToken(token);
       setAuthMode('verify');
+    } else if (authErr) {
+      setError(
+        authErr === 'oauth_cancelled'
+          ? 'Single sign-on was cancelled. You can try again or sign in with email.'
+          : 'Single sign-on could not be completed. Please try again.',
+      );
     }
+
+    let mounted = true;
+    authAPI
+      .getConfig()
+      .then((cfg) => {
+        if (!mounted) return;
+        const siteKey = cfg.recaptcha_site_key || import.meta.env.VITE_RECAPTCHA_SITE_KEY || null;
+        setAuthConfig({ ...cfg, recaptcha_site_key: siteKey });
+        if (cfg.recaptcha_enabled && siteKey) {
+          loadRecaptchaV3(siteKey)
+            .then(() => {
+              if (mounted) setCaptchaReady(true);
+            })
+            .catch((err: unknown) => {
+              if (mounted) setCaptchaError(err instanceof Error ? err.message : 'reCAPTCHA failed to load.');
+            });
+        }
+      })
+      .catch(() => {
+        // Keep safe defaults if /auth/config is unreachable
+      });
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const switchMode = (mode: AuthMode) => {
@@ -79,22 +121,43 @@ export function Authentication({ onLogin }: AuthenticationProps) {
 
     setLoading(true);
     try {
+      let recaptchaToken: string | undefined;
+      if (authConfig.recaptcha_enabled) {
+        if (!authConfig.recaptcha_site_key) {
+          throw new Error('Security verification (reCAPTCHA) is enabled but site key is missing.');
+        }
+        // Acquire a fresh action-scoped token on every attempt (auto-renews after failure/expiry)
+        recaptchaToken = await acquireRecaptchaToken(
+          authConfig.recaptcha_site_key,
+          authMode === 'signup' ? 'register' : 'login',
+        );
+      }
+
       if (authMode === 'signup') {
         if (!fullName.trim()) {
           setError('Full Name is required.');
           setLoading(false);
           return;
         }
-        const regRes = await authAPI.register(trimmedEmail, password, fullName.trim(), companyName.trim());
-        if (regRes.verification_required) {
+        const regRes = await authAPI.register(
+          trimmedEmail,
+          password,
+          fullName.trim(),
+          companyName.trim(),
+          recaptchaToken,
+        );
+        if (regRes.verification_required || authConfig.require_email_verification) {
           switchMode('verify');
           setSuccessMessage(regRes.message);
         } else {
-          const loginRes = await authAPI.login(trimmedEmail, password, rememberMe);
+          const loginCaptcha = authConfig.recaptcha_enabled && authConfig.recaptcha_site_key
+            ? await acquireRecaptchaToken(authConfig.recaptcha_site_key, 'login')
+            : undefined;
+          const loginRes = await authAPI.login(trimmedEmail, password, rememberMe, loginCaptcha);
           onLogin(loginRes.profile);
         }
       } else {
-        const res = await authAPI.login(trimmedEmail, password, rememberMe);
+        const res = await authAPI.login(trimmedEmail, password, rememberMe, recaptchaToken);
         onLogin(res.profile);
       }
     } catch (err: unknown) {
@@ -173,6 +236,25 @@ export function Authentication({ onLogin }: AuthenticationProps) {
       setSuccessMessage(res.message);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Email verification failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setError('');
+    setSuccessMessage('');
+    const trimmedEmail = email.trim();
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setError('Enter your registered email address below to resend the verification link.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await authAPI.resendVerification(trimmedEmail);
+      setSuccessMessage(res.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to resend verification email.');
     } finally {
       setLoading(false);
     }
@@ -349,6 +431,17 @@ export function Authentication({ onLogin }: AuthenticationProps) {
 
               <form className="auth-form" onSubmit={handleVerifySubmit}>
                 <div className="input-group">
+                  <label htmlFor="verify-email-addr">Email Address (for resend)</label>
+                  <input
+                    id="verify-email-addr"
+                    type="email"
+                    className="input-field"
+                    placeholder="you@company.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div className="input-group">
                   <label htmlFor="verify-token">Verification Token</label>
                   <input
                     id="verify-token"
@@ -362,6 +455,15 @@ export function Authentication({ onLogin }: AuthenticationProps) {
                 </div>
                 <button type="submit" className="btn btn-primary btn-lg submit-btn" disabled={loading}>
                   {loading ? <span className="spinner"></span> : 'Verify Email'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-lg submit-btn"
+                  style={{ marginTop: '8px' }}
+                  disabled={loading}
+                  onClick={handleResendVerification}
+                >
+                  Resend Verification Email
                 </button>
                 <button
                   type="button"
@@ -493,35 +595,50 @@ export function Authentication({ onLogin }: AuthenticationProps) {
                   )}
                 </div>
 
+                {captchaError && <div className="auth-error-badge">{captchaError}</div>}
+                {authConfig.recaptcha_enabled && !captchaReady && !captchaError && (
+                  <p className="text-body-sm text-muted" style={{ marginBottom: '8px' }}>
+                    Initializing reCAPTCHA v3 protection…
+                  </p>
+                )}
+
                 <button type="submit" className="btn btn-primary btn-lg submit-btn" disabled={loading}>
                   {loading ? <span className="spinner"></span> : authMode === 'signup' ? 'Create Account' : 'Sign In'}
                 </button>
               </form>
 
-              <div className="divider">
-                <span>or continue with</span>
-              </div>
+              {(authConfig.google_oauth_enabled || authConfig.microsoft_oauth_enabled) && (
+                <>
+                  <div className="divider">
+                    <span>or continue with</span>
+                  </div>
 
-              <div className="social-login-group">
-                <button type="button" className="btn btn-outline social-btn" onClick={() => startOAuth('google')}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" style={{ marginRight: '8px' }}>
-                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                  </svg>
-                  Google
-                </button>
-                <button type="button" className="btn btn-outline social-btn" onClick={() => startOAuth('microsoft')}>
-                  <svg width="20" height="20" viewBox="0 0 21 21" style={{ marginRight: '8px' }}>
-                    <rect x="1" y="1" width="9" height="9" fill="#f25022" />
-                    <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
-                    <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
-                    <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
-                  </svg>
-                  Microsoft
-                </button>
-              </div>
+                  <div className="social-login-group">
+                    {authConfig.google_oauth_enabled && (
+                      <button type="button" className="btn btn-outline social-btn" onClick={() => startOAuth('google')}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" style={{ marginRight: '8px' }}>
+                          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                        </svg>
+                        Google
+                      </button>
+                    )}
+                    {authConfig.microsoft_oauth_enabled && (
+                      <button type="button" className="btn btn-outline social-btn" onClick={() => startOAuth('microsoft')}>
+                        <svg width="20" height="20" viewBox="0 0 21 21" style={{ marginRight: '8px' }}>
+                          <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+                          <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+                          <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+                          <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+                        </svg>
+                        Microsoft
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>

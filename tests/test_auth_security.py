@@ -275,8 +275,10 @@ async def test_google_and_microsoft_oidc_flows_and_validation(client: AsyncClien
     from app.services.oidc_service import set_oidc_test_overrides
 
     priv, pub = _generate_rsa_keypair()
+    settings.GOOGLE_OAUTH_ENABLED = True
     settings.GOOGLE_CLIENT_ID = "google-test-client-id"
     settings.GOOGLE_CLIENT_SECRET = "google-test-secret"
+    settings.MICROSOFT_OAUTH_ENABLED = True
     settings.MICROSOFT_CLIENT_ID = "ms-test-client-id"
     settings.MICROSOFT_CLIENT_SECRET = "ms-test-secret"
     settings.MICROSOFT_TENANT_ID = "common"
@@ -366,11 +368,11 @@ async def test_google_and_microsoft_oidc_flows_and_validation(client: AsyncClien
     )
     assert bad_cb.status_code == 401
 
-    # Verify OAuthIdentity rows persisted with stable subjects
+    # Verify OAuthIdentity rows persisted with stable tenant-scoped subjects
     identities = (await db_session.execute(select(OAuthIdentity))).scalars().all()
     assert {(i.provider, i.provider_subject) for i in identities} == {
         ("google", "google-sub-12345"),
-        ("microsoft", "ms-oid-999"),
+        ("microsoft", f"{tenant_id}:ms-oid-999"),
     }
 
 

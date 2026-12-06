@@ -36,5 +36,28 @@
 - **Test Evidence:** `docs/TEST_REPORT.md` (Run 002) & `docs/evidence/pytest_backend_run.txt` (14/14 pytest PASS, Alembic fresh+downgrade+upgrade PASS, oxlint 0 errors, Vite build PASS, live Uvicorn health/SPA PASS).
 - **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/main...production/backend-hardening`
 - **Pull Request Link:** Create/view PR at `https://github.com/NUTTYX4/MatchInfluence/pull/new/production/backend-hardening` (`gh` CLI not installed locally)
+- **Review Status:** `EXTERNALLY_REVIEWED_NO_GO` (ChatGPT reviewed `d0f0255`; 11 remediation tasks `EXT-01`–`EXT-11` registered for `CP-03`)
+- **Unresolved Review Findings:** `EXT-01` through `EXT-11` (actively being remediated in `CP-03`).
+
+---
+
+## Checkpoint 03 — External Review Remediation (`EXT-01`–`EXT-11`)
+
+- **Checkpoint Name:** `CP-03: External Review Remediation & CI/Docker Verification`
+- **Base Revision:** `d0f025592557078245cc887848f20dec86f77ecd` (`CP-02`)
+- **Head Revision:** Latest commit on `production/backend-hardening` (see GitHub compare link)
+- **Task IDs:** `EXT-01`, `EXT-02`, `EXT-03`, `EXT-04`, `EXT-05`, `EXT-06`, `EXT-07`, `EXT-08`, `EXT-09`, `EXT-10`, `EXT-11`
+- **Summary of Modifications:**
+  - `EXT-01`: Added `pythonpath = .` to `pytest.ini`, standardized CI to `python -m pytest -v`, fixed Postgres service healthcheck (`pg_isready -U postgres -d matchinfluence_test`), added `.gitattributes` LF rules for `*.sh`/`Dockerfile`.
+  - `EXT-02`: End-to-end Google reCAPTCHA v3 (`GET /auth/config`, `frontend-ui/src/utils/recaptcha.ts`, `Authentication.tsx`, backend action/hostname/score/`challenge_ts` freshness validation).
+  - `EXT-03`: Strict `validate_production_startup()` enforcing JWT, secure cookies, CSRF, rate limiting, email verification, SMTP, HTTPS origins, explicit OAuth enablement/callbacks, and reCAPTCHA policy.
+  - `EXT-04`: PostgreSQL `SELECT ... FOR UPDATE` locking on refresh rotation and single-use recovery/verification tokens, 24h idle timeout (`user_sessions.last_activity_at`), expired record cleanup helper.
+  - `EXT-05`: Cached `PyJWKClient` with timeouts, explicit OAuth enablement, tenant-scoped Microsoft subject `{tid}:{oid}`, never auto-trust `preferred_username` as verified email, `409` explicit-linking guardrail, OAuth cancellation redirect.
+  - `EXT-06`: Bounded LRU rate limiter (`Retry-After`), trusted reverse-proxy IP extraction, 1 MB request-size middleware, per-user + global AI limits, password-hash & embedding concurrency semaphores.
+  - `EXT-07`: Strict TLS SMTP, bounded retries, persistent `email_outbox` table, prior unused token invalidation, Resend Verification UI.
+  - `EXT-08`: Dedicated PostgreSQL connection for advisory lock in `batch_ingestion.py`, finite job deadline, `provider_requests_made` budget tracking including retries, accurate failed/interrupted status.
+  - `EXT-09`: Added Linux CI `docker-build-and-smoke` job, updated `railway.toml` (`/health/ready` + `preDeployCommand`), replaced root placeholder `vercel.json` with `frontend-ui/vercel.example.json` + split-deploy docs.
+  - `EXT-10`–`EXT-11`: Added 7 targeted CP-03 regression tests (21/21 passing), fixed 2 `npm audit` vulnerabilities (now 0), reconciled 29 skills count, removed outdated `PROJECT_STATE.md`, redacted local paths in `docs/evidence/`.
+- **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/main...production/backend-hardening`
 - **Review Status:** `AWAITING_EXTERNAL_REVIEW`
-- **Unresolved Review Findings:** None yet.
+- **Unresolved Review Findings:** Awaiting remote CI confirmation + ChatGPT re-review of `CP-03`.
