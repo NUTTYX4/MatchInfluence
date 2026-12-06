@@ -77,6 +77,16 @@
   2. `cd frontend-ui && npm run lint && npm run build && npm audit --omit=dev`
      - **Result:** **PASSED** (`oxlint` 0 warnings/0 errors, `vite build` `524ms`, `0 vulnerabilities`).
 
+### Run 007 — Remote GitHub Actions Linux CI & Production-Mode Docker Smoke on `CP-04` (`c293b38`) — 2026-12-06
+- **CI Run:** https://github.com/NUTTYX4/MatchInfluence/actions/runs/47618175820
+- **Tested Revision:** `c293b38a18918d44d4037899cadb63e6c87878d3`
+- **Environment:** GitHub Actions `ubuntu-latest`, Python 3.11, PostgreSQL 16-alpine, Node 22, Docker
+- **Results:**
+  - `frontend-build` (`npm ci`, `npm audit --omit=dev` 0 vulns, `oxlint`, `tsc -b && vite build`): **PASSED (`success`)**
+  - `backend-tests` (`pip-audit`, Alembic fresh + downgrade/re-upgrade through `b2c3d4e5f6a7`, `python -m pytest -v` 27/27): **PASSED (`success`)**
+  - `docker-build-and-smoke` (clean Linux multi-stage CPU-only image build, non-root `uid 10001`, LF `scripts/start.sh`, **production-mode** startup with synthetic credentials, `/health/live`, `/health/ready`, SPA `/`, `/auth/config`, actual ChromaDB 384-dim vector insertion & retrieval before and after `docker restart`, PostgreSQL `pg_dump`/`psql` backup & restore on disposable data, container stats, graceful `docker stop`): **PASSED (`success`)**
+- **Overall Conclusion:** **`success`** (all 3 jobs completed successfully)
+
 ---
 
 ## External Provider Live Verification Matrix (Company Credentials Required)

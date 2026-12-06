@@ -13,10 +13,10 @@
 ### Active Backend Scope (`37` Tasks: `19` Original + `11` CP-03 + `7` CP-04)
 - **Total Active Tasks:** `37`
 - **Locally Implemented (`IMPLEMENTED` + `VERIFIED` + `REVIEWED`):** `37 / 37` (`100.0%`)
-- **Locally Verified (`VERIFIED` + `REVIEWED`):** `36 / 37` (`97.3%`; `CP4-07` remote CI triggers on push)
-- **CI Verified (Remote Linux):** `CP-03` run `47617296798` `success`; `CP-04` run verifying on push
+- **Verified (Local + Remote Linux CI):** `37 / 37` (`100.0%`)
+- **CI Verified (Remote Linux):** `CP-03` run `47617296798` `success`; `CP-04` run `47618175820` **`success`** (all 3 jobs: `frontend-build`, `backend-tests` 27/27, production-mode `docker-build-and-smoke` with ChromaDB restart persistence & Postgres backup/restore)
 - **Antigravity Self-Reviewed:** `37 / 37` (`100.0%`)
-- **Externally Reviewed (ChatGPT):** `CP-02` reviewed `NO-GO`, `CP-03` reviewed with targeted follow-ups; `CP-04` queued for final backend approval review
+- **Externally Reviewed (ChatGPT):** `CP-02` (`NO-GO`), `CP-03` (targeted follow-ups); `CP-04` queued for final Backend Approval Gate sign-off
 - **Production Verified:** `0 / 37` (`0.0%` — awaits company infrastructure, credentials, and release approval)
 
 ### Deferred Scope (Phases 10–13 — Reported Separately)

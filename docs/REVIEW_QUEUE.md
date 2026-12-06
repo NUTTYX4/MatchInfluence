@@ -69,6 +69,8 @@
 
 - **Checkpoint Name:** `CP-04: Final Backend Verification & Strengthened Production Smoke`
 - **Base Revision:** `e1924050095f1c7cab624bf788cd8e123f538af6` (`CP-03`)
+- **Tested Implementation Revision:** `c293b38a18918d44d4037899cadb63e6c87878d3` (`CP-04`)
+- **Final Remote CI Run (All 3 Jobs Passed):** https://github.com/NUTTYX4/MatchInfluence/actions/runs/47618175820 (`frontend-build`: `success`, `backend-tests`: `success`, `docker-build-and-smoke`: `success`)
 - **Task IDs:** `CP4-01`, `CP4-02`, `CP4-03`, `CP4-04`, `CP4-05`, `CP4-06`, `CP4-07`
 - **Summary of Modifications:**
   - `CP4-01`: Immutable `user_sessions.family_expires_at` absolute ceiling across rotations + throttled 60s `last_activity_at` updates + documented daily cleanup.
