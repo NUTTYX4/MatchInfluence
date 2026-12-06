@@ -34,3 +34,7 @@ The following items MUST be completed before public production deployment (`NO-G
 3. **Provider-Boundary API Quota Enforcement:** Current batch ingestion enforces per-run/daily/monthly caps and counts `billable_units_used`; additionally configure hard spending caps directly in Google Cloud (YouTube/Gemini), Apify, and the LLM provider billing consoles before enabling `ENABLE_BACKGROUND_INGESTION=true`.
 4. **Live External-Provider Verification:** Execute live staging smoke tests for Google OIDC, Microsoft Entra ID OIDC, Google reCAPTCHA v3, SMTP / HTTPS transactional email, LLM, and scrapers once company credentials are provisioned.
 5. **Trusted Production Proxy Configuration:** Verify exact Railway edge proxy headers and set `TRUST_ALL_PROXIES=true` (or exact proxy CIDR in `TRUSTED_PROXY_IPS`) only behind the managed TLS edge proxy.
+
+## CP-09C transactional email update
+
+The registration and password recovery wrappers keep new tokenized message bodies in memory. The immediate delivery path retains bounded retries. After failure, the normal resend or recovery route issues a fresh token. The outbox retry worker scrubs expired legacy authentication bodies before attempting retry. Automatic maintenance of historical rows has not been scheduled. Complete legacy cleanup verification and actual provider delivery before public release.

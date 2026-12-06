@@ -1,0 +1,324 @@
+{
+  "baseline": "9a9265be9b07583de2ed98a5e10050a9d7ba0825",
+  "fixture": "Disposable local PostgreSQL, temporary ChromaDB, synthetic browser credentials",
+  "verification": "node scripts/verify_liquid_glass_cp08.mjs",
+  "viewportChecks": [
+    {
+      "screen": "auth",
+      "viewport": "320x568",
+      "doc": 320,
+      "body": 320,
+      "inner": 320,
+      "ok": true
+    },
+    {
+      "screen": "auth",
+      "viewport": "390x844",
+      "doc": 390,
+      "body": 390,
+      "inner": 390,
+      "ok": true
+    },
+    {
+      "screen": "auth",
+      "viewport": "768x1024",
+      "doc": 768,
+      "body": 768,
+      "inner": 768,
+      "ok": true
+    },
+    {
+      "screen": "auth",
+      "viewport": "1024x768",
+      "doc": 1024,
+      "body": 1024,
+      "inner": 1024,
+      "ok": true
+    },
+    {
+      "screen": "auth",
+      "viewport": "1440x900",
+      "doc": 1440,
+      "body": 1440,
+      "inner": 1440,
+      "ok": true
+    },
+    {
+      "screen": "auth",
+      "viewport": "1920x1080",
+      "doc": 1920,
+      "body": 1920,
+      "inner": 1920,
+      "ok": true
+    },
+    {
+      "screen": "/",
+      "viewport": "320x568",
+      "doc": 320,
+      "body": 320,
+      "inner": 320,
+      "ok": true
+    },
+    {
+      "screen": "/",
+      "viewport": "390x844",
+      "doc": 390,
+      "body": 390,
+      "inner": 390,
+      "ok": true
+    },
+    {
+      "screen": "/",
+      "viewport": "768x1024",
+      "doc": 768,
+      "body": 768,
+      "inner": 768,
+      "ok": true
+    },
+    {
+      "screen": "/",
+      "viewport": "1024x768",
+      "doc": 1024,
+      "body": 1024,
+      "inner": 1024,
+      "ok": true
+    },
+    {
+      "screen": "/",
+      "viewport": "1440x900",
+      "doc": 1440,
+      "body": 1440,
+      "inner": 1440,
+      "ok": true
+    },
+    {
+      "screen": "/",
+      "viewport": "1920x1080",
+      "doc": 1920,
+      "body": 1920,
+      "inner": 1920,
+      "ok": true
+    },
+    {
+      "screen": "/creators",
+      "viewport": "320x568",
+      "doc": 320,
+      "body": 320,
+      "inner": 320,
+      "ok": true
+    },
+    {
+      "screen": "/creators",
+      "viewport": "390x844",
+      "doc": 390,
+      "body": 390,
+      "inner": 390,
+      "ok": true
+    },
+    {
+      "screen": "/creators",
+      "viewport": "768x1024",
+      "doc": 768,
+      "body": 768,
+      "inner": 768,
+      "ok": true
+    },
+    {
+      "screen": "/creators",
+      "viewport": "1024x768",
+      "doc": 1024,
+      "body": 1024,
+      "inner": 1024,
+      "ok": true
+    },
+    {
+      "screen": "/creators",
+      "viewport": "1440x900",
+      "doc": 1440,
+      "body": 1440,
+      "inner": 1440,
+      "ok": true
+    },
+    {
+      "screen": "/creators",
+      "viewport": "1920x1080",
+      "doc": 1920,
+      "body": 1920,
+      "inner": 1920,
+      "ok": true
+    },
+    {
+      "screen": "/briefs",
+      "viewport": "320x568",
+      "doc": 320,
+      "body": 320,
+      "inner": 320,
+      "ok": true
+    },
+    {
+      "screen": "/briefs",
+      "viewport": "390x844",
+      "doc": 390,
+      "body": 390,
+      "inner": 390,
+      "ok": true
+    },
+    {
+      "screen": "/briefs",
+      "viewport": "768x1024",
+      "doc": 768,
+      "body": 768,
+      "inner": 768,
+      "ok": true
+    },
+    {
+      "screen": "/briefs",
+      "viewport": "1024x768",
+      "doc": 1024,
+      "body": 1024,
+      "inner": 1024,
+      "ok": true
+    },
+    {
+      "screen": "/briefs",
+      "viewport": "1440x900",
+      "doc": 1440,
+      "body": 1440,
+      "inner": 1440,
+      "ok": true
+    },
+    {
+      "screen": "/briefs",
+      "viewport": "1920x1080",
+      "doc": 1920,
+      "body": 1920,
+      "inner": 1920,
+      "ok": true
+    },
+    {
+      "screen": "/analytics",
+      "viewport": "320x568",
+      "doc": 320,
+      "body": 320,
+      "inner": 320,
+      "ok": true
+    },
+    {
+      "screen": "/analytics",
+      "viewport": "390x844",
+      "doc": 390,
+      "body": 390,
+      "inner": 390,
+      "ok": true
+    },
+    {
+      "screen": "/analytics",
+      "viewport": "768x1024",
+      "doc": 768,
+      "body": 768,
+      "inner": 768,
+      "ok": true
+    },
+    {
+      "screen": "/analytics",
+      "viewport": "1024x768",
+      "doc": 1024,
+      "body": 1024,
+      "inner": 1024,
+      "ok": true
+    },
+    {
+      "screen": "/analytics",
+      "viewport": "1440x900",
+      "doc": 1440,
+      "body": 1440,
+      "inner": 1440,
+      "ok": true
+    },
+    {
+      "screen": "/analytics",
+      "viewport": "1920x1080",
+      "doc": 1920,
+      "body": 1920,
+      "inner": 1920,
+      "ok": true
+    },
+    {
+      "screen": "/settings",
+      "viewport": "320x568",
+      "doc": 320,
+      "body": 320,
+      "inner": 320,
+      "ok": true
+    },
+    {
+      "screen": "/settings",
+      "viewport": "390x844",
+      "doc": 390,
+      "body": 390,
+      "inner": 390,
+      "ok": true
+    },
+    {
+      "screen": "/settings",
+      "viewport": "768x1024",
+      "doc": 768,
+      "body": 768,
+      "inner": 768,
+      "ok": true
+    },
+    {
+      "screen": "/settings",
+      "viewport": "1024x768",
+      "doc": 1024,
+      "body": 1024,
+      "inner": 1024,
+      "ok": true
+    },
+    {
+      "screen": "/settings",
+      "viewport": "1440x900",
+      "doc": 1440,
+      "body": 1440,
+      "inner": 1440,
+      "ok": true
+    },
+    {
+      "screen": "/settings",
+      "viewport": "1920x1080",
+      "doc": 1920,
+      "body": 1920,
+      "inner": 1920,
+      "ok": true
+    }
+  ],
+  "consoleErrorCount": 0,
+  "scenarios": {
+    "authLens": {
+      "lensValidAfterRapidReversal": true
+    },
+    "sidebarMotion": {
+      "navLensActive": true
+    },
+    "tableGridSwitch": {
+      "gridCount": 3,
+      "hasTikTok": false
+    },
+    "creatorDrawer": {
+      "focusTrappedInsideSheet": true,
+      "closingClassPresentMidExit": true,
+      "unmountedAfterExit": true
+    },
+    "commandPalette": {
+      "closedCleanly": true
+    },
+    "mobileFlow": {
+      "searchTop": 412,
+      "tableTop": 692
+    },
+    "settingsPreferences": {
+      "motion": "reduced",
+      "transparency": "reduced"
+    }
+  }
+}

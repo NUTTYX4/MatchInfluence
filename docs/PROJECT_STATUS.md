@@ -29,3 +29,7 @@ Provider verification report published locally for review. YouTube public lookup
 ## CP-09B focused checkpoint · 2026-12-06
 
 Sidebar and shared lens corrections are implemented and fixture-browser verified. Product copy now describes the supported workflow. The remaining full-screen polish and acceptance items are tracked under CP-09E. Local customer-account verification remains blocked. CP-09A and the focused CP-09B checkpoint are 2/5 implemented and tested (40%), 0/5 externally reviewed. Next independent work is CP-09C startup verification.
+
+## CP-09C local startup checkpoint · 2026-12-06
+
+Same-origin startup smoke passed on spare loopback port 8011. Vite preflight and 27 backend tests passed. CP-09C remains blocked on live delivery, consent and CAPTCHA. Implemented and verified CP-09 checkpoint scope remains 2/5 (40%), independently reviewed 0/5, with three checkpoints remaining. Next is CP-09C real authentication after the sender is configured.

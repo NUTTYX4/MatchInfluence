@@ -108,3 +108,13 @@
 ## CP-09B checkpoint update
 
 CP-09B sidebar, shared lens and navigation/authentication copy are implemented and verified by the targeted fixture. Broader screen and interaction checks carry forward to CP-09E. The focused implementation commit is identified by `[CP-09B]`. [Visual evidence](evidence/frontend/cp09-polish/)
+
+## CP-09C through CP-09E update
+
+| Task | Status | Evidence or blocker |
+|---|---|---|
+| CP-09C startup and regression isolation | VERIFIED | Windows startup, separate Vite preflight and 27 backend tests. Implementation commit carries `[CP-09C]`. |
+| CP-09C live authentication | BLOCKED | Verified email sender, QA password entry and mailbox confirmation, OAuth consent and browser CAPTCHA. |
+| CP-09D currency | TODO | Campaign and creator price schemas carry numeric amounts without currency. A display preference currently substitutes the symbol. Define currency semantics for historical creator prices before allowing cross-currency comparisons. |
+| CP-09D live AI and ingest | BLOCKED | Model availability and authorized inference and ingestion allowance. |
+| CP-09E release acceptance | BLOCKED | Live journey and production Docker daemon unavailable. |

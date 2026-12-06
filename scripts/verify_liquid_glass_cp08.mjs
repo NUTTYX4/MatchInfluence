@@ -13,7 +13,7 @@ const ROOT = process.cwd();
 const requireFromFrontend = createRequire(path.join(ROOT, 'frontend-ui', 'package.json'));
 const { chromium } = requireFromFrontend('playwright-core');
 
-const OUT_DIR = path.join(ROOT, 'docs', 'evidence', 'frontend', 'liquid-glass-refinement');
+const OUT_DIR = process.env.CP08_EVIDENCE_DIR || path.join(ROOT, 'docs', 'evidence', 'frontend', 'liquid-glass-refinement');
 const TMP_VIDEO_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mi-cp08-vid-'));
 const TMP_CHROMA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mi-cp08-chroma-'));
 

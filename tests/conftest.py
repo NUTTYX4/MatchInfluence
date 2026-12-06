@@ -28,6 +28,13 @@ os.environ["RECAPTCHA_ENABLED"] = "false"
 os.environ["ENABLE_BACKGROUND_INGESTION"] = "false"
 os.environ["SQL_ECHO"] = "false"
 os.environ["LLM_API_KEY"] = ""
+# Test cases opt into provider policies explicitly. Local .env values must not
+# require real verification or disallow the synthetic Microsoft tenant.
+os.environ["REQUIRE_EMAIL_VERIFICATION"] = "false"
+os.environ["MICROSOFT_ALLOWED_TENANT_IDS"] = ""
+os.environ["GOOGLE_OAUTH_ENABLED"] = "false"
+os.environ["MICROSOFT_OAUTH_ENABLED"] = "false"
+os.environ["COOKIE_SECURE"] = "false"
 
 from app.config import settings
 from app.core.security import rate_limiter

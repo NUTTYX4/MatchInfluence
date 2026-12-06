@@ -300,6 +300,7 @@ async def test_ext07_email_outbox_tracks_delivery_failure_and_invalidates_prior_
     outbox = (await db_session.execute(select(EmailOutbox).where(EmailOutbox.recipient_email == "mailfail@example.com"))).scalar_one()
     assert outbox.status == "failed"
     assert "SMTP connection refused" in (outbox.last_error or "")
+    assert outbox.body_text is None
 
     # Resend invalidates prior unused verification token
     sent = []

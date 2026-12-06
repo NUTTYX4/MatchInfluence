@@ -28,3 +28,7 @@ Recorded local service readiness and observed responses for all eight external i
 ## CP-09B focused polish
 
 Removed the sidebar's decorative leading stripe, preserved the lens and keyboard focus, fixed spring measurement across route selection and container boundaries, and simplified navigation and authentication copy.
+
+## CP-09C local startup
+
+Added a read-only Windows startup preflight and same-origin build launcher, documented Vite mode, isolated test authentication settings, and kept newly issued verification and recovery email bodies out of the outbox. The retry worker now scrubs expired legacy authentication bodies before selecting work.

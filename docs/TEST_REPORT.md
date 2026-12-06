@@ -174,3 +174,11 @@ Windows local virtualenv, baseline 5dacfe3. A one-shot HTTPX probe checked the G
 ## Run 014 · CP-09B · 2026-12-06
 
 Windows, Chrome and Vite; based on CP-09A `2187f07`. `node scripts/verify_cp09_sidebar.mjs` reproduced three active indicators and zero intermediate route frames before the patch. After the patch, expanded, collapsed and mobile sidebar alignment, keyboard focus and Escape passed. The route transition recorded seven intermediate frames. Settings passed six viewport checks, reduced-motion and solid-material switching. No uncaught page errors. `npm run lint` and `npm run build` passed. [Fixture screenshots and video](evidence/frontend/cp09-polish/)
+
+## Run 015 · CP-09C local startup · 2026-12-06
+
+Windows development settings, based on CP-09B `9a9265b`. `scripts/start-local.ps1 -CheckOnly` and `-Vite -CheckOnly` passed PostgreSQL/Alembic checks. `scripts/start-local.ps1 -Port 8011` built and served the frontend with HTTP 200 for `/`, `/health/live` and `/health/ready`. This smoke used temporary Chroma storage, and PostgreSQL preflight was read-only.
+
+`python -m pytest -q tests --tb=no` against disposable local PostgreSQL initially reported 19 passes and 8 failures because the live dotenv verification requirement and Microsoft tenant allowlist leaked into tests. After isolating fixture configuration and adding outbox assertions, all 27 passed in 17.54 s. The verification-body assertion failed before the protection was added. npm production audit reported zero findings. Pinned Python audit returned zero unwaived findings among packages it checked, four documented ChromaDB exceptions, and a skipped `torch==2.6.0+cpu` build. Docker daemon check failed because its named pipe did not exist.
+
+CP-08 Chromium regression passed on rerun with public font access: 36/36 viewport checks, zero console errors and all scenario assertions expected by the suite. The restricted run recorded seven network-denied resource errors. [Sanitized fixture metrics](evidence/local-acceptance/cp08-regression.json)

@@ -38,3 +38,7 @@ Baseline 5dacfe30b27c45129703e53b95fa52d58711409e matched the fetched branch. Ad
 ## CP-09B checkpoint
 
 Changed `frontend-ui/src/hooks/useSpringRect.ts`, `src/layouts/AppLayout.{css,tsx}`, and `src/pages/Authentication.tsx`. Added `scripts/verify_cp09_sidebar.mjs` and sanitized fixture screenshots and video. Run `node scripts/verify_cp09_sidebar.mjs` from the repository root. Next is CP-09C startup and the consent-dependent authentication lifecycle. Consult Git for the latest checkpoint and worktree status.
+
+## CP-09C local startup handoff
+
+The latest `[CP-09C]` commit contains the Windows launcher and preflight, .env.example, frontend API base normalization, test fixture isolation, email outbox protections, CP-08 output override and local acceptance documents. The main interactive checkpoint remains CP-09C. Set a verified transactional sender in the ignored local config, then test QA registration or account recovery and ask for mailbox confirmation. Google/Microsoft consent follows. The backend regression intentionally uses disposable PostgreSQL. See LOCAL_SETUP.md for startup and TEST_REPORT.md for recorded checks. Use `git status --short --branch` and `git log -1 --oneline` to reconstruct branch and dirty state.

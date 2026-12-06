@@ -216,6 +216,16 @@ async def test_cp4_05_recoverable_email_outbox_and_https_api_adapter(
     row = (await db_session.execute(select(EmailOutbox).where(EmailOutbox.recipient_email == "retry@example.com"))).scalar_one()
     assert row.status == "failed"
     assert row.body_text == "Secret link body"
+    expired = EmailOutbox(
+        recipient_email="expired@example.com",
+        subject="Old recovery email",
+        body_text="expired fixture content",
+        email_kind="password_reset",
+        status="failed",
+        created_at=datetime.now(timezone.utc) - timedelta(days=1),
+    )
+    db_session.add(expired)
+    await db_session.commit()
 
     # Retry succeeds and scrubs body_text
     delivered = []
@@ -230,6 +240,9 @@ async def test_cp4_05_recoverable_email_outbox_and_https_api_adapter(
     assert row.status == "sent"
     assert row.body_text is None
     assert delivered == [("retry@example.com", "Secret link body")]
+    await db_session.refresh(expired)
+    assert expired.status == "expired"
+    assert expired.body_text is None
 
     # Verify HTTPS email API transport adapter
     set_test_email_sink(None)

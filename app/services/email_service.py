@@ -3,12 +3,12 @@ import logging
 import smtplib
 import ssl
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from typing import Awaitable, Callable, Optional
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -109,11 +109,13 @@ async def send_transactional_email(
     email_kind: str = "transactional",
     metadata: Optional[dict] = None,
     db: Optional[AsyncSession] = None,
+    *,
+    retain_retry_body: bool = True,
 ) -> bool:
     """
     Deliver transactional email with recoverable EmailOutbox persistence (CP4-05).
-    `body_text` is persisted ONLY while pending/failed so failed deliveries can be
-    retried via `retry_failed_emails()`, and is cleared immediately once sent.
+    Ordinary messages can retain a retry body until delivered. Authentication
+    links stay in memory and use the application's bounded immediate retries.
     """
     outbox_row: Optional[EmailOutbox] = None
     if db is not None:
@@ -123,7 +125,7 @@ async def send_transactional_email(
             recipient_email=to_email,
             email_kind=email_kind,
             subject=subject[:255],
-            body_text=body,
+            body_text=body if retain_retry_body else None,
             status="pending",
             attempts=0,
             created_at=now,
@@ -148,6 +150,21 @@ async def send_transactional_email(
 
 async def retry_failed_emails(db: AsyncSession, limit: int = 25) -> dict:
     """Recoverable outbox worker: retries pending/failed emails that still have body_text."""
+    now = _utcnow()
+    for kind, ttl in (
+        ("password_reset", timedelta(minutes=settings.PASSWORD_RESET_EXPIRE_MINUTES)),
+        ("email_verification", timedelta(hours=settings.EMAIL_VERIFICATION_EXPIRE_HOURS)),
+    ):
+        await db.execute(
+            update(EmailOutbox)
+            .where(
+                EmailOutbox.email_kind == kind,
+                EmailOutbox.created_at <= now - ttl,
+                EmailOutbox.body_text.is_not(None),
+            )
+            .values(body_text=None, status="expired", updated_at=now)
+        )
+    await db.commit()
     res = await db.execute(
         select(EmailOutbox)
         .where(EmailOutbox.status.in_(["pending", "failed"]), EmailOutbox.body_text.is_not(None))
@@ -198,6 +215,7 @@ async def send_password_reset_email(
         email_kind="password_reset",
         metadata={"kind": "password_reset", "token": raw_token},
         db=db,
+        retain_retry_body=False,
     )
 
 
@@ -221,4 +239,5 @@ async def send_verification_email(
         email_kind="email_verification",
         metadata={"kind": "email_verification", "token": raw_token},
         db=db,
+        retain_retry_body=False,
     )
