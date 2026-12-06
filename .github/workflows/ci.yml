@@ -40,9 +40,15 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu
-          pip install -r requirements.txt pytest==8.3.5 pytest-asyncio==0.26.0 asgi-lifespan==2.1.0 pip-audit==2.8.0
-      - name: Backend dependency vulnerability scan (pip-audit)
-        run: pip-audit -r requirements.txt --desc off || true
+          pip install -r requirements.txt pytest==9.2.0 pytest-asyncio==1.5.0 asgi-lifespan==2.1.0 pip-audit==2.8.0
+      - name: Backend dependency vulnerability scan (pip-audit — strict gate)
+        # Only explicitly documented no-upstream-fix chromadb server-mode advisories are waived (review date 2027-01-05, see docs/SECURITY.md).
+        run: >-
+          pip-audit -r requirements.txt --desc off
+          --ignore-vuln PYSEC-2026-311
+          --ignore-vuln PYSEC-2026-3813
+          --ignore-vuln PYSEC-2026-3814
+          --ignore-vuln PYSEC-2026-3815
       - name: Run Alembic migrations on fresh PostgreSQL
         run: python -m alembic upgrade head
       - name: Verify Alembic downgrade and re-upgrade

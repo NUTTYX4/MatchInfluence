@@ -105,7 +105,7 @@ async def request_size_limit_middleware(request: Request, call_next):
         try:
             if int(content_length) > max_bytes:
                 return JSONResponse(
-                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                     content={"detail": "Request payload exceeds maximum allowed size."},
                 )
         except ValueError:
@@ -121,7 +121,7 @@ async def request_size_limit_middleware(request: Request, call_next):
             body.extend(chunk)
             if len(body) > max_bytes:
                 return JSONResponse(
-                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                     content={"detail": "Request payload exceeds maximum allowed size."},
                 )
         body_bytes = bytes(body)
@@ -277,7 +277,7 @@ async def generate_campaign(
 
     if missing or (extracted.get("requires_confirmation") and not payload.confirmed):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "message": "Please review and confirm all required campaign parameters before saving.",
                 "requires_confirmation": True,
