@@ -101,26 +101,28 @@ Northflank advertises an always-on Sandbox with two services, two jobs, one data
 5. Treat the direct peer as the rate-limit IP until trusted ingress is confirmed. Validate proxy behavior with Render's actual topology and verify account authentication, reCAPTCHA, cookies, CSRF and the private-origin gate over HTTPS. Render appends forwarding information, so an arbitrary first forwarded address is unsuitable for rate limiting. Keep external LLM calls and background ingestion disabled. [Render ingress and forwarding](https://render.com/articles/how-to-proxy-analytics-through-your-own-domain)
 6. Run the same-origin flow first and time a natural wake. Exercise login, create and edit a brief, matching, shortlists, comparison, analytics, CSV and cross-account isolation. Verify persistence after restart. Grow synthetic data through 50, 100, 250 and 500 while logging memory, CPU, network latency, build and runtime allowance. Perform embedding generation outside the request path. Hold the real-creator pilot pending staging acceptance and source permissions.
 
-### Authorized Operator Runbook for Hosted Rollout Recovery (`CP-15R`–`CP-16`)
+### Authorized Operator Runbook for Hosted Rollout Recovery (CP-15R–CP-16)
 
-1. **Antigravity MCP OAuth Consent (`CP-15Q`):** Open Antigravity **Additional Options (`...`) → MCP Servers** and complete interactive OAuth 2.1 consent for `render` and read-only `supabase` (`?project_ref=kwvvccntkfwksfzekjem&read_only=true`). Never copy tokens from another CLI/application.
-2. **Hosted Supabase Initialization (`CP-15R`):** Export `MIGRATION_DATABASE_URL` (Supavisor IPv4 session pooler `:5432`), `RUNTIME_DATABASE_URL` (least-privilege DML role), `DATABASE_SSL_MODE=verify-full`, `DATABASE_SSL_ROOT_CERT=<ca-pem-path>`, `DATABASE_SEARCH_PATH=public,extensions`, and `DATABASE_STATEMENT_CACHE_SIZE=0` in an approved operator shell, then execute:
-   - `python engineering/deployment/init_supabase_staging.py --apply --out-json docs/evidence/v2/supabase_init_hosted.json`
-   - Disable the Supabase PostgREST Data API in Dashboard (`Project Settings → Data API`) and verify network allowlisting.
-3. **Render Staging Secrets & Deploy (`CP-15S` / `CP-15T`):** On existing service `srv-dcaq0n2vcj2c73ari3o0` (`matchinfluence-staging`, Blueprint `exs-dcapsac0916s73d2ump0`), upload secret file `/etc/secrets/supabase-ca.pem` and populate all 11 `sync: false` environment variables (`EMAIL_API_URL`, `EMAIL_API_KEY`, `SMTP_FROM_EMAIL`, runtime `DATABASE_URL`, independent >=32-char `JWT_SECRET_KEY`, `STAGING_ACCESS_TOKEN` >=43 chars, `INTERNAL_INGEST_API_KEY`, `FRONTEND_URL`, `ALLOWED_ORIGINS`, `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY`). Deploy the CI-verified `production/pre-production-testing` commit.
-4. **Synthetic `50 -> 500` Cloud Acceptance (`CP-15V`):** From an operator environment targeting the initialized staging DB, execute `python engineering/validation/load_staging_synthetic_catalogue.py --stages 50,100,250,500 --env-label hosted_staging --out-json docs/evidence/v2/hosted_synthetic_scale_50_500.json`.
-5. **Security & Pilot Gates (`CP-16` / `CP-17`):** Review public GitHub repository visibility (`NUTTYX4/MatchInfluence`), rotate historical credentials tracked in `docs/security/SECURITY.md`, and run `python engineering/utilities/run_authorized_pilot_v2.py --admin-approval-ref <ID> ...` only after written provider approval.
+**Current checkpoint (2026-12-07):** The Render Free service `srv-dcaq0n2vcj2c73ari3o0` already exists at `https://matchinfluence-staging.onrender.com`. The second deployment of `6e43535` failed at startup configuration validation rather than the earlier missing-CA error. The CA loading stage passed; authenticated database TLS remains unverified. Render has the exact frontend origin and allowed origin. The read-only Supabase connection reports zero public application tables and pgvector not installed. Nine required manually configured environment keys remain absent.
 
-#### Zero-Echo PowerShell Secret Store & Initialization Commands (Windows)
+**Recovery candidate:** `production/cp15-recovery` at code checkpoint `7d6928e0fb89f574693544f87b20d27f651687d7`. [Recovery CI](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47692933100). Full CI and hosted acceptance are gates, not claimed successes. The previous CI-verified release remains `9752b426698c57a82b09da86d5611fd143046784`. Do not promote or deploy the recovery branch until its required CI jobs pass and the release is reviewed. Keep the sole existing service, manual deployments, and separate migration/runtime roles. ChatGPT is coordinating the cloud deployment; do not run simultaneous infrastructure mutations.
 
-```powershell
-# 1. Prompt masked credentials without printing or saving to shell history as literals:
-$mig = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host "MIGRATION_DATABASE_URL" -AsSecureString)))
-$rt  = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host "RUNTIME_DATABASE_URL (separate mi_runtime role)" -AsSecureString)))
-cmdkey /generic:MatchInfluence/MIGRATION_DATABASE_URL /user:postgres.kwvvccntkfwksfzekjem /pass:$mig | Out-Null
-cmdkey /generic:MatchInfluence/DATABASE_URL /user:mi_runtime.kwvvccntkfwksfzekjem /pass:$rt | Out-Null
-Remove-Variable mig, rt
+1. The eligible authorized company administrator must confirm project identity, rotate any active historically exposed credentials, and provision the approved migration runner with `MIGRATION_DATABASE_URL` plus a separate `RUNTIME_DATABASE_URL` for the runtime role. Never send secrets through chat, use them as process command-line arguments, commit them, or copy OAuth tokens. Use the approved secret manager to inject the values into the authorized runner's process environment. The migration URL must never be present in Render's runtime environment.
+2. Use the official project CA, `DATABASE_SSL_MODE=verify-full`, `DATABASE_SEARCH_PATH=public,extensions`, and `DATABASE_STATEMENT_CACHE_SIZE=0`. The hosted project ref must be explicit: `kwvvccntkfwksfzekjem`. Use the dashboard-provided IPv4 session pooler on port 5432, not the transaction pooler. Disable or appropriately restrict the Data API; verify database network restrictions and actual Render egress and runner access. Do not weaken TLS, grant anonymous access, or bypass read-only MCP restrictions.
+3. From the administrator-approved runner, using the reviewed and fully CI-verified recovery code and securely injected credentials, run the initializer in check-only mode with the explicit project ref before any mutation. The approved operator then runs the apply mode only after reviewing the target and authority. Keep sanitized output in the gitignored temporary directory.
 
-# 2. Run hosted initialization against kwvvccntkfwksfzekjem (uses gitignored tmp/supabase-ca.pem + CredReadW automatically):
-.\.venv\Scripts\python.exe engineering/deployment/init_supabase_staging.py --apply --out-json tmp/supabase_init_hosted.json
-```
+   ```powershell
+   # Run in an approved shell with credentials already securely injected.
+   # Do not paste or print credential values.
+   $env:EXPECTED_SUPABASE_PROJECT_REF = "kwvvccntkfwksfzekjem"
+   $env:DATABASE_SSL_MODE = "verify-full"
+   $env:DATABASE_SSL_ROOT_CERT = (Resolve-Path "tmp/supabase-ca.pem").Path
+   $env:DATABASE_SEARCH_PATH = "public,extensions"
+   $env:DATABASE_STATEMENT_CACHE_SIZE = "0"
+   .\.venv\Scripts\python.exe engineering/deployment/init_supabase_staging.py --check-only --expected-project-ref kwvvccntkfwksfzekjem --out-json tmp/supabase_preflight.json
+   ```
+
+   The authorized operator can proceed to `--apply` only after the preflight and deployment gates pass. Verify Alembic head `f6a7b8c9d0e1`, all 18 application tables, pgvector, vector dimensions, scoped privileges and RLS, separate runtime identity, bounded pool and read-only migration metadata. Do not import legacy data.
+4. On the existing Render service, retain the mounted CA at `/etc/secrets/supabase-ca.pem` and the configured frontend origin. The administrator must securely provision the remaining runtime settings: `DATABASE_URL`, independent `JWT_SECRET_KEY`, `STAGING_ACCESS_TOKEN`, `INTERNAL_INGEST_API_KEY`, `EMAIL_API_URL`, `EMAIL_API_KEY`, `SMTP_FROM_EMAIL`, `RECAPTCHA_SITE_KEY`, and `RECAPTCHA_SECRET_KEY`. Use an authorized compatible HTTPS email provider with verified sender and staging-specific reCAPTCHA. Save without deploying until preflight is complete. Keep the migration credential outside Render.
+5. After all four CI jobs and security/credential gates pass, promote the reviewed code to development and release using non-force updates, then deploy the exact validated release SHA. Verify startup, health, HTTPS staging access, actual database TLS, email and CAPTCHA, then complete the 50–500 synthetic-only cloud acceptance and browser workflows. Catalogue fingerprint scans and legacy Chroma cache behavior require performance/regression verification; do not interpret local rehearsal timing as cloud timing.
+6. No public launch, billing changes, real creator ingestion, or main merge without separate authorization. Report credential names and status only. Historical credential rotation and company review of public repository visibility remain outstanding.
