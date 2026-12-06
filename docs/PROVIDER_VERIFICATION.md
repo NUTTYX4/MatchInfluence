@@ -1,0 +1,27 @@
+
+# CP-09A provider verification
+
+2026-12-06 · Tested baseline `5dacfe30b27c45129703e53b95fa52d58711409e` on `production/frontend-experience`. Configuration was read through the application's Pydantic settings and checked against local dotenv presence. Process environment takes precedence.
+
+| Integration | Configuration present | Enabled | Authentication | Connectivity | Functional operation | Sanitized evidence and corrective action | Status |
+|---|---|---|---|---|---|---|---|
+| Configured LLM | Yes | Yes | Not tested | Yes | Not tested | GitHub Models catalog responded with a body that failed JSON decoding. The adapter expects JSON from `/chat/completions`. Confirm service availability and the exact model identifier before an approved inference request. | FAIL |
+| Gemini | Yes | Yes | Not tested | Yes | Not tested | Configured model metadata returned HTTP 404 `NOT_FOUND`. Confirm the exact model available to the project and its generation support. | FAIL |
+| YouTube Data API v3 | Yes | Yes | Yes | Yes | Yes | One public `channels.list` lookup returned HTTP 200 and the expected channel structure. | PASS |
+| Apify | Yes | Yes for direct/manual use | Yes | Yes | Not tested | Account and configured actor metadata returned HTTP 200. The application passes usernames and expects dataset profiles. Execution and output compatibility require a separately approved bounded run. | CONFIGURED — LIVE TEST REQUIRED |
+| Transactional email | No | Yes, HTTPS API selected | Not tested for send | Yes | Not tested | Resend domain listing returned HTTP 401. Sending-only keys cannot list domains. `SMTP_FROM_EMAIL` is empty. Configure an authorized sender and confirm QA recipient eligibility in Resend. | BLOCKED |
+| Google OAuth | Yes | No | Not tested | Yes | Not tested | Metadata HTTP 200 and exact localhost callback configured. Enable locally after confirming registration and complete consent. | CONFIGURED — LIVE TEST REQUIRED |
+| Microsoft OAuth | Yes | No | Not tested | Yes | Not tested | Metadata HTTP 200 for the `common` authority. A tenant allowlist is nonempty and the localhost callback matches. Confirm supported account type and allowed tenant during consent. | CONFIGURED — LIVE TEST REQUIRED |
+| reCAPTCHA v3 | Yes | No | Not tested | Not tested | Not tested | Site and secret keys present and effective hostname list includes localhost. Enable locally and test fresh login/register tokens in the browser. | CONFIGURED — LIVE TEST REQUIRED |
+
+No inference request was sent after the failed catalog/model checks. Gemini quota and chat authorization remain untested. CP-09A opened no account, sent no email and started no actor.
+
+## Local readiness
+
+- Local virtualenv loaded app settings and connected to loopback PostgreSQL. A read-only query confirmed Alembic revision and repository head both at `b2c3d4e5f6a7`.
+- Both FastAPI health endpoints returned HTTP 200 at `http://localhost:8000`. Readiness reported PostgreSQL and ChromaDB healthy.
+- Local development targets the same-origin URL. CSRF and rate limiting are enabled. Cookie configuration is host-only, SameSite Lax and uses local HTTP. Automatic schema creation and background ingestion are disabled. Email verification is required.
+- Vite dependencies and a compiled bundle exist. The API client defaults to the serving origin when `VITE_API_URL` is unset. A fresh build belongs to the UI/startup checks.
+- Git ignores `.env`, `.venv` and `frontend-ui/.env.local`. No live env files appeared in the tracked env-file check.
+
+[Resend API key permissions](https://resend.com/changelog/new-api-key-permissions)

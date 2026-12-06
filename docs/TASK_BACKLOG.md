@@ -94,3 +94,13 @@
 | `CP8-05` | Reproducible Playwright motion suite (`scripts/verify_liquid_glass_cp08.mjs`) and 7 `.webm` recordings | `IMPLEMENTED` + locally `VERIFIED` | 36/36 viewports, 0 console errors |
 | `CP8-06` | Firefox/WebKit fallback verification | `BLOCKED` (browsers not installed locally) | Not executed |
 | `CP8-07` | Final visual approval | `AWAITING_EXTERNAL_REVIEW` | Not reviewed |
+
+## CP-09 acceptance
+
+| ID | Priority | Depends on | Acceptance | Status | Implementation | Evidence |
+|---|---|---|---|---|---|---|
+| CP-09A | High | CP-08 | Report actual outcomes for all eight providers and local readiness | VERIFIED | This checkpoint | [Provider report](PROVIDER_VERIFICATION.md) |
+| CP-09B | High | CP-09A | Verify sidebar and state switching in-browser with targeted visual evidence | TODO | Pending | Pending |
+| CP-09C | High | CP-09A | Reproducible startup and real email, OAuth and CAPTCHA lifecycle | BLOCKED | Pending | Sender and consent pending. Startup can proceed. |
+| CP-09D | High | CP-09C | Live campaign, approved ingestion, matching and analytics | BLOCKED | Pending | LLM availability, QA access and ingestion approval |
+| CP-09E | High | CP-09B–D | Local release gates and external review handoff | TODO | Pending | Pending |

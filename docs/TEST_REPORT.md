@@ -166,3 +166,7 @@
 - **Measured rendering (headless Chrome with video recording on, per-scenario `requestAnimationFrame` deltas):** average frame interval 7.37-8.78 ms, CLS 0.0003-0.0016, 2-6 frames over 34 ms per scenario. Headless is not vsync-capped, so these figures are **not** a 60 FPS claim; no Chrome trace file was captured.
 - **Not verified:** Firefox and WebKit (not installed), composited text contrast ratios (not measured), that SVG `feDisplacementMap` backdrop refraction visibly renders (progressively enabled on Chromium; screenshots show translucency and rims, but displacement was not isolated), true shared-element morph (the card-to-detail change uses the View Transition API as a root crossfade), Docker CI (pending push).
 - **Evidence:** `docs/evidence/frontend/liquid-glass-refinement/` (7 `.webm`, begin/mid/settled PNGs, `cp08-verification-metrics.json`).
+
+## Run 013 · CP-09A · 2026-12-06
+
+Windows local virtualenv, baseline 5dacfe3. A one-shot HTTPX probe checked the GitHub Models catalog, Gemini configured model metadata, YouTube channels.list, Apify account and actor metadata, Resend domain list, and both OIDC metadata endpoints. A read-only PostgreSQL query and HTTP GETs to both FastAPI health endpoints passed. No automated application suite was run in this checkpoint. [Sanitized results](PROVIDER_VERIFICATION.md)

@@ -20,3 +20,7 @@
 
 ## CP-08 (2026-12-06)
 - Liquid Glass optical refinement, shared spring lens, exit transitions, mobile density, reproducible Playwright motion suite and `scripts/seed_e2e_creators.py` (refuses to run in production).
+
+## CP-09A · 2026-12-06
+
+Recorded local service readiness and observed responses for all eight external integrations.

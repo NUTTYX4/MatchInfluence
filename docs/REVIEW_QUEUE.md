@@ -115,3 +115,7 @@
 - **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/main...production/backend-hardening`
 - **Review Status:** `AWAITING_EXTERNAL_REVIEW`
 
+
+## CP-09A · Provider verification · Awaiting independent review
+
+Review the measured check results and provider limitations. [Provider report](PROVIDER_VERIFICATION.md)

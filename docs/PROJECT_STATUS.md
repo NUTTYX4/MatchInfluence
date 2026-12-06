@@ -21,3 +21,7 @@
 - Locally verified: lint 0/0, build, `npm audit` 0 vulnerabilities, 27/27 pytest, 36/36 viewport checks, 0 console errors.
 - Not verified: Firefox/WebKit, composited contrast, Chrome trace profiling, visible SVG refraction in isolation.
 - Backend and all production security blockers unchanged (see `docs/SECURITY.md`).
+
+## CP-09A · 2026-12-06
+
+Provider verification report published locally for review. YouTube public lookup passed and the local stack is healthy. GitHub Models and Gemini metadata checks failed. Email is blocked on sender setup. OAuth and CAPTCHA live validation remain pending. CP-09 checkpoint documents implemented and verified 1/5 (20%), independently reviewed 0/5 (0%). Four checkpoint tasks remain. Next task is CP-09B.

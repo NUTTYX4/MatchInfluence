@@ -30,3 +30,7 @@
 - Changes: new `useSpringRect` hook and `LiquidGlassFilters`, rewritten glass CSS and primitives, shell/auth/palette/creators refinements, one client change (`api/client.ts` skips `/auth/refresh` when no CSRF cookie exists). No backend changes.
 - Reproduce evidence: build `frontend-ui`, then run `node scripts/verify_liquid_glass_cp08.mjs` from the repository root (needs local PostgreSQL test DB, `.venv`, installed Chrome, `playwright-core` dev dependency).
 - Next action: stop at the final visual approval gate; do not merge to `main` or deploy.
+
+## CP-09A handoff · 2026-12-06
+
+Baseline 5dacfe30b27c45129703e53b95fa52d58711409e matched the fetched branch. Added PROVIDER_VERIFICATION.md and updated continuity documents. CP-09B is next. Inspect the sidebar lens, use an isolated browser fixture and preserve the live database. Email sender, OAuth consent, CAPTCHA and inference remain open. Results and probe details are in the provider report and TEST_REPORT.md. Use `git status --short --branch` and `git log -1 --oneline` to locate the current checkpoint.
