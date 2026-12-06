@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, String, Text, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import relationship
 
 from app.models.influencer import Base
@@ -20,6 +20,11 @@ class Campaign(Base):
     niche = Column(String(200), nullable=False)
     audience = Column(String(500), nullable=False)
     budget = Column(Float, nullable=False)
+    currency = Column(String(3), nullable=True)
+    platform_mode = Column(String(12), nullable=False, default="any", server_default="any")
+    platforms = Column(ARRAY(String(12)), nullable=False, default=list, server_default="{}")
+    location = Column(String(200), nullable=True)
+    revision = Column(Integer, nullable=False, default=1, server_default="1")
     target_reach = Column(Integer, nullable=False)
     brief_text = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
@@ -39,6 +44,7 @@ class MatchRun(Base):
     campaign_id = Column(UUID(as_uuid=True), ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
     owner_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     idempotency_key = Column(String(128), nullable=True)
+    campaign_revision = Column(Integer, nullable=False, default=1, server_default="1")
     num_requested = Column(Integer, nullable=False, default=5)
     matches_found = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)

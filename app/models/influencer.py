@@ -51,6 +51,7 @@ class Influencer(Base):
     # --- Financial ---
     estimated_cpe = Column(Float, nullable=True)
     price_per_post = Column(Float, nullable=True)
+    price_currency = Column(String(3), nullable=True)
     has_pricing = Column(Boolean, default=False, server_default="false", nullable=False)
 
     # --- AI Context ---

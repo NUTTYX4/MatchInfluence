@@ -4,7 +4,7 @@ import { campaignAPI, type Campaign } from '../api/client';
 import { GlassButton, GlassToolbar, SolidEditorial } from '../components/ui/GlassPrimitives';
 import { HairlineIllustration } from '../components/ui/HairlineIllustration';
 import { SearchIcon } from '../components/ui/Icons';
-import { formatCurrency, getPreferences } from '../utils/preferences';
+import { formatCurrency } from '../utils/preferences';
 import './MyBriefs.css';
 
 interface MyBriefsProps {
@@ -14,7 +14,6 @@ interface MyBriefsProps {
 export function MyBriefs({ onSelect }: MyBriefsProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const prefs = getPreferences();
 
   const [briefs, setBriefs] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,7 +134,7 @@ export function MyBriefs({ onSelect }: MyBriefsProps) {
                   <td>
                     <span className="lg-badge lg-badge-lavender mono">#{brief.id.slice(0, 8)}</span>
                   </td>
-                  <td className="num">{formatCurrency(brief.budget, prefs.currency)}</td>
+                  <td className="num">{formatCurrency(brief.budget, brief.currency)}</td>
                   <td className="num">{brief.target_reach.toLocaleString()}</td>
                   <td style={{ textAlign: 'right' }}>
                     <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -149,6 +148,7 @@ export function MyBriefs({ onSelect }: MyBriefsProps) {
                       >
                         Matches
                       </GlassButton>
+                      <GlassButton variant="glass" size="sm" onClick={() => navigate(`/briefs/${brief.id}/edit`)}>Edit Brief</GlassButton>
                       <GlassButton
                         variant="glass"
                         size="sm"

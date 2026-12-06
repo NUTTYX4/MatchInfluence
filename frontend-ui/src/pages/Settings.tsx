@@ -206,26 +206,8 @@ export function Settings({ userProfile, onUpdateProfile, onLogout }: SettingsPro
 
             <div className="settings-row">
               <div>
-                <strong style={{ fontSize: '0.88rem' }}>Reporting Currency</strong>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>Changes the display symbol for budgets and estimated cost per engagement. Amounts stay the same.</div>
-              </div>
-              <select
-                className="lg-select creators-select"
-                aria-label="Reporting currency"
-                value={prefs.currency}
-                onChange={(e) => updatePrefs({ currency: e.target.value })}
-              >
-                <option value="USD ($)">USD ($)</option>
-                <option value="EUR (€)">EUR (€)</option>
-                <option value="GBP (£)">GBP (£)</option>
-                <option value="INR (₹)">INR (₹)</option>
-              </select>
-            </div>
-
-            <div className="settings-row">
-              <div>
                 <strong style={{ fontSize: '0.88rem' }}>Supported Platforms</strong>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>Default channels included in creator matching.</div>
+                <div className="text-muted" style={{ fontSize: '0.78rem' }}>Default channels displayed in Discover Creators.</div>
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 <button

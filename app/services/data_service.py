@@ -93,6 +93,8 @@ class DataIngestionService:
         )
 
         incoming_price = influencer_data.get("price_per_post")
+        currency = influencer_data.get("price_currency")
+        incoming_currency = currency if currency in ("INR", "USD", "EUR", "GBP") else None
         if incoming_price is not None:
             try:
                 incoming_price = float(incoming_price)
@@ -121,6 +123,7 @@ class DataIngestionService:
                 engagement_period_days=influencer_data.get("engagement_period_days"),
                 has_engagement_metrics=has_engagement,
                 price_per_post=incoming_price,
+                price_currency=incoming_currency if incoming_price is not None else None,
                 has_pricing=incoming_price is not None,
                 bio=influencer_data.get("bio"),
                 recent_posts=influencer_data.get("recent_posts"),
@@ -173,6 +176,7 @@ class DataIngestionService:
             # Preserve known creator price if refreshed source data lacks replacement pricing
             if incoming_price is not None:
                 existing.price_per_post = incoming_price
+                existing.price_currency = incoming_currency
                 existing.has_pricing = True
             else:
                 existing.has_pricing = bool(existing.price_per_post is not None and existing.price_per_post > 0)

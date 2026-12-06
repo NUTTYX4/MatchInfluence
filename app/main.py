@@ -32,6 +32,7 @@ from app.schemas.campaign import (
     CampaignGenerateRequest,
     CampaignListResponse,
     CampaignResponse,
+    CampaignUpdate,
     InfluencerListResponse,
     IngestRequest,
     MatchRunRequest,
@@ -196,10 +197,7 @@ async def create_campaign(
     verify_csrf(request)
     new_campaign = Campaign(
         owner_id=current_user_id,
-        niche=campaign_in.niche,
-        audience=campaign_in.audience,
-        budget=campaign_in.budget,
-        target_reach=campaign_in.target_reach,
+        **campaign_in.model_dump(exclude={"brief_text"}),
         brief_text=campaign_in.effective_brief_text,
     )
     db.add(new_campaign)
@@ -231,6 +229,36 @@ async def list_campaigns(
     return CampaignListResponse(items=items, total=total, limit=limit, offset=offset)
 
 
+@app.get("/campaigns/{campaign_id}", response_model=CampaignResponse, tags=["Campaigns"])
+async def get_campaign(campaign_id: UUID, db: AsyncSession = Depends(get_db),
+                       current_user_id: UUID = Depends(get_current_user_id)):
+    campaign = await db.scalar(select(Campaign).where(Campaign.id == campaign_id, Campaign.owner_id == current_user_id))
+    if campaign is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return campaign
+
+
+@app.put("/campaigns/{campaign_id}", response_model=CampaignResponse, tags=["Campaigns"])
+async def update_campaign(campaign_id: UUID, request: Request, changes: CampaignUpdate,
+                          db: AsyncSession = Depends(get_db),
+                          current_user_id: UUID = Depends(get_current_user_id)):
+    verify_csrf(request)
+    rate_limiter.check(f"campaign-edit:{current_user_id}", max_requests=30, window_seconds=300)
+    campaign = await db.scalar(
+        select(Campaign).where(Campaign.id == campaign_id, Campaign.owner_id == current_user_id).with_for_update()
+    )
+    if campaign is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    fields = changes.model_dump(exclude={"confirmed", "brief_text"})
+    fields["brief_text"] = changes.effective_brief_text
+    if any(getattr(campaign, key) != value for key, value in fields.items()):
+        for key, value in fields.items():
+            setattr(campaign, key, value)
+        campaign.revision += 1
+    await db.commit()
+    return campaign
+
+
 @app.post("/campaigns/analyze", response_model=AnalyzeBriefResponse, tags=["Campaigns"])
 async def analyze_campaign_brief(
     request: Request,
@@ -258,48 +286,23 @@ async def generate_campaign(
     verify_csrf(request)
     rate_limiter.check(f"ai-generate:user:{current_user_id}", max_requests=15, window_seconds=300)
     rate_limiter.check("ai-generate:global", max_requests=150, window_seconds=300)
-    extracted = await extract_campaign_parameters(payload.prompt)
-
-    niche = payload.niche or extracted.get("niche")
-    audience = payload.audience or extracted.get("audience")
-    budget = payload.budget if payload.budget is not None else extracted.get("budget")
-    target_reach = payload.target_reach if payload.target_reach is not None else extracted.get("target_reach")
-
-    missing = []
-    if not niche:
-        missing.append("niche")
-    if not audience:
-        missing.append("audience")
-    if budget is None or budget <= 0:
-        missing.append("budget")
-    if target_reach is None or target_reach <= 0:
-        missing.append("target_reach")
-
-    if missing or (extracted.get("requires_confirmation") and not payload.confirmed):
+    fields = ("niche", "audience", "budget", "target_reach", "currency")
+    missing = [key for key in fields if getattr(payload, key) is None]
+    if missing or not payload.confirmed:
+        extracted = await extract_campaign_parameters(payload.prompt)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "message": "Please review and confirm all required campaign parameters before saving.",
                 "requires_confirmation": True,
                 "missing_fields": missing,
-                "draft": {
-                    "niche": niche,
-                    "audience": audience,
-                    "budget": budget,
-                    "target_reach": target_reach,
-                },
+                "draft": {k: getattr(payload, k) if getattr(payload, k) is not None else extracted.get(k) for k in fields},
                 "suggestions": extracted.get("suggestions", {}),
             },
         )
 
-    new_campaign = Campaign(
-        owner_id=current_user_id,
-        niche=str(niche).strip(),
-        audience=str(audience).strip(),
-        budget=float(budget),
-        target_reach=int(target_reach),
-        brief_text=payload.prompt.strip(),
-    )
+    new_campaign = Campaign(owner_id=current_user_id, **{k: getattr(payload, k) for k in fields},
+                            brief_text=payload.prompt.strip())
     db.add(new_campaign)
     await db.commit()
     await db.refresh(new_campaign)
@@ -404,13 +407,10 @@ async def get_campaign_analytics(
     if not campaign:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found.")
 
-    latest_run_res = await db.execute(
-        select(MatchRun)
-        .where(MatchRun.campaign_id == campaign_id)
-        .order_by(MatchRun.created_at.desc())
-        .limit(1)
-    )
-    latest_run = latest_run_res.scalar_one_or_none()
+    runs = (await db.scalars(select(MatchRun).where(MatchRun.campaign_id == campaign_id)
+                             .order_by(MatchRun.created_at.desc()).limit(100))).all()
+    latest_run = next((run for run in runs if run.campaign_revision == campaign.revision), None)
+    stale = latest_run is None and campaign.revision > 1
 
     if latest_run is not None:
         latest_results_res = await db.execute(
@@ -420,7 +420,7 @@ async def get_campaign_analytics(
             .order_by(MatchResult.rank.asc())
         )
         latest_results = latest_results_res.scalars().all()
-    else:
+    elif not stale:
         # Legacy fallback for pre-MatchRun rows (deduplicate by influencer_id keeping most recent)
         legacy_res = await db.execute(
             select(MatchResult)
@@ -434,6 +434,8 @@ async def get_campaign_analytics(
             if mr.influencer_id not in seen:
                 seen.add(mr.influencer_id)
                 latest_results.append(mr)
+    else:
+        latest_results = []
 
     fit_authenticity_map = []
     cpe_ranking_temp = []
@@ -458,8 +460,8 @@ async def get_campaign_analytics(
             {
                 "username": inf.username,
                 "platform": inf.platform,
-                "cpe": mr.cpe,
-                "pricing_available": bool(mr.pricing_available),
+                "cpe": mr.cpe if campaign.currency and campaign.currency == inf.price_currency else None,
+                "pricing_available": bool(mr.pricing_available and inf.price_currency),
                 "followers": inf.follower_count,
             }
         )
@@ -473,8 +475,8 @@ async def get_campaign_analytics(
                 "composite_score": mr.composite_score,
                 "authenticity_score": mr.authenticity_score,
                 "semantic_score": mr.semantic_score,
-                "cpe": mr.cpe,
-                "pricing_available": bool(mr.pricing_available),
+                "cpe": mr.cpe if campaign.currency and campaign.currency == inf.price_currency else None,
+                "pricing_available": bool(mr.pricing_available and inf.price_currency),
                 "engagement_available": bool(mr.engagement_available),
                 "created_at": mr.created_at.isoformat() if mr.created_at else None,
             }
@@ -488,6 +490,11 @@ async def get_campaign_analytics(
     return {
         "campaign_id": str(campaign_id),
         "latest_match_run_id": str(latest_run.id) if latest_run else None,
+        "currency": campaign.currency,
+        "stale": stale,
+        "match_runs": [{"id": str(run.id), "revision": run.campaign_revision,
+                        "matches_found": run.matches_found, "created_at": run.created_at.isoformat()}
+                       for run in runs],
         "fit_authenticity_map": fit_authenticity_map,
         "cpe_ranking": cpe_ranking,
         "history_logs": history_logs,

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { campaignAPI, matchAPI, type Campaign, type MatchResult } from '../api/client';
 import {
   GlassButton,
@@ -67,10 +67,13 @@ function BudgetStatusBadge({ creator }: { creator: MatchResult }) {
 
 export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [searchParams] = useSearchParams();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(campaignId);
 
+  const activeCurrency = campaigns.find((item) => item.id === selectedCampaignId)?.currency;
+  const matchRequest = useRef(0);
   const [creators, setCreators] = useState<MatchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,19 +155,24 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
   }, [selectedCampaignId]);
 
   const runMatch = useCallback((id: string) => {
+    const request = ++matchRequest.current;
+    setCreators([]);
+    setSelectedCreator(null);
     setLoading(true);
     setError(null);
     matchAPI
       .run(id, prefs.defaultResults)
       .then((res) => {
+        if (request !== matchRequest.current) return;
         setCreators(res.results ?? []);
         setPage(1);
       })
       .catch((err: unknown) => {
+        if (request !== matchRequest.current) return;
         setError(err instanceof Error ? err.message : 'Failed to load creator matches.');
         setCreators([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (request === matchRequest.current) setLoading(false); });
   }, [prefs.defaultResults]);
 
   useEffect(() => {
@@ -192,8 +200,8 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
     const q = search.trim().toLowerCase();
     return creators
       .filter((c) => {
-        if (c.platform === 'Instagram' && !prefs.prefInstagram) return false;
-        if (c.platform === 'YouTube' && !prefs.prefYoutube) return false;
+        if (c.platform.toLowerCase() === 'instagram' && !prefs.prefInstagram) return false;
+        if (c.platform.toLowerCase() === 'youtube' && !prefs.prefYoutube) return false;
         if (platformFilter !== 'All' && c.platform.toLowerCase() !== platformFilter.toLowerCase()) return false;
         if (budgetFilter === 'fit' && c.budget_fit !== true) return false;
         if (budgetFilter === 'over' && c.budget_fit !== false) return false;
@@ -222,6 +230,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
 
   return (
     <div className="creators-page">
+      {state?.campaignSaved && <p role="status">{state.campaignSaved}</p>}
       <header className="creators-header">
         <div>
           <h1 className="text-headline-lg">Creator Discovery &amp; Matching</h1>
@@ -244,12 +253,12 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
             >
               {campaigns.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.niche} ({formatCurrency(c.budget, prefs.currency)})
+                  {c.niche} ({formatCurrency(c.budget, c.currency)})
                 </option>
               ))}
             </select>
           )}
-          <GlassButton variant="glass" onClick={() => navigate('/')}>
+          <GlassButton variant="glass" disabled={!selectedCampaignId} onClick={() => navigate(`/briefs/${selectedCampaignId}/edit`)}>
             Edit Brief
           </GlassButton>
           <GlassButton
@@ -302,11 +311,11 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
               <span className="creators-kpi-label">Lowest estimated cost per engagement</span>
-              <span className="creators-kpi-val">{bestCpe !== null ? formatCurrency(bestCpe, prefs.currency) : '—'}</span>
+              <span className="creators-kpi-val">{bestCpe !== null ? formatCurrency(bestCpe, activeCurrency) : '—'}</span>
               <span className="creators-kpi-note">Among priced creators</span>
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
-              <span className="creators-kpi-label">Combined Audience</span>
+              <span className="creators-kpi-label">Combined Followers</span>
               <span className="creators-kpi-val">{filteredCreators.length ? formatCompactReach(combinedReach) : '—'}</span>
               <span className="creators-kpi-note">Estimated follower reach</span>
             </GlassSubtle>
@@ -343,9 +352,9 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               >
                 <option value="fit">Sort: Match score</option>
-                <option value="followers">Sort: Audience reach</option>
+                <option value="followers">Sort: Follower count</option>
                 <option value="cpe">Sort: Lowest est. CPE</option>
-                <option value="authenticity">Sort: Authenticity</option>
+                <option value="authenticity">Sort: Authenticity signal</option>
               </select>
             </div>
 
@@ -389,7 +398,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
               <HairlineIllustration variant="empty" />
               <h2 className="text-headline-md">No creators match the current filters</h2>
               <p className="text-body-sm text-muted" style={{ maxWidth: 420 }}>
-                Try clearing a platform or budget filter, or ingest additional YouTube and Instagram creators into this workspace.
+                Clear the filters or revise your campaign requirements and run matching again.
               </p>
               <GlassButton
                 variant="lavender"
@@ -405,8 +414,8 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
                   <tr>
                     <th>Creator</th>
                     <th>Match Score</th>
-                    <th className="num">Audience</th>
-                    <th className="num">Authenticity</th>
+                    <th className="num">Followers</th>
+                    <th className="num">Authenticity signal</th>
                     <th className="num">Est. CPE</th>
                     <th>Budget Fit</th>
                     <th style={{ textAlign: 'right' }}>Shortlist</th>
@@ -442,7 +451,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
                         </td>
                         <td className="num">{formatCompactReach(c.follower_count)}</td>
                         <td className="num">{Math.round(c.authenticity_score)}%</td>
-                        <td className="num">{c.cpe != null ? formatCurrency(c.cpe, prefs.currency) : '—'}</td>
+                        <td className="num">{c.cpe != null ? formatCurrency(c.cpe, activeCurrency) : '—'}</td>
                         <td><BudgetStatusBadge creator={c} /></td>
                         <td style={{ textAlign: 'right' }}>
                           <GlassButton
@@ -502,16 +511,16 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
 
                     <div className="creator-card-metrics">
                       <div>
-                        <div className="ccm-label">Audience</div>
+                        <div className="ccm-label">Followers</div>
                         <div className="ccm-val">{formatCompactReach(c.follower_count)}</div>
                       </div>
                       <div>
-                        <div className="ccm-label">Authenticity</div>
+                        <div className="ccm-label">Authenticity signal</div>
                         <div className="ccm-val">{Math.round(c.authenticity_score)}%</div>
                       </div>
                       <div>
                         <div className="ccm-label">Est. CPE</div>
-                        <div className="ccm-val">{c.cpe != null ? formatCurrency(c.cpe, prefs.currency) : '—'}</div>
+                        <div className="ccm-val">{c.cpe != null ? formatCurrency(c.cpe, activeCurrency) : '—'}</div>
                       </div>
                     </div>
                   </SolidEditorial>
@@ -579,7 +588,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
               </span>
               <span className="lg-badge lg-badge-oatmeal mono">
                 Rate: {selectedCreator.pricing_available && selectedCreator.price_per_post != null
-                  ? formatCurrency(selectedCreator.price_per_post, prefs.currency)
+                  ? formatCurrency(selectedCreator.price_per_post, selectedCreator.price_currency)
                   : 'Pricing unavailable'}
               </span>
             </div>
@@ -594,7 +603,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
               }}
             >
               <div>
-                <div className="ccm-label">Audience</div>
+                <div className="ccm-label">Followers</div>
                 <div className="ccm-val">{selectedCreator.follower_count.toLocaleString()}</div>
               </div>
               <div>
@@ -608,7 +617,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
               <div>
                 <div className="ccm-label">Est. CPE</div>
                 <div className="ccm-val">
-                  {selectedCreator.cpe != null ? formatCurrency(selectedCreator.cpe, prefs.currency) : '—'}
+                  {selectedCreator.cpe != null ? formatCurrency(selectedCreator.cpe, activeCurrency) : '—'}
                 </div>
               </div>
             </div>
@@ -626,7 +635,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
               </div>
               <div className="drawer-factor">
                 <div className="drawer-factor-top">
-                  <span>Audience &amp; topic relevance</span>
+                  <span>Brief relevance</span>
                   <span className="mono">{Math.round(selectedCreator.semantic_score)}%</span>
                 </div>
                 <div className="drawer-factor-track">
@@ -635,7 +644,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
               </div>
               <div className="drawer-factor">
                 <div className="drawer-factor-top">
-                  <span>Audience authenticity</span>
+                  <span>Estimated authenticity signal</span>
                   <span className="mono">{Math.round(selectedCreator.authenticity_score)}%</span>
                 </div>
                 <div className="drawer-factor-track">

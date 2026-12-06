@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -14,7 +14,7 @@ import { analyticsAPI, campaignAPI, type AnalyticsData, type Campaign } from '..
 import { GlassButton, GlassSubtle, GlassToolbar, SolidEditorial } from '../components/ui/GlassPrimitives';
 import { HairlineIllustration } from '../components/ui/HairlineIllustration';
 import { DownloadIcon, SearchIcon } from '../components/ui/Icons';
-import { formatCurrency, getPreferences } from '../utils/preferences';
+import { formatCurrency } from '../utils/preferences';
 import './Analytics.css';
 
 interface AnalyticsProps {
@@ -29,7 +29,7 @@ function escapeCsvCell(val: string | number | null | undefined): string {
 }
 
 export function Analytics({ campaignId }: AnalyticsProps) {
-  const prefs = getPreferences();
+  const analyticsRequest = useRef(0);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(campaignId);
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -58,16 +58,19 @@ export function Analytics({ campaignId }: AnalyticsProps) {
   }, [campaignId]);
 
   const loadAnalytics = (id: string) => {
+    const request = ++analyticsRequest.current;
+    setData(null);
     setLoading(true);
     setError(null);
     analyticsAPI
       .get(id)
-      .then((res) => setData(res))
+      .then((res) => { if (request === analyticsRequest.current) setData(res); })
       .catch((err: unknown) => {
+        if (request !== analyticsRequest.current) return;
         setError(err instanceof Error ? err.message : 'Unable to load campaign analytics.');
         setData(null);
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (request === analyticsRequest.current) setLoading(false); });
   };
 
   useEffect(() => {
@@ -91,15 +94,16 @@ export function Analytics({ campaignId }: AnalyticsProps) {
       .filter((row) => !q || row.username.toLowerCase().includes(q) || row.platform.toLowerCase().includes(q))
       .sort((a, b) => {
         const dir = sortAsc ? 1 : -1;
-        const av = a[sortField] ?? Number.POSITIVE_INFINITY;
-        const bv = b[sortField] ?? Number.POSITIVE_INFINITY;
+        const av = a[sortField];
+        const bv = b[sortField];
+        if (av == null || bv == null) return Number(av == null) - Number(bv == null);
         return (av - bv) * dir;
       });
   }, [data, searchTerm, sortField, sortAsc]);
 
   const handleExportCsv = () => {
     if (!data || filteredHistory.length === 0) return;
-    const headers = ['Rank', 'Creator', 'Platform', 'Composite Score', 'Semantic Score', 'Authenticity Score', 'Estimated CPE', 'Matched At'];
+    const headers = ['Rank', 'Creator', 'Platform', 'Match Score', 'Brief Relevance', 'Authenticity Signal', 'Estimated CPE', 'CPE Currency', 'Matched At'];
     const rows = filteredHistory.map((r) => [
       r.rank,
       `@${r.username.replace('@', '')}`,
@@ -108,6 +112,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
       r.semantic_score.toFixed(1),
       r.authenticity_score.toFixed(1),
       r.cpe != null ? r.cpe.toFixed(4) : '',
+      r.cpe != null ? data.currency : '',
       r.created_at || '',
     ]);
     const csv = [headers, ...rows].map((line) => line.map(escapeCsvCell).join(',')).join('\r\n');
@@ -129,6 +134,12 @@ export function Analytics({ campaignId }: AnalyticsProps) {
   const pricedCpes = (data?.cpe_ranking ?? []).map((r) => r.cpe).filter((v): v is number => v != null && v > 0);
   const bestCpe = pricedCpes.length ? Math.min(...pricedCpes) : null;
   const estimatedReach = (data?.cpe_ranking ?? []).reduce((s, r) => s + r.followers, 0);
+  const platforms = ['Instagram', 'YouTube'].map((name) => ({
+    name,
+    matches: (data?.history_logs ?? []).filter((row) => row.platform.toLowerCase() === name.toLowerCase()).length,
+  }));
+  const priceCoverage = (data?.cpe_ranking ?? []).filter((row) => row.pricing_available).length;
+  const engagementCoverage = (data?.history_logs ?? []).filter((row) => row.engagement_available).length;
 
   const cpeChartData = (data?.cpe_ranking ?? [])
     .filter((r) => r.cpe != null && r.cpe > 0)
@@ -144,7 +155,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
         <div>
           <h1 className="text-headline-lg">Campaign Analytics</h1>
           <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>
-            Estimated pre-campaign matching analytics from your latest run (not post-campaign measured ad delivery).
+            Pre-campaign estimates from your latest matching run. Measured campaign results are unavailable.
           </p>
         </div>
 
@@ -158,7 +169,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
             >
               {campaigns.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.niche} ({formatCurrency(c.budget, prefs.currency)})
+                  {c.niche} ({formatCurrency(c.budget, c.currency)})
                 </option>
               ))}
             </select>
@@ -185,12 +196,12 @@ export function Analytics({ campaignId }: AnalyticsProps) {
         </div>
       )}
 
-      {!selectedCampaignId ? (
+      {!selectedCampaignId || data?.stale ? (
         <SolidEditorial className="briefs-empty">
           <HairlineIllustration variant="empty" />
-          <h2 className="text-headline-md">Select a campaign to inspect analytics</h2>
+          <h2 className="text-headline-md">{data?.stale ? 'Fresh matches needed' : 'Select a campaign to inspect analytics'}</h2>
           <p className="text-body-sm text-muted" style={{ maxWidth: 420 }}>
-            Create a campaign and find matching creators to see relevance and estimated costs.
+            {data?.stale ? 'Campaign requirements changed. Run matching again for updated analytics.' : 'Create a campaign and find matching creators to see relevance and estimated costs.'}
           </p>
         </SolidEditorial>
       ) : loading ? (
@@ -204,7 +215,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
             <GlassSubtle className="creators-kpi">
               <span className="creators-kpi-label">Latest Run Matches</span>
               <span className="creators-kpi-val">{totalMatches}</span>
-              <span className="creators-kpi-note">Deduplicated latest run</span>
+              <span className="creators-kpi-note">Current campaign requirements</span>
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
               <span className="creators-kpi-label">Avg Estimated Fit</span>
@@ -213,29 +224,29 @@ export function Analytics({ campaignId }: AnalyticsProps) {
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
               <span className="creators-kpi-label">Lowest estimated cost per engagement</span>
-              <span className="creators-kpi-val">{bestCpe != null ? formatCurrency(bestCpe, prefs.currency) : '—'}</span>
-              <span className="creators-kpi-note">Among priced creators</span>
+              <span className="creators-kpi-val">{bestCpe != null ? formatCurrency(bestCpe, data?.currency) : '—'}</span>
+              <span className="creators-kpi-note">{bestCpe == null ? 'Comparable price and engagement needed' : 'Among priced creators'}</span>
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
-              <span className="creators-kpi-label">Estimated Reach</span>
+              <span className="creators-kpi-label">Combined Follower Count</span>
               <span className="creators-kpi-val">{estimatedReach > 0 ? estimatedReach.toLocaleString() : '—'}</span>
-              <span className="creators-kpi-note">Combined audience size</span>
+              <span className="creators-kpi-note">Audiences may overlap</span>
             </GlassSubtle>
           </section>
 
           <div className="analytics-charts-grid">
             <SolidEditorial className="analytics-chart-card">
               <div>
-                <h2 className="text-headline-sm">Estimated Fit vs. Authenticity</h2>
-                <p className="text-body-sm text-muted">Top-right creators combine high brief relevance with stronger audience quality.</p>
+                <h2 className="text-headline-sm">Match score and authenticity signal</h2>
+                <p className="text-body-sm text-muted">Authenticity is estimated from profile metrics. Audience authenticity is unverified.</p>
               </div>
               <div className="analytics-chart-frame">
                 {data && data.fit_authenticity_map.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <ScatterChart margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
                       <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
-                      <XAxis type="number" dataKey="x_authenticity" name="Authenticity" unit="%" domain={[0, 100]} tick={{ fontSize: 12, fill: '#5d605b' }} />
-                      <YAxis type="number" dataKey="y_composite_fit" name="Fit" unit="%" domain={[0, 100]} tick={{ fontSize: 12, fill: '#5d605b' }} />
+                      <XAxis type="number" dataKey="x_authenticity" name="Authenticity signal" unit="%" domain={[0, 100]} tick={{ fontSize: 12, fill: '#5d605b' }} />
+                      <YAxis type="number" dataKey="y_composite_fit" name="Match score" unit="%" domain={[0, 100]} tick={{ fontSize: 12, fill: '#5d605b' }} />
                       <Tooltip cursor={{ strokeDasharray: '3 3' }} />
                       <Scatter name="Creators" data={data.fit_authenticity_map} fill="#5a4e6b" />
                     </ScatterChart>
@@ -250,8 +261,10 @@ export function Analytics({ campaignId }: AnalyticsProps) {
 
             <SolidEditorial className="analytics-chart-card">
               <div>
-                <h2 className="text-headline-sm">Estimated Cost per Engagement (Priced Creators)</h2>
-                <p className="text-body-sm text-muted">Cost per engagement estimates use creators with available pricing.</p>
+                <h2 className="text-headline-sm">{cpeChartData.length ? 'Estimated cost per engagement' : 'Matches by platform'}</h2>
+                <p className="text-body-sm text-muted">{cpeChartData.length
+                  ? 'Estimates use creator prices in the campaign currency.'
+                  : 'Pricing is insufficient to calculate comparable cost per engagement.'}</p>
               </div>
               <div className="analytics-chart-frame">
                 {cpeChartData.length > 0 ? (
@@ -264,14 +277,40 @@ export function Analytics({ campaignId }: AnalyticsProps) {
                       <Bar dataKey="cpe" name="Est. CPE" fill="#847796" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
+                ) : totalMatches ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={platforms} margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
+                      <CartesianGrid stroke="rgba(37, 40, 51, 0.08)" strokeDasharray="3 3" />
+                      <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#5d605b' }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#5d605b' }} />
+                      <Tooltip />
+                      <Bar dataKey="matches" name="Creators" fill="#5a4e6b" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
                 ) : (
                   <div className="text-body-sm text-muted" style={{ height: '100%', display: 'grid', placeItems: 'center' }}>
-                    No priced creator CPE data available in this run.
+                    Run matching to see a platform breakdown.
                   </div>
                 )}
               </div>
+              <p className="text-body-sm text-muted" aria-label="Creator data coverage">
+                {platforms.map(({ name, matches }) => `${name}: ${matches}`).join(' · ')}
+                {' · '}{engagementCoverage}/{totalMatches} with engagement data
+                {' · '}{priceCoverage}/{totalMatches} with known pricing
+              </p>
             </SolidEditorial>
           </div>
+
+          {Boolean(data?.match_runs?.length) && (
+            <details className="analytics-run-history">
+              <summary>Match run history</summary>
+              <ul>{data?.match_runs.slice(0, 5).map((run) => (
+                <li key={run.id}>
+                  {new Date(run.created_at).toLocaleString()} · {run.matches_found} results · Revision {run.revision}
+                </li>
+              ))}</ul>
+            </details>
+          )}
 
           <GlassToolbar>
             <div className="creators-search-wrap" style={{ maxWidth: 320 }}>
@@ -296,7 +335,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
                   <th>Creator</th>
                   <th>Platform</th>
                   <th className="num"><button type="button" onClick={() => handleSort('composite_score')}>Est. Fit</button></th>
-                  <th className="num"><button type="button" onClick={() => handleSort('authenticity_score')}>Authenticity</button></th>
+                  <th className="num"><button type="button" onClick={() => handleSort('authenticity_score')}>Authenticity signal</button></th>
                   <th className="num"><button type="button" onClick={() => handleSort('cpe')}>Est. CPE</button></th>
                 </tr>
               </thead>
@@ -315,7 +354,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
                       <td><span className="lg-badge lg-badge-lavender">{row.platform}</span></td>
                       <td className="num">{Math.round(row.composite_score)}%</td>
                       <td className="num">{Math.round(row.authenticity_score)}%</td>
-                      <td className="num">{row.cpe != null ? formatCurrency(row.cpe, prefs.currency) : '—'}</td>
+                      <td className="num">{row.cpe != null ? formatCurrency(row.cpe, data?.currency) : '—'}</td>
                     </tr>
                   ))
                 )}

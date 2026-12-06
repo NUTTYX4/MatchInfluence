@@ -119,6 +119,7 @@ function App() {
             path="/"
             element={<ShapeABrief onCampaignCreated={setActiveCampaignId} />}
           />
+          <Route path="/briefs/:campaignId/edit" element={<ShapeABrief onCampaignCreated={setActiveCampaignId} />} />
           <Route
             path="/creators"
             element={<Creators campaignId={activeCampaignId} onSelectCampaign={setActiveCampaignId} />}

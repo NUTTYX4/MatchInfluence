@@ -194,20 +194,33 @@ export const authAPI = {
 };
 
 // Campaigns / Briefs
+export type Currency = 'INR' | 'USD' | 'EUR' | 'GBP';
+export type Platform = 'youtube' | 'instagram';
+export type PlatformMode = 'any' | 'preferred' | 'required';
+
 export interface Campaign {
   id: string;
   niche: string;
   audience: string;
   budget: number;
+  currency: Currency | null;
+  platforms: Platform[];
+  platform_mode: PlatformMode;
+  location: string | null;
+  revision: number;
   target_reach: number;
   brief_text: string | null;
 }
+
+export type CampaignInput = Omit<Campaign, 'id' | 'revision' | 'currency'> & { currency: Currency };
 
 export interface BriefAnalysis {
   niche: string | null;
   audience: string | null;
   budget: number | null;
   target_reach: number | null;
+  currency?: Currency | null;
+  source?: 'gemini' | 'fallback';
   missing_fields: string[];
   suggestions: Record<string, string[]>;
   is_complete: boolean;
@@ -215,9 +228,13 @@ export interface BriefAnalysis {
 }
 
 export const campaignAPI = {
-  create: (data: { niche: string; audience: string; budget: number; target_reach: number }) =>
+  create: (data: CampaignInput) =>
     request<Campaign>('/campaigns', { method: 'POST', body: data }),
 
+  get: (id: string) => request<Campaign>(`/campaigns/${encodeURIComponent(id)}`),
+  update: (id: string, data: CampaignInput) => request<Campaign>(
+    `/campaigns/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...data, confirmed: true } },
+  ),
   list: async (): Promise<Campaign[]> => {
     const res = await request<{ items: Campaign[]; total: number }>('/campaigns');
     return res.items || [];
@@ -243,6 +260,7 @@ export interface MatchResult {
   authenticity_score: number;
   cpe: number | null;
   price_per_post: number | null;
+  price_currency: Currency | null;
   budget_fit: boolean | null;
   reach_fit: boolean | null;
   pricing_available: boolean;
@@ -273,6 +291,9 @@ export const matchAPI = {
 export interface AnalyticsData {
   campaign_id: string;
   latest_match_run_id?: string | null;
+  currency: Currency | null;
+  stale: boolean;
+  match_runs: Array<{ id: string; revision: number; matches_found: number; created_at: string }>;
   fit_authenticity_map: Array<{
     username: string;
     platform: string;
@@ -288,6 +309,7 @@ export interface AnalyticsData {
     followers: number;
   }>;
   history_logs: Array<{
+    engagement_available: boolean;
     match_id: string;
     username: string;
     platform: string;

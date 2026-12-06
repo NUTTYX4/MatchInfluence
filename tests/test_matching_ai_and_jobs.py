@@ -70,7 +70,7 @@ async def test_matching_empty_db_idempotency_analytics_dedup_and_llm_resilience(
 
     camp = await client.post(
         "/campaigns",
-        json={"niche": "Tech Reviews", "audience": "Developers", "budget": 2000, "target_reach": 50000},
+        json={"niche": "Tech Reviews", "audience": "Developers", "budget": 2000, "currency": "USD", "target_reach": 50000},
         headers=_csrf_headers(client),
     )
     assert camp.status_code == 201
@@ -97,6 +97,7 @@ async def test_matching_empty_db_idempotency_analytics_dedup_and_llm_resilience(
             "total_comments": 200,
             "has_engagement_metrics": True,
             "price_per_post": 1500.0,
+            "price_currency": "USD",
             "bio": "Tech Reviews for Developers",
             "niche_tags": ["tech", "dev"],
             "source": "test",
@@ -133,6 +134,17 @@ async def test_matching_empty_db_idempotency_analytics_dedup_and_llm_resilience(
     assert by_user["noprice_yt"]["pricing_available"] is False
     assert by_user["noprice_yt"]["cpe"] is None
     assert by_user["noprice_yt"]["engagement_available"] is False
+
+    required = await client.post("/campaigns", headers=_csrf_headers(client), json={
+        "niche": "Tech Reviews", "audience": "Developers", "budget": 2000,
+        "target_reach": 50000, "currency": "INR", "platform_mode": "required", "platforms": ["instagram"],
+    })
+    assert required.status_code == 201
+    filtered = await client.post("/match", headers=_csrf_headers(client), json={"campaign_id": required.json()["id"]})
+    assert filtered.status_code == 200
+    [priced] = filtered.json()["results"]
+    assert priced["platform"] == "instagram" and priced["price_currency"] == "USD"
+    assert priced["budget_fit"] is None and priced["cpe"] is None
 
     # Same idempotency_key returns exact same match_run_id
     m1_dup = await client.post(

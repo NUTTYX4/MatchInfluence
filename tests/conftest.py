@@ -27,7 +27,8 @@ os.environ["INTERNAL_INGEST_API_KEY"] = "test-internal-ingest-key-32-chars-minim
 os.environ["RECAPTCHA_ENABLED"] = "false"
 os.environ["ENABLE_BACKGROUND_INGESTION"] = "false"
 os.environ["SQL_ECHO"] = "false"
-os.environ["LLM_API_KEY"] = ""
+os.environ["LLM_PROVIDER"] = "disabled"
+os.environ["LLM_MATCH_EXPLANATIONS_ENABLED"] = "false"
 # Test cases opt into provider policies explicitly. Local .env values must not
 # require real verification or disallow the synthetic Microsoft tenant.
 os.environ["REQUIRE_EMAIL_VERIFICATION"] = "false"

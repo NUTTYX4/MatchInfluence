@@ -207,6 +207,7 @@ try {
       await page.fill('#brief-niche', 'Developer hardware & ergonomic keyboards');
       await page.fill('#brief-audience', 'Software engineers and product designers');
       await page.fill('#brief-budget', '4500');
+      await page.selectOption('#brief-currency', 'USD');
       await page.fill('#brief-reach', '120000');
       await page.locator('.brief-confirm-box input[type="checkbox"]').check();
       await page.locator('form button[type="submit"]').click();

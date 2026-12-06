@@ -409,7 +409,7 @@ async def test_authorization_cross_user_isolation_and_protected_ingestion(client
 
     camp_res = await client.post(
         "/campaigns",
-        json={"niche": "AI SaaS", "audience": "CTOs", "budget": 5000, "target_reach": 50000},
+        json={"niche": "AI SaaS", "audience": "CTOs", "budget": 5000, "currency": "USD", "target_reach": 50000},
         headers=_csrf_headers(client),
     )
     assert camp_res.status_code == 201

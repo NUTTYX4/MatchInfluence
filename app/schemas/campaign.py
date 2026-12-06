@@ -1,14 +1,22 @@
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+Currency = Literal["INR", "USD", "EUR", "GBP"]
+Platform = Literal["youtube", "instagram"]
+PlatformMode = Literal["any", "preferred", "required"]
 
 
 class CampaignCreate(BaseModel):
     niche: str = Field(..., min_length=2, max_length=200)
     audience: str = Field(..., min_length=2, max_length=500)
-    budget: float = Field(..., gt=0)
-    target_reach: int = Field(..., gt=0)
+    budget: float = Field(..., gt=0, allow_inf_nan=False)
+    target_reach: int = Field(..., gt=0, le=2_147_483_647)
+    currency: Currency
+    platforms: List[Platform] = Field(default_factory=list, max_length=2)
+    platform_mode: PlatformMode = "any"
+    location: Optional[str] = Field(default=None, max_length=200)
     brief_text: Optional[str] = Field(default=None, max_length=4000)
 
     @field_validator("niche", "audience", mode="before")
@@ -24,6 +32,18 @@ class CampaignCreate(BaseModel):
             return self.brief_text.strip()
         return f"Niche: {self.niche}. Audience: {self.audience}."
 
+    @model_validator(mode="after")
+    def platform_selection(self):
+        if len(set(self.platforms)) != len(self.platforms):
+            raise ValueError("Platforms must be unique.")
+        if (self.platform_mode == "any") != (not self.platforms):
+            raise ValueError("Select platforms for a required or preferred selection only.")
+        return self
+
+
+class CampaignUpdate(CampaignCreate):
+    confirmed: Literal[True]
+
 
 class CampaignResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -32,6 +52,11 @@ class CampaignResponse(BaseModel):
     niche: str
     audience: str
     budget: float
+    currency: Optional[Currency] = None
+    platforms: List[Platform] = Field(default_factory=list)
+    platform_mode: PlatformMode = "any"
+    location: Optional[str] = None
+    revision: int = 1
     target_reach: int
     brief_text: Optional[str] = None
 
@@ -63,6 +88,7 @@ class MatchResultItem(BaseModel):
     authenticity_score: int
     cpe: Optional[float] = None
     price_per_post: Optional[float] = None
+    price_currency: Optional[Currency] = None
     budget_fit: Optional[bool] = None
     reach_fit: Optional[bool] = None
     pricing_available: bool
@@ -80,25 +106,38 @@ class MatchRunResponse(BaseModel):
 class AnalyzeBriefRequest(BaseModel):
     prompt: str = Field(..., min_length=3, max_length=4000)
 
+    @field_validator("prompt", mode="before")
+    @classmethod
+    def trim_prompt(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
 
 class AnalyzeBriefResponse(BaseModel):
     niche: Optional[str] = None
     audience: Optional[str] = None
     budget: Optional[float] = None
     target_reach: Optional[int] = None
+    currency: Optional[str] = None
+    source: Literal["gemini", "fallback"] = "fallback"
+    reason: Optional[str] = None
     missing_fields: List[str] = Field(default_factory=list)
     suggestions: Dict[str, List[str]] = Field(default_factory=dict)
     is_complete: bool = False
     co_pilot_message: str = "I've got your brief. Let's start building your campaign."
 
 
-class CampaignGenerateRequest(BaseModel):
-    prompt: str = Field(..., min_length=3, max_length=4000)
+class CampaignGenerateRequest(AnalyzeBriefRequest):
     confirmed: bool = False
     niche: Optional[str] = Field(default=None, min_length=2, max_length=200)
     audience: Optional[str] = Field(default=None, min_length=2, max_length=500)
-    budget: Optional[float] = Field(default=None, gt=0)
-    target_reach: Optional[int] = Field(default=None, gt=0)
+    budget: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    target_reach: Optional[int] = Field(default=None, gt=0, le=2_147_483_647)
+    currency: Optional[Currency] = None
+
+    @field_validator("niche", "audience", mode="before")
+    @classmethod
+    def trim_fields(cls, v):
+        return v.strip() if isinstance(v, str) else v
 
 
 class IngestRequest(BaseModel):
@@ -121,6 +160,7 @@ class InfluencerResponse(BaseModel):
     avg_views: Optional[int] = None
     post_count: int
     price_per_post: Optional[float] = None
+    price_currency: Optional[Currency] = None
     has_pricing: bool
     has_engagement_metrics: bool
     engagement_rate: Optional[float] = None

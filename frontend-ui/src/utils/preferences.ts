@@ -68,8 +68,10 @@ export function savePreferences(prefs: UserPreferences): void {
   }
 }
 
-export function formatCurrency(amount: number | null | undefined, currencyPref: string = 'USD ($)'): string {
-  if (amount === null || amount === undefined || Number.isNaN(amount)) return '—';
-  const symbol = currencyPref.includes('EUR') ? '€' : currencyPref.includes('GBP') ? '£' : currencyPref.includes('INR') ? '₹' : '$';
-  return `${symbol}${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+export function formatCurrency(amount: number | null | undefined, currency?: string | null): string {
+  if (amount == null || !Number.isFinite(amount)) return '?';
+  if (!currency) return `${amount.toLocaleString()} (currency unknown)`;
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency', currency, currencyDisplay: 'code', maximumFractionDigits: 2,
+  }).format(amount);
 }

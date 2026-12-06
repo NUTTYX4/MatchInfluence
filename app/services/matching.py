@@ -1,4 +1,4 @@
-import asyncio
+import hashlib
 import logging
 import uuid
 from typing import List, Optional, Tuple
@@ -11,7 +11,7 @@ from app.database import get_chroma_collection
 from app.models.campaign import Campaign, MatchResult, MatchRun
 from app.models.influencer import Influencer
 from app.services.ai import AIEngine
-from app.services.llm import generate_explanation
+from app.services.llm import generate_explanations
 from app.services.scoring import ScoringEngine
 
 logger = logging.getLogger(__name__)
@@ -29,7 +29,8 @@ def _serialize_match_result(mr: MatchResult, inf: Influencer) -> dict:
         "semantic_score": int(round(mr.semantic_score)) if mr.semantic_score is not None else 0,
         "authenticity_score": int(round(mr.authenticity_score)) if mr.authenticity_score is not None else 0,
         "cpe": mr.cpe,
-        "price_per_post": inf.price_per_post,
+        "price_per_post": inf.price_per_post if mr.pricing_available else None,
+        "price_currency": inf.price_currency if mr.pricing_available else None,
         "budget_fit": mr.budget_fit,
         "reach_fit": mr.reach_fit,
         "pricing_available": bool(mr.pricing_available),
@@ -58,7 +59,7 @@ class MatchingOrchestrator:
             select(Campaign).where(
                 Campaign.id == request.campaign_id,
                 Campaign.owner_id == current_user_id,
-            )
+            ).with_for_update()
         )
         db_campaign = campaign_res.scalar_one_or_none()
         if not db_campaign:
@@ -66,12 +67,15 @@ class MatchingOrchestrator:
 
         # Idempotency check
         idempotency_key: Optional[str] = getattr(request, "idempotency_key", None)
+        if idempotency_key and db_campaign.revision > 1:
+            idempotency_key = hashlib.sha256(f"{db_campaign.revision}:{idempotency_key}".encode()).hexdigest()
         if idempotency_key:
             existing_run_res = await db.execute(
                 select(MatchRun)
                 .where(
                     MatchRun.campaign_id == db_campaign.id,
                     MatchRun.idempotency_key == idempotency_key,
+                    MatchRun.campaign_revision == db_campaign.revision,
                 )
                 .options(selectinload(MatchRun.results).selectinload(MatchResult.influencer))
             )
@@ -84,7 +88,9 @@ class MatchingOrchestrator:
                     if r.influencer is not None
                 ]
 
-        brief_text = (db_campaign.brief_text or f"Niche: {db_campaign.niche}. Audience: {db_campaign.audience}.").strip()
+        brief_text = f"Niche: {db_campaign.niche}. Audience: {db_campaign.audience}."
+        if db_campaign.brief_text:
+            brief_text += f" Context: {db_campaign.brief_text}."
         col = get_chroma_collection()
         total_vectors = col.count()
 
@@ -95,6 +101,7 @@ class MatchingOrchestrator:
             idempotency_key=idempotency_key,
             num_requested=request.num_results,
             matches_found=0,
+            campaign_revision=db_campaign.revision,
         )
 
         if total_vectors == 0:
@@ -103,8 +110,22 @@ class MatchingOrchestrator:
             return match_run.id, []
 
         query_vector = await AIEngine.get_embedding(brief_text)
-        fetch_k = min(total_vectors, max(request.num_results * 3, 25))
-        chroma_results = col.query(query_embeddings=[query_vector], n_results=fetch_k)
+        selected_platforms = set(db_campaign.platforms or [])
+        fetch_k = min(total_vectors, max(request.num_results * 4, 64))
+        options = {}
+        if selected_platforms:
+            options["where"] = {"platform": {"$in": sorted(
+                selected_platforms | {p.title() for p in selected_platforms} |
+                {"YouTube" for p in selected_platforms if p == "youtube"}
+            )}}
+        if db_campaign.platform_mode == "preferred":
+            preferred = col.query(query_embeddings=[query_vector], n_results=fetch_k, **options)
+            chroma_results = col.query(query_embeddings=[query_vector], n_results=fetch_k)
+            combined = dict(zip(chroma_results["ids"][0], chroma_results["distances"][0]))
+            combined.update(zip(preferred["ids"][0], preferred["distances"][0]))
+            chroma_results = {"ids": [list(combined)], "distances": [list(combined.values())]}
+        else:
+            chroma_results = col.query(query_embeddings=[query_vector], n_results=fetch_k, **options)
 
         ids_list = (chroma_results.get("ids") or [[]])[0]
         distances_list = (chroma_results.get("distances") or [[]])[0]
@@ -138,6 +159,8 @@ class MatchingOrchestrator:
             if inf is None:
                 # Stale vector reference in ChromaDB (deleted from PostgreSQL)
                 continue
+            if db_campaign.platform_mode == "required" and inf.platform.lower() not in selected_platforms:
+                continue
 
             semantic_score = ScoringEngine.normalize_cosine_distance(distance)
             metrics = ScoringEngine.calculate_metrics(
@@ -154,9 +177,9 @@ class MatchingOrchestrator:
                 platform=inf.platform,
                 engagement_available=metrics["engagement_available"],
             )
-            budget_fit, budget_score = ScoringEngine.evaluate_budget_fit(
-                inf.price_per_post, db_campaign.budget
-            )
+            known_price = inf.price_per_post if inf.price_currency and (inf.price_per_post or 0) > 0 else None
+            comparable_price = known_price if db_campaign.currency == inf.price_currency else None
+            budget_fit, budget_score = ScoringEngine.evaluate_budget_fit(comparable_price, db_campaign.budget)
             if strict_budget and budget_fit is False:
                 continue
 
@@ -170,7 +193,7 @@ class MatchingOrchestrator:
                 reach_score=reach_score,
             )
             cpe = ScoringEngine.calculate_cpe(
-                price_per_post=inf.price_per_post,
+                price_per_post=comparable_price,
                 follower_count=inf.follower_count,
                 er_pct=metrics["er"],
                 avg_views=inf.avg_views,
@@ -186,39 +209,20 @@ class MatchingOrchestrator:
                     "cpe": cpe,
                     "budget_fit": budget_fit,
                     "reach_fit": reach_fit,
-                    "pricing_available": bool(inf.price_per_post is not None and inf.price_per_post > 0),
+                    "pricing_available": known_price is not None,
                     "engagement_available": metrics["engagement_available"],
                 }
             )
 
         # Deterministic sort: highest composite score, then semantic, then username tie-breaker
         scored_candidates.sort(
-            key=lambda c: (-c["composite_fit"], -c["semantic_score"], c["inf"].username)
+            key=lambda c: (db_campaign.platform_mode == "preferred" and c["inf"].platform.lower() not in selected_platforms,
+                           -c["composite_fit"], -c["semantic_score"], c["inf"].username)
         )
         top_candidates = scored_candidates[: request.num_results]
 
         # Optional bounded-concurrency LLM rationales
-        include_explanations = bool(getattr(request, "include_explanations", True))
-        if include_explanations and top_candidates:
-            tasks = [
-                generate_explanation(
-                    campaign_context=brief_text,
-                    influencer_data={
-                        "username": c["inf"].username,
-                        "platform": c["inf"].platform,
-                        "bio": c["inf"].bio,
-                        "niche_tags": c["inf"].niche_tags,
-                    },
-                    fit_score=c["composite_fit"],
-                )
-                for c in top_candidates
-            ]
-            raw_explanations = await asyncio.gather(*tasks, return_exceptions=True)
-            explanations: List[Optional[str]] = [
-                None if isinstance(e, Exception) else e for e in raw_explanations
-            ]
-        else:
-            explanations = [None] * len(top_candidates)
+        explanations = await generate_explanations(brief_text, top_candidates) if request.include_explanations else {}
 
         match_run.matches_found = len(top_candidates)
         db.add(match_run)
@@ -242,7 +246,7 @@ class MatchingOrchestrator:
                 reach_fit=candidate["reach_fit"],
                 pricing_available=candidate["pricing_available"],
                 engagement_available=candidate["engagement_available"],
-                explanation=explanations[idx],
+                explanation=explanations.get(rank),
             )
             db.add(db_match)
             final_payload.append(_serialize_match_result(db_match, inf))

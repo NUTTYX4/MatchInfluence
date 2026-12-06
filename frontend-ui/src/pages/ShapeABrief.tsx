@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { campaignAPI, type BriefAnalysis, type Campaign } from '../api/client';
+import { useNavigate, useParams } from 'react-router-dom';
+import { campaignAPI, type BriefAnalysis, type Campaign, type Currency, type Platform, type PlatformMode } from '../api/client';
 import {
   GlassButton,
   GlassLavenderTint,
@@ -9,7 +9,7 @@ import {
 } from '../components/ui/GlassPrimitives';
 import { HairlineIllustration } from '../components/ui/HairlineIllustration';
 import { SparkIcon } from '../components/ui/Icons';
-import { formatCurrency, getPreferences } from '../utils/preferences';
+import { formatCurrency } from '../utils/preferences';
 import './ShapeABrief.css';
 
 interface ShapeABriefProps {
@@ -18,7 +18,7 @@ interface ShapeABriefProps {
 
 export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
   const navigate = useNavigate();
-  const prefs = getPreferences();
+  const { campaignId } = useParams();
 
   const [recentCampaigns, setRecentCampaigns] = useState<Campaign[]>([]);
   const [loadingRecent, setLoadingRecent] = useState(true);
@@ -34,6 +34,11 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
   const [budget, setBudget] = useState('');
   const [targetReach, setTargetReach] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  const [currency, setCurrency] = useState<Currency | ''>('');
+  const [location, setLocation] = useState('');
+  const [platformMode, setPlatformMode] = useState<PlatformMode>('any');
+  const [platforms, setPlatforms] = useState<Platform[]>([]);
+  const [loadedCampaign, setLoadedCampaign] = useState<string | null>(null);
   const pendingSave = useRef(false);
   const promptVersion = useRef(0);
 
@@ -60,6 +65,29 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!campaignId) return;
+    let active = true;
+    campaignAPI.get(campaignId).then((campaign) => {
+      if (!active) return;
+      setPromptText(campaign.brief_text ?? '');
+      setNiche(campaign.niche);
+      setAudience(campaign.audience);
+      setBudget(String(campaign.budget));
+      setCurrency(campaign.currency ?? '');
+      setTargetReach(String(campaign.target_reach));
+      setPlatformMode(campaign.platform_mode);
+      setPlatforms(campaign.platforms);
+      setLocation(campaign.location ?? '');
+      setConfirmed(false);
+      setError(null);
+      setLoadedCampaign(campaign.id);
+    }).catch((err) => {
+      if (active) setError(err instanceof Error ? err.message : 'Could not load this campaign.');
+    });
+    return () => { active = false; };
+  }, [campaignId]);
+
   const handleAnalyze = async () => {
     const trimmed = promptText.trim();
     if (!trimmed) {
@@ -78,6 +106,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
       setNiche(res.niche ?? '');
       setAudience(res.audience ?? '');
       setBudget(res.budget != null && res.budget > 0 ? String(res.budget) : '');
+      setCurrency(res.currency ?? '');
       setTargetReach(res.target_reach != null && res.target_reach > 0 ? String(res.target_reach) : '');
     } catch (err: unknown) {
       if (version !== promptVersion.current) return;
@@ -93,7 +122,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
 
   const handleLaunchCampaign = async (e: FormEvent) => {
     e.preventDefault();
-    if (pendingSave.current || analyzing) return;
+    if (pendingSave.current || analyzing || (campaignId && loadedCampaign !== campaignId)) return;
     setError(null);
 
     const parsedBudget = Number(budget);
@@ -114,6 +143,10 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
       setError('Target reach must be a positive whole number.');
       return;
     }
+    if (!currency || (platformMode !== 'any' && platforms.length === 0)) {
+      setError('Choose a budget currency and complete the platform selection.');
+      return;
+    }
     if (!confirmed) {
       setError('Please confirm the campaign parameters before creating the brief and running matches.');
       return;
@@ -122,14 +155,20 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
     pendingSave.current = true;
     setLaunching(true);
     try {
-      const created = await campaignAPI.create({
+      const fields = {
         niche: niche.trim(),
         audience: audience.trim(),
         budget: parsedBudget,
         target_reach: parsedReach,
-      });
+        currency,
+        platform_mode: platformMode,
+        platforms: platformMode === 'any' ? [] : platforms,
+        location: location.trim() || null,
+        brief_text: promptText.trim() || null,
+      };
+      const created = campaignId ? await campaignAPI.update(campaignId, fields) : await campaignAPI.create(fields);
       onCampaignCreated(created.id);
-      navigate('/creators');
+      navigate('/creators', { state: { campaignSaved: campaignId ? 'Campaign updated. Showing a fresh match run.' : 'Campaign created.' } });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to create campaign brief. Please retry.');
     } finally {
@@ -138,14 +177,18 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
     }
   };
 
-  const totalBudget = recentCampaigns.reduce((sum, c) => sum + (c.budget || 0), 0);
+  const budgetUnits = new Set(recentCampaigns.map((c) => c.currency));
+  const singleCurrency = budgetUnits.size === 1 ? [...budgetUnits][0] : null;
+  const budgetSummary = singleCurrency
+    ? formatCurrency(recentCampaigns.reduce((sum, c) => sum + c.budget, 0), singleCurrency)
+    : recentCampaigns.length ? 'Separate currencies' : '—';
   const totalGoalReach = recentCampaigns.reduce((sum, c) => sum + (c.target_reach || 0), 0);
 
   return (
     <div className="brief-page">
       <header className="brief-header">
         <div>
-          <h1 className="text-headline-lg">Shape a Campaign Brief</h1>
+          <h1 className="text-headline-lg">{campaignId ? 'Edit Campaign' : 'Shape a Campaign Brief'}</h1>
           <p className="text-body-sm text-muted" style={{ marginTop: 4 }}>
             Describe your campaign in plain language or enter structured targets to match YouTube and Instagram creators.
           </p>
@@ -170,7 +213,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
         <GlassSubtle className="workspace-stat">
           <span className="workspace-stat-label">Planned Budget Total</span>
           <span className="workspace-stat-val">
-            {loadingRecent ? '—' : formatCurrency(totalBudget, prefs.currency)}
+            {loadingRecent ? '—' : budgetSummary}
           </span>
           <span className="workspace-stat-note">Across saved briefs</span>
         </GlassSubtle>
@@ -234,7 +277,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
             </GlassButton>
             {analysis && (
               <span className="lg-badge lg-badge-lavender">
-                {analysis.is_complete ? 'All 4 parameters extracted' : `${4 - analysis.missing_fields.length} of 4 extracted`}
+                {analysis.source === 'fallback' ? 'Manual entry' : `Gemini draft: ${5 - analysis.missing_fields.length} of 5 fields extracted`}
               </span>
             )}
           </div>
@@ -296,7 +339,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
 
             <div className="brief-field-row">
               <div className="lg-field">
-                <label htmlFor="brief-budget">Budget Ceiling ({prefs.currency})</label>
+                <label htmlFor="brief-budget">Budget Ceiling</label>
                 <input
                   id="brief-budget"
                   type="number"
@@ -323,6 +366,45 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
               </div>
             </div>
 
+            <div className="brief-field-row">
+              <div className="lg-field">
+                <label htmlFor="brief-currency">Budget currency</label>
+                <select id="brief-currency" className="lg-input" required value={currency}
+                  onChange={(e) => editField((v) => setCurrency(v as Currency | ''), e.target.value)}>
+                  <option value="">Choose currency</option>
+                  {['INR', 'USD', 'EUR', 'GBP'].map((code) => <option key={code}>{code}</option>)}
+                </select>
+              </div>
+              <div className="lg-field">
+                <label htmlFor="brief-platform-mode">Platform selection</label>
+                <select id="brief-platform-mode" className="lg-input" value={platformMode}
+                  onChange={(e) => editField((v) => setPlatformMode(v as PlatformMode), e.target.value)}>
+                  <option value="any">All supported platforms</option>
+                  <option value="preferred">Prefer selected platforms</option>
+                  <option value="required">Require selected platforms</option>
+                </select>
+              </div>
+            </div>
+            {platformMode !== 'any' && (
+              <fieldset className="brief-field-row">
+                <legend>Platforms</legend>
+                {(['youtube', 'instagram'] as const).map((platform) => (
+                  <label key={platform}>
+                    <input type="checkbox" checked={platforms.includes(platform)} onChange={(e) => {
+                      setPlatforms(platforms.filter((item) => item !== platform).concat(e.target.checked ? [platform] : []));
+                      setConfirmed(false);
+                    }} /> {platform === 'youtube' ? 'YouTube' : 'Instagram'}
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <div className="lg-field">
+              <label htmlFor="brief-location">Location note (optional)</label>
+              <input id="brief-location" className="lg-input" maxLength={200} value={location}
+                onChange={(e) => editField(setLocation, e.target.value)} />
+              <span className="text-body-sm text-muted">Creator location and audience geography are unverified. This note does not filter matches.</span>
+            </div>
+
             <label className="brief-confirm-box">
               <input
                 type="checkbox"
@@ -336,12 +418,12 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
             </label>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              <GlassButton type="submit" variant="primary" size="lg" isLoading={launching} disabled={analyzing}>
-                {launching ? 'Creating Brief...' : 'Create Brief & Find Creators'}
+              <GlassButton type="submit" variant="primary" size="lg" isLoading={launching} disabled={analyzing || Boolean(campaignId && loadedCampaign !== campaignId)}>
+                {launching ? 'Saving Campaign...' : campaignId ? 'Save Changes & Rematch' : 'Create Brief & Find Creators'}
               </GlassButton>
               <GlassButton
                 variant="ghost"
-                disabled={launching}
+                disabled={launching || Boolean(campaignId)}
                 onClick={() => {
                   promptVersion.current += 1;
                   setPromptText('');
@@ -349,6 +431,10 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
                   setAudience('');
                   setBudget('');
                   setTargetReach('');
+                  setCurrency('');
+                  setPlatformMode('any');
+                  setPlatforms([]);
+                  setLocation('');
                   setAnalysis(null);
                   setConfirmed(false);
                   setError(null);
@@ -414,7 +500,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
                       </div>
                     </div>
                     <span className="mono" style={{ fontSize: '0.8rem', color: 'var(--color-primary-dim)', flexShrink: 0 }}>
-                      {formatCurrency(camp.budget, prefs.currency)}
+                      {formatCurrency(camp.budget, camp.currency)}
                     </span>
                   </button>
                 ))}

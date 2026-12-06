@@ -27,7 +27,7 @@ try {
     if (url.pathname === '/campaigns/analyze') {
       return route.fulfill({ json: {
         niche: 'Travel', audience: null, budget: null, target_reach: null,
-        missing_fields: ['audience', 'budget', 'target_reach'], suggestions: {}, is_complete: false,
+        missing_fields: ['audience', 'budget', 'target_reach', 'currency'], suggestions: {}, is_complete: false, source: 'gemini',
       } });
     }
     if (url.pathname === '/campaigns') {
@@ -53,7 +53,7 @@ try {
   await reach.fill('150000');
   await audience.fill('Audience from an older draft');
   await extract.click();
-  await page.getByText('1 of 4 extracted').waitFor();
+  await page.getByText('Gemini draft: 1 of 5 fields extracted').waitFor();
   assert.equal(await audience.inputValue(), '');
   assert.equal(await budget.inputValue(), '');
   assert.equal(await reach.inputValue(), '');
@@ -66,6 +66,7 @@ try {
   await confirmed.check();
   await budget.fill('30000');
   assert(!(await confirmed.isChecked()), 'An edit requires fresh confirmation');
+  await page.locator('#brief-currency').selectOption('INR');
   await confirmed.check();
   await Promise.all([
     page.waitForResponse((response) => new URL(response.url()).pathname === '/campaigns' && response.request().method() === 'POST'),

@@ -1,5 +1,5 @@
 from functools import lru_cache
-from typing import List, Optional
+from typing import List, Literal, Optional
 from urllib.parse import urlparse
 
 from pydantic import field_validator
@@ -108,9 +108,9 @@ class Settings(BaseSettings):
     EMAIL_MAX_RETRIES: int = 2
 
     # --- AI & LLM Services ---
-    LLM_BASE_URL: str = "https://models.github.ai/inference"
-    LLM_MODEL_NAME: str = "gpt-4o-mini"
-    LLM_API_KEY: str = ""
+    LLM_PROVIDER: Literal["disabled", "gemini"] = "disabled"
+    LLM_MODEL_NAME: str = "gemini-3.5-flash-lite"
+    LLM_MATCH_EXPLANATIONS_ENABLED: bool = False
     LLM_MAX_CONCURRENCY: int = 3
     LLM_TIMEOUT_SECONDS: float = 15.0
 
