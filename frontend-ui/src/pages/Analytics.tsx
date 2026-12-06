@@ -190,7 +190,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
           <HairlineIllustration variant="empty" />
           <h2 className="text-headline-md">Select a campaign to inspect analytics</h2>
           <p className="text-body-sm text-muted" style={{ maxWidth: 420 }}>
-            Create a brief and run creator matching first to populate fit-vs-authenticity and estimated CPE charts.
+            Create a campaign and find matching creators to see relevance and estimated costs.
           </p>
         </SolidEditorial>
       ) : loading ? (
@@ -212,7 +212,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
               <span className="creators-kpi-note">Composite match score</span>
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
-              <span className="creators-kpi-label">Lowest Est. CPE</span>
+              <span className="creators-kpi-label">Lowest estimated cost per engagement</span>
               <span className="creators-kpi-val">{bestCpe != null ? formatCurrency(bestCpe, prefs.currency) : '—'}</span>
               <span className="creators-kpi-note">Among priced creators</span>
             </GlassSubtle>
@@ -251,7 +251,7 @@ export function Analytics({ campaignId }: AnalyticsProps) {
             <SolidEditorial className="analytics-chart-card">
               <div>
                 <h2 className="text-headline-sm">Estimated Cost per Engagement (Priced Creators)</h2>
-                <p className="text-body-sm text-muted">Unpriced creators are excluded from CPE bars rather than plotted as zero.</p>
+                <p className="text-body-sm text-muted">Cost per engagement estimates use creators with available pricing.</p>
               </div>
               <div className="analytics-chart-frame">
                 {cpeChartData.length > 0 ? (

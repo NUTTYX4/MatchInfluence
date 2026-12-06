@@ -33,3 +33,7 @@ Sidebar and shared lens corrections are implemented and fixture-browser verified
 ## CP-09C local startup checkpoint · 2026-12-06
 
 Same-origin startup smoke passed on spare loopback port 8011. Vite preflight and 27 backend tests passed. CP-09C remains blocked on live delivery, consent and CAPTCHA. Implemented and verified CP-09 checkpoint scope remains 2/5 (40%), independently reviewed 0/5, with three checkpoints remaining. Next is CP-09C real authentication after the sender is configured.
+
+## CP-09 local gates update · 2026-12-06
+
+Branch `production/frontend-experience`. Baseline `5dacfe30b27c45129703e53b95fa52d58711409e`. 2/5 checkpoint scopes locally verified (40%), 0/5 externally approved (0%), three scopes remaining. Local frontend and Docker builds pass. Latest backend suite reports 27/27. CP-08 Chromium checks report 36/36 viewport checks and zero console errors. Active task CP-09C, with the real resend blocked by provider HTTP 403. Next executable live task is rerunning one resend after the owner authorizes an allowed sender or transport.

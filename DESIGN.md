@@ -63,3 +63,7 @@ Glass belongs primarily to the **navigation and interaction layer** (floating si
 - A single moving spring lens marks the selection in every segmented control, the sidebar and the command palette.
 - Chromium gets progressive SVG refraction on glass bars; other engines get blur plus saturation. Reduced transparency swaps all fills for solid surfaces and removes rims.
 - Known limits: native Apple rendering is not reproducible in a browser; Firefox/WebKit and composited contrast were not measured; card-to-detail is a root view-transition crossfade.
+
+## 6. CP-09 Sidebar and copy refinement
+
+The active route uses the moving glass lens and semantic current-page state. The leading stripe was removed. The lens observes its track and selectable targets and preserves in-flight motion across layout changes. The palette, fonts, glass materials and preference fallbacks remain in use. [Before, after and motion evidence](docs/evidence/frontend/cp09-polish/)

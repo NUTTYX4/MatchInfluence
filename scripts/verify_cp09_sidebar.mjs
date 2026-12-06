@@ -63,10 +63,11 @@ try {
     const destination = target.getBoundingClientRect().top;
     target.click();
     let frames = 0;
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < 32; i += 1) {
       await new Promise(requestAnimationFrame);
       const y = lens.getBoundingClientRect().top;
       if (y > Math.min(initial, destination) + 1 && y < Math.max(initial, destination) - 1) frames += 1;
+      if (frames && Math.abs(y - destination) < 1) break;
     }
     return frames;
   });

@@ -26,7 +26,7 @@ export function useSpringRect(
   containerRef: RefObject<HTMLElement | null>,
   activeKey: string,
   selectorPrefix: string = 'data-lens-key',
-): { rect: LensRect; refresh: () => void } {
+): { rect: LensRect } {
   const [rect, setRect] = useState<LensRect>({
     x: 0,
     y: 0,
@@ -181,7 +181,7 @@ export function useSpringRect(
     const container = containerRef.current;
     const p = physicsRef.current;
     if (!container) return;
-    const ro = new ResizeObserver(() => measureTarget(true));
+    const ro = new ResizeObserver(() => measureTarget(!p.rafId));
     ro.observe(container);
     // The lens itself changes dimensions every frame. Observe its targets only.
     container.querySelectorAll(`[${selectorPrefix}]`).forEach((target) => ro.observe(target));
@@ -197,6 +197,5 @@ export function useSpringRect(
     };
   }, [containerRef, measureTarget, selectorPrefix]);
 
-  const refresh = useCallback(() => measureTarget(true), [measureTarget]);
-  return { rect, refresh };
+  return { rect };
 }

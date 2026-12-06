@@ -118,3 +118,7 @@ CP-09B sidebar, shared lens and navigation/authentication copy are implemented a
 | CP-09D currency | TODO | Campaign and creator price schemas carry numeric amounts without currency. A display preference currently substitutes the symbol. Define currency semantics for historical creator prices before allowing cross-currency comparisons. |
 | CP-09D live AI and ingest | BLOCKED | Model availability and authorized inference and ingestion allowance. |
 | CP-09E release acceptance | BLOCKED | Live journey and production Docker daemon unavailable. |
+
+## Latest CP-09 gate outcomes
+
+CP-09C real send is `FAILED` for the configured sender and `BLOCKED` for further attempts pending an authorized alternative. CP-09E Docker build and local smoke are `VERIFIED`. Complete release acceptance remains `BLOCKED` by the live QA journey, provider consent and CP-09D. Repository search found Gemini configuration fields but no runtime Gemini discovery adapter in the current Python application. CP-09D requires an adapter and an authorized model in addition to the currency work. [Release readiness](RELEASE_READINESS.md)

@@ -32,3 +32,7 @@ Removed the sidebar's decorative leading stripe, preserved the lens and keyboard
 ## CP-09C local startup
 
 Added a read-only Windows startup preflight and same-origin build launcher, documented Vite mode, isolated test authentication settings, and kept newly issued verification and recovery email bodies out of the outbox. The retry worker now scrubs expired legacy authentication bodies before selecting work.
+
+## CP-09 local gates follow-up
+
+Removed a delayed sidebar refresh that could interrupt an ongoing route transition, clarified estimated cost-per-engagement and reporting currency copy, and excluded nested local env files from the Docker context. Verified the local production image and recorded one unsuccessful live email attempt.

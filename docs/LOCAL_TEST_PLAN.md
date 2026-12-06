@@ -6,3 +6,5 @@
 4. Start the same-origin app and follow registration, verification and recovery with the dedicated mailbox. The owner supplies secrets locally, confirms receipt and completes provider consent. Capture only sanitized outcomes.
 5. Confirm campaign extraction and currency, matching, estimates and CSV using the accepted QA session. Record actual inputs and API outcomes with customer data omitted. Use disposable users for isolation checks.
 6. Run the backend audit, frontend lint and build, Chromium checks, other installed browser engines, and Docker smoke. Record failures and unexecuted checks in the test report. Publish the checkpoint for independent review.
+
+The Docker smoke can follow the production job in `.github/workflows/ci.yml` with fresh synthetic credentials, a disposable PostgreSQL container, and an internal local network. Use container-local probes to avoid publishing any port. Keep production credentials out of the build context and container environments.

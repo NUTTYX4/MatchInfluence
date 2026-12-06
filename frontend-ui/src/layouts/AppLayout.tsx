@@ -57,7 +57,7 @@ export function AppLayout({ children, onLogout, userProfile, activeCampaignId }:
     NAV_ITEMS.some((i) => i.path === location.pathname) || location.pathname === '/settings'
       ? location.pathname
       : '/';
-  const { rect: navRect, refresh: refreshNavLens } = useSpringRect(
+  const { rect: navRect } = useSpringRect(
     navTrackRef,
     activeRouteKey,
     'data-route-key',
@@ -66,11 +66,6 @@ export function AppLayout({ children, onLogout, userProfile, activeCampaignId }:
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
-
-  useEffect(() => {
-    const id = window.setTimeout(() => refreshNavLens(), 230);
-    return () => window.clearTimeout(id);
-  }, [collapsed, refreshNavLens]);
 
   useEffect(() => {
     const onScroll = () => {

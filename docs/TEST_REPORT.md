@@ -182,3 +182,11 @@ Windows development settings, based on CP-09B `9a9265b`. `scripts/start-local.ps
 `python -m pytest -q tests --tb=no` against disposable local PostgreSQL initially reported 19 passes and 8 failures because the live dotenv verification requirement and Microsoft tenant allowlist leaked into tests. After isolating fixture configuration and adding outbox assertions, all 27 passed in 17.54 s. The verification-body assertion failed before the protection was added. npm production audit reported zero findings. Pinned Python audit returned zero unwaived findings among packages it checked, four documented ChromaDB exceptions, and a skipped `torch==2.6.0+cpu` build. Docker daemon check failed because its named pipe did not exist.
 
 CP-08 Chromium regression passed on rerun with public font access: 36/36 viewport checks, zero console errors and all scenario assertions expected by the suite. The restricted run recorded seven network-denied resource errors. [Sanitized fixture metrics](evidence/local-acceptance/cp08-regression.json)
+
+## Runs 016–017 · CP-09 local gates · 2026-12-06
+
+Windows Docker Desktop Linux engine 29.9.3. `docker --context desktop-linux build --progress quiet -t matchinfluence:cp09-local .` passed on the final source tree based on `843a24e`. Local image digest `sha256:368fc471a19ab74a5c26bee1f2a0adfea9ed95425a3be4d56836d22f99c8522f`. Production smoke ran on an internal network with disposable PostgreSQL and synthetic settings. Alembic on a fresh schema, UID 10001, HTTP live/ready responses, SPA root, CAPTCHA config response and graceful shutdown passed. The app-only container snapshot was 0.13% CPU and 98.25 MiB RAM at idle. Readiness and stats collection took 4.5 s together. These are local smoke observations.
+
+Latest Chrome sidebar checks passed after removing the collapse timer that could interrupt the lens. Two repetitions observed 23 and 22 intermediate frames. The recorded repetition observed 18. Final lint and TypeScript/Vite build passed.
+
+Live email resend returned app HTTP 200 and provider HTTP 403. One outbox attempt, failed status, body absent. Live delivery failed. [Provider report](PROVIDER_VERIFICATION.md)

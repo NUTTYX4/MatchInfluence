@@ -175,7 +175,7 @@ export function Settings({ userProfile, onUpdateProfile, onLogout }: SettingsPro
             <div className="settings-row">
               <div>
                 <strong style={{ fontSize: '0.88rem' }}>Motion</strong>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>Reduce spring transitions and Hairline parallax.</div>
+                <div className="text-muted" style={{ fontSize: '0.78rem' }}>Reduce interface animations.</div>
               </div>
               <GlassSegmentedControl
                 ariaLabel="Motion preference"
@@ -207,7 +207,7 @@ export function Settings({ userProfile, onUpdateProfile, onLogout }: SettingsPro
             <div className="settings-row">
               <div>
                 <strong style={{ fontSize: '0.88rem' }}>Reporting Currency</strong>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>Display symbol for budgets and estimated CPE.</div>
+                <div className="text-muted" style={{ fontSize: '0.78rem' }}>Changes the display symbol for budgets and estimated cost per engagement. Amounts stay the same.</div>
               </div>
               <select
                 className="lg-select creators-select"

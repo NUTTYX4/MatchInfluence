@@ -45,3 +45,7 @@ Evidence: `docs/evidence/frontend/liquid-glass-refinement/`; reproducible script
 ## CP-09B · 2026-12-06
 
 Expanded, collapsed and mobile sidebar states passed in Chromium. The moving lens remains present with no leading stripe. The focused test also verified Settings at all six viewport sizes. Screenshots and a video use a fixture identity. [Evidence](evidence/frontend/cp09-polish/)
+
+## CP-09 local gates follow-up
+
+Removed the delayed sidebar refresh and verified repeatable intermediate route frames. Clarified customer-facing cost-per-engagement and reporting currency copy. The full Chromium CP-08 rerun passed 36 viewport checks with zero console errors before the final wording update. The final sidebar and Settings checks, lint and build passed after the update. [Visual evidence](evidence/frontend/cp09-polish/)

@@ -127,3 +127,7 @@ Review before/after captures and the motion video for sidebar changes. The brows
 ## CP-09C · Local startup and email safeguards · Awaiting independent review
 
 Review the startup smoke, fixture regression and scope of legacy email scrubbing. Live authentication remains pending. [Test report](TEST_REPORT.md) · [Release status](RELEASE_READINESS.md)
+
+## CP-09E local gates · Awaiting independent review
+
+Docker and the fixture browser regression passed. Live QA and final acceptance are still open. Review the updated layout evidence and the exact provider distinction. [Test report](TEST_REPORT.md) · [Readiness](RELEASE_READINESS.md)

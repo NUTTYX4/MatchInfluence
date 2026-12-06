@@ -9,6 +9,10 @@ __pycache__
 .pytest_cache
 .vscode
 .env
+.env.*
+**/.env
+**/.env.*
+!.env.example
 chroma_data
 frontend-ui/node_modules
 frontend-ui/dist

@@ -9,7 +9,7 @@
 | Gemini | Yes | Yes | Not tested | Yes | Not tested | Configured model metadata returned HTTP 404 `NOT_FOUND`. Confirm the exact model available to the project and its generation support. | FAIL |
 | YouTube Data API v3 | Yes | Yes | Yes | Yes | Yes | One public `channels.list` lookup returned HTTP 200 and the expected channel structure. | PASS |
 | Apify | Yes | Yes for direct/manual use | Yes | Yes | Not tested | Account and configured actor metadata returned HTTP 200. The application passes usernames and expects dataset profiles. Execution and output compatibility require a separately approved bounded run. | CONFIGURED — LIVE TEST REQUIRED |
-| Transactional email | No | Yes, HTTPS API selected | Not tested for send | Yes | Not tested | Resend domain listing returned HTTP 401. Sending-only keys cannot list domains. `SMTP_FROM_EMAIL` is empty. Configure an authorized sender and confirm QA recipient eligibility in Resend. | BLOCKED |
+| Transactional email | Yes after CP-09C update | Yes, Resend HTTPS API | Not independently confirmed | Yes | No | CP-09A domain listing returned HTTP 401 and the sender was initially blank. The owner then configured a Resend test-domain sender. One real resend attempt returned HTTP 403. Confirm the exact rejection in Resend Logs and use a sender authorized for the QA recipient. | FAIL |
 | Google OAuth | Yes | No | Not tested | Yes | Not tested | Metadata HTTP 200 and exact localhost callback configured. Enable locally after confirming registration and complete consent. | CONFIGURED — LIVE TEST REQUIRED |
 | Microsoft OAuth | Yes | No | Not tested | Yes | Not tested | Metadata HTTP 200 for the `common` authority. A tenant allowlist is nonempty and the localhost callback matches. Confirm supported account type and allowed tenant during consent. | CONFIGURED — LIVE TEST REQUIRED |
 | reCAPTCHA v3 | Yes | No | Not tested | Not tested | Not tested | Site and secret keys present and effective hostname list includes localhost. Enable locally and test fresh login/register tokens in the browser. | CONFIGURED — LIVE TEST REQUIRED |
@@ -25,3 +25,7 @@ No inference request was sent after the failed catalog/model checks. Gemini quot
 - Git ignores `.env`, `.venv` and `frontend-ui/.env.local`. No live env files appeared in the tracked env-file check.
 
 [Resend API key permissions](https://resend.com/changelog/new-api-key-permissions)
+
+## CP-09C transactional delivery follow-up
+
+The QA application account exists and remains unverified. The app's resend endpoint returned its generic HTTP 200 response. The new outbox record shows one failed delivery, provider HTTP 403 and an empty message body. The provider response body was excluded from the evidence. Resend’s test-domain recipient policy is a likely cause. Check the exact reason in the provider dashboard and supply an authorized sender or approved transport before repeating the request. [Resend Logs and 403 guidance](https://resend.com/changelog/improved-logs-visibility)

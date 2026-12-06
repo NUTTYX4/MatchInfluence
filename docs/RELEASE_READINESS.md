@@ -7,8 +7,12 @@ External review and local release acceptance remain open. The current scope is l
 | Provider configuration and connectivity | Documented per integration. YouTube live functionality passed. Apify metadata access passed. |
 | Sidebar and Settings polish | Implemented and fixture-browser tested. Independent review pending. |
 | Windows startup | Same-origin and Vite preflight tested. Real customer account tests pending. |
-| Live transactional delivery and OAuth/CAPTCHA | Sender authorization, mailbox confirmations and consent pending. |
+| Live transactional delivery and OAuth/CAPTCHA | QA account exists and is unverified. Resend rejected one app resend with HTTP 403. Sender authorization, mailbox confirmations and consent pending. |
 | Live campaign and creator ingestion | Configured model availability, QA session and approved batch allowance pending. |
-| Docker and production smoke | Docker daemon unavailable in the local check. |
+| Docker and production smoke | Local Linux production image built. Disposable PostgreSQL migration, readiness, SPA, auth configuration and graceful shutdown passed. |
+
+The CP-08 regression rerun passed 36 viewport checks and recorded zero console errors. Targeted CP-09 sidebar tests passed under installed Chrome. Playwright Firefox and WebKit binaries were unavailable. The Python audit skipped the CPU-specific Torch wheel and applied the documented ChromaDB exceptions.
+
+INR support remains open. The campaign and creator schemas store numeric monetary amounts without currency metadata. Changing the reporting symbol does not establish comparable amounts. A live INR comparison and analytics export require persisted currency and a decision on historic creator pricing units.
 
 Production blockers include historical credential rotation, ChromaDB advisory exception review, trusted proxy configuration, recovery token storage and expiry, provider billing and quota enforcement, production sender domain, OAuth callbacks and CAPTCHA settings, and Railway staging validation. [Security backlog](SECURITY.md) · [Local test plan](LOCAL_TEST_PLAN.md)

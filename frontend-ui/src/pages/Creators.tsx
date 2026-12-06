@@ -301,7 +301,7 @@ export function Creators({ campaignId, onSelectCampaign }: CreatorsProps) {
               <span className="creators-kpi-note">Composite ranking (0–100)</span>
             </GlassSubtle>
             <GlassSubtle className="creators-kpi">
-              <span className="creators-kpi-label">Lowest Est. CPE</span>
+              <span className="creators-kpi-label">Lowest estimated cost per engagement</span>
               <span className="creators-kpi-val">{bestCpe !== null ? formatCurrency(bestCpe, prefs.currency) : '—'}</span>
               <span className="creators-kpi-note">Among priced creators</span>
             </GlassSubtle>
