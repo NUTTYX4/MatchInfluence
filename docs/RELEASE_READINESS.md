@@ -20,3 +20,5 @@ Production blockers include historical credential rotation, ChromaDB advisory ex
 ## CP-09C Gmail acceptance · 2026-12-06
 
 Gmail local authentication and real verification passed. The QA account remains the existing account, now verified. Recovery email SMTP acceptance passed. Inbox confirmation, reset and browser session acceptance remain pending. The local Gmail adapter does not change the verified-domain requirement for production Resend.
+
+Recovery receipt, password reset and new-password login with Remember Me are confirmed. Session persistence, logout, invalid-password behavior and OAuth require their acceptance evidence.

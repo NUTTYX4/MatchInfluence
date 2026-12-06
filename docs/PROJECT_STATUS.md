@@ -41,3 +41,5 @@ Branch `production/frontend-experience`. Baseline `5dacfe30b27c45129703e53b95fa5
 ## CP-09C Gmail acceptance · 2026-12-06
 
 CP-09C verified Gmail SMTP authentication and completed real QA email verification on the existing account. The password reset request has been sent and acceptance continues after the owner completes reset and browser sign-in. OAuth, live CAPTCHA and the configured Gemini model remain open. The completed checkpoint count stays at 2/5 pending the rest of CP-09C.
+
+Real verification, recovery and login with Remember Me have passed. Continue with the remaining browser acceptance and interactive provider tests.

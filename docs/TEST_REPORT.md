@@ -194,3 +194,7 @@ Live email resend returned app HTTP 200 and provider HTTP 403. One outbox attemp
 ## CP-09C Gmail acceptance · 2026-12-06
 
 The restarted localhost backend passed liveness, PostgreSQL and ChromaDB readiness, and the verification and reset routes returned HTTP 200. The read-only PostgreSQL startup preflight confirmed Alembic head. Gmail SMTP passed validated STARTTLS and authentication. One verification email and one recovery email were accepted in one attempt each. Both outbox rows lacked a message body, and both issued tokens were hashed and matched configured lifetimes. The owner confirmed receipt and completed verification, corroborated by a read-only database check. Anonymous profile returned 401. Recovery completion and authenticated browser checks await owner action.
+
+The owner completed the live local password recovery and signed in with Remember Me. A read-only database check confirmed both events. python -m pytest -q tests --tb=no passed 27/27 in 20.92 seconds against the separate disposable local PostgreSQL database.
+
+Google and Microsoft OAuth start endpoints returned 302 to the official HTTPS authorities with exact localhost callbacks, S256 PKCE, state and nonce. Consent and provider callbacks remain unverified.

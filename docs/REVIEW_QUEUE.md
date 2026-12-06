@@ -135,3 +135,5 @@ Docker and the fixture browser regression passed. Live QA and final acceptance a
 ## CP-09C Gmail acceptance · 2026-12-06
 
 Gmail local transport check is ready for independent review. SMTP 235, one-attempt verification send, receipt confirmation and verified database state were observed. Password recovery send passed at the SMTP boundary. Password reset, browser session and production readiness remain open.
+
+Password reset and new-password login with Remember Me have owner confirmation and database evidence. Browser session and provider tests continue separately.

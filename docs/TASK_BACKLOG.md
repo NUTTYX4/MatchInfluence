@@ -126,3 +126,5 @@ CP-09C real send is `FAILED` for the configured sender and `BLOCKED` for further
 ## CP-09C Gmail acceptance · 2026-12-06
 
 CP-09C Gmail SMTP authentication and email verification are VERIFIED. Password recovery email send is VERIFIED at the SMTP boundary. Reset completion, session persistence, Remember Me, invalid password, profile and logout are IN_PROGRESS. Gemini model selection and runtime integration stay open.
+
+CP-09C recovery receipt, reset and Remember Me login are verified by owner confirmation and database evidence. Remaining interactive browser and OAuth checks keep the checkpoint open.
