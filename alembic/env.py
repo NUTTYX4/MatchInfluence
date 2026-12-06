@@ -1,5 +1,4 @@
 import asyncio
-import ssl as ssl_lib
 from logging.config import fileConfig
 
 from alembic import context
@@ -16,7 +15,7 @@ import app.models.user  # noqa: F401
 
 _EFFECTIVE_MIGRATION_URL = settings.MIGRATION_DATABASE_URL or settings.DATABASE_URL
 config = context.config
-config.set_main_option("sqlalchemy.url", _EFFECTIVE_MIGRATION_URL)
+config.set_main_option("sqlalchemy.url", _EFFECTIVE_MIGRATION_URL.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -48,6 +47,7 @@ def _connect_args() -> dict:
         settings.DATABASE_SSL_MODE,
         search_path=settings.DATABASE_SEARCH_PATH,
         statement_cache_size=settings.DATABASE_STATEMENT_CACHE_SIZE,
+        root_cert=settings.DATABASE_SSL_ROOT_CERT,
     )
 
 

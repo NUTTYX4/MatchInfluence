@@ -176,3 +176,9 @@ CP-11A backend and benchmark are published. CP-11B isolated browser evidence is 
 ## V2 Integration & SaaS Expansion Gate (`CP-14C`, `CP-14D`, `CP-11D`, `CP-12B`, `CP-13B`) · 2026-12-06
 - **Status:** `VERIFIED` locally (awaiting GitHub Actions CI + external ChatGPT review).
 - **Review Artifacts:** `docs/V2_RUNTIME_INTEGRATION.md`, `docs/V2_VECTOR_MIGRATION.md`, `docs/V2_SAAS_WORKFLOWS.md`, `docs/V2_DATA_PIPELINE_ACCEPTANCE.md`, `docs/evidence/v2/lightweight_app_benchmark.json`, `docs/evidence/v2/browser_workflows.json`, `docs/evidence/v2/screenshots/*.png`, `Dockerfile.lightweight`, `requirements-lightweight.txt`.
+
+## CP-15 Free-tier staging follow-up · 2026-12-06
+
+- **Local verification:** 53 pytest tests passed. The cold-file-cache workload peaked at 319.65 MiB with zero OOM events. The private access gate, PostgreSQL hostname/CA validation, required platform, catalogue freshness and restart persistence passed locally. [Evidence](evidence/v2/render_cpu_benchmark.json)
+- **Separate review:** A Codex reviewer independently checked the changes. The follow-up tightened session-pooler settings and runtime isolation, asserted actual ranked creator results in the benchmark, and documented proxy behavior as pending live verification. External ChatGPT review of this follow-up is pending.
+- **Open deployment items:** Verify the exact candidate CI, confirm plan and workspace eligibility, test real ingress and TLS controls, and complete private cloud acceptance. The release SHA stays `e46c1438bb365347765c545473cfdeab18e9499b` pending those gates.

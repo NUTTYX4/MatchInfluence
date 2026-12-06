@@ -16,6 +16,7 @@ def _build_connect_args(
     *,
     search_path: Optional[str] = None,
     statement_cache_size: Optional[int] = None,
+    root_cert: Optional[str] = None,
 ) -> dict[str, Any]:
     if not database_url.startswith("postgresql+asyncpg://"):
         return {}
@@ -24,16 +25,14 @@ def _build_connect_args(
         mode = ssl_mode.strip().lower()
         if mode == "disable":
             args["ssl"] = False
-        elif mode == "require":
+        elif mode in {"require", "verify-ca", "verify-full"}:
             ctx = ssl_lib.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl_lib.CERT_NONE
+            if root_cert:
+                ctx.load_verify_locations(cafile=root_cert)
+            ctx.check_hostname = mode != "verify-ca"
             args["ssl"] = ctx
-        elif mode in {"verify-ca", "verify-full"}:
-            ctx = ssl_lib.create_default_context()
-            ctx.check_hostname = mode == "verify-full"
-            ctx.verify_mode = ssl_lib.CERT_REQUIRED
-            args["ssl"] = ctx
+        else:
+            raise ValueError(f"Unsupported PostgreSQL SSL mode: {mode}")
     if statement_cache_size is not None:
         args["statement_cache_size"] = max(0, int(statement_cache_size))
     if search_path and search_path.strip():
@@ -52,14 +51,17 @@ def create_app_engine(database_url: Optional[str] = None, ssl_mode: Optional[str
         kwargs["pool_size"] = settings.DB_POOL_SIZE
         kwargs["max_overflow"] = settings.DB_MAX_OVERFLOW
         kwargs["pool_recycle"] = settings.DB_POOL_RECYCLE_SECONDS
+        kwargs["pool_timeout"] = settings.DB_POOL_TIMEOUT_SECONDS
         connect_args = _build_connect_args(
             url,
             effective_ssl,
             search_path=settings.DATABASE_SEARCH_PATH,
             statement_cache_size=settings.DATABASE_STATEMENT_CACHE_SIZE,
+            root_cert=settings.DATABASE_SSL_ROOT_CERT,
         )
-        if connect_args:
-            kwargs["connect_args"] = connect_args
+        connect_args["timeout"] = settings.DB_CONNECT_TIMEOUT_SECONDS
+        connect_args["command_timeout"] = settings.DB_COMMAND_TIMEOUT_SECONDS
+        kwargs["connect_args"] = connect_args
     return create_async_engine(url, **kwargs)
 
 

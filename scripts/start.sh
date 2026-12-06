@@ -1,6 +1,14 @@
 #!/usr/bin/env sh
 set -eu
 
+environment=$(printf '%s' "${ENVIRONMENT:-}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
+if [ "$environment" = "staging" ]; then
+  if [ "${RUN_MIGRATIONS_ON_START:-false}" = "true" ] || [ "${UVICORN_WORKERS:-1}" != "1" ]; then
+    echo "Staging requires a separate migration job and one application worker." >&2
+    exit 1
+  fi
+fi
+
 if [ "${RUN_MIGRATIONS_ON_START:-false}" = "true" ]; then
   echo "Running Alembic database migrations..."
   python -m alembic upgrade head
@@ -10,7 +18,7 @@ fi
 if [ "${TRUST_ALL_PROXIES:-false}" = "true" ]; then
   FORWARDED_IPS="*"
 else
-  FORWARDED_IPS="${TRUSTED_PROXY_IPS:-127.0.0.1}"
+  FORWARDED_IPS="${TRUSTED_PROXY_IPS-127.0.0.1}"
 fi
 
 exec uvicorn app.main:app \

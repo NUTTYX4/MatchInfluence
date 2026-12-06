@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     SQL_ECHO: bool = False
     FRONTEND_URL: str = "http://localhost:5173"
     STATIC_DIST_DIR: str = "frontend-ui/dist"
+    STAGING_ACCESS_TOKEN: str = ""
 
     # --- Reverse Proxy & Request Limits (EXT-06) ---
     TRUSTED_PROXY_IPS: str = "127.0.0.1,::1"
@@ -32,16 +33,21 @@ class Settings(BaseSettings):
     RATE_LIMIT_MAX_BUCKETS: int = 10_000
     PASSWORD_HASH_MAX_CONCURRENCY: int = 4
     EMBEDDING_MAX_CONCURRENCY: int = 2
+    CPU_HEAVY_MAX_CONCURRENCY: int = 0  # Optional combined limit for password hashing and embeddings
 
     # --- Database Configuration ---
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/matchinfluence"
     MIGRATION_DATABASE_URL: Optional[str] = None  # Optional privileged migration role (least-privilege runtime separation)
-    DATABASE_SSL_MODE: Optional[str] = None  # require | verify-ca | verify-full | disable
+    DATABASE_SSL_MODE: Optional[Literal["require", "verify-ca", "verify-full", "disable"]] = None
+    DATABASE_SSL_ROOT_CERT: Optional[str] = None
     DATABASE_SEARCH_PATH: Optional[str] = "public,extensions"  # Supports Supabase `extensions` schema for pgvector
     DATABASE_STATEMENT_CACHE_SIZE: Optional[int] = None  # Set to 0 for PgBouncer/Supavisor transaction pooling
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 10
     DB_POOL_RECYCLE_SECONDS: int = 300
+    DB_POOL_TIMEOUT_SECONDS: float = 30.0
+    DB_CONNECT_TIMEOUT_SECONDS: float = 60.0
+    DB_COMMAND_TIMEOUT_SECONDS: Optional[float] = None
     AUTO_CREATE_LOCAL_DB: bool = False
 
     # --- Vector Store & Embeddings ---
@@ -56,6 +62,7 @@ class Settings(BaseSettings):
     ONNX_INTRA_OP_THREADS: int = 1
     ONNX_INTER_OP_THREADS: int = 1
     ONNX_VERIFY_CHECKSUM: bool = True
+    ONNX_ENABLE_CPU_MEM_ARENA: bool = True
 
     # --- Matching Intelligence V2 Feature Flags (CP-11C) ---
     MATCHING_ALGORITHM: Literal[
@@ -154,6 +161,11 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    @field_validator("DATABASE_SSL_MODE", mode="before")
+    @classmethod
+    def normalize_database_ssl_mode(cls, value: str | None) -> str | None:
+        return (value.strip().lower() or None) if value is not None else None
+
     @classmethod
     def settings_customise_sources(
         cls,
@@ -165,12 +177,14 @@ class Settings(BaseSettings):
     ):
         return init_settings, env_settings, dotenv_settings, file_secret_settings
 
-    @field_validator("DATABASE_URL", mode="after")
+    @field_validator("DATABASE_URL", "MIGRATION_DATABASE_URL", mode="after")
     @classmethod
-    def normalize_database_url(cls, v: str) -> str:
+    def normalize_database_url(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
         if v.startswith("postgres://"):
             return v.replace("postgres://", "postgresql+asyncpg://", 1)
-        if v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
+        if v.startswith("postgresql://"):
             return v.replace("postgresql://", "postgresql+asyncpg://", 1)
         return v
 
@@ -251,6 +265,25 @@ class Settings(BaseSettings):
         if self.SQL_ECHO:
             errors.append("SQL_ECHO must be False in production.")
 
+        if self.ENVIRONMENT == "staging":
+            if len(self.STAGING_ACCESS_TOKEN) < 43 or self.STAGING_ACCESS_TOKEN in {self.JWT_SECRET_KEY, self.INTERNAL_INGEST_API_KEY}:
+                errors.append("STAGING_ACCESS_TOKEN must be an independent random token of at least 43 characters.")
+            if self.TRUST_ALL_PROXIES:
+                errors.append("Staging requires explicit proxy trust.")
+            if self.DATABASE_SSL_MODE != "verify-full":
+                errors.append("Staging requires DATABASE_SSL_MODE=verify-full.")
+            db = urlparse(self.DATABASE_URL)
+            if db.scheme != "postgresql+asyncpg" or not db.hostname:
+                errors.append("Staging requires an asyncpg PostgreSQL URL.")
+            elif db.hostname.endswith(".pooler.supabase.com") and db.port not in {5432, None}:
+                errors.append("Staging requires the Supabase session pooler on port 5432.")
+            if self.MIGRATION_DATABASE_URL:
+                errors.append("Keep MIGRATION_DATABASE_URL outside the staging runtime.")
+            if self.VECTOR_BACKEND != "pgvector" or self.EMBEDDING_BACKEND != "onnx" or not self.ONNX_VERIFY_CHECKSUM:
+                errors.append("Staging requires pgvector and checksum-verified ONNX artifacts.")
+            if self.LLM_PROVIDER != "disabled" or self.ENABLE_BACKGROUND_INGESTION:
+                errors.append("Staging requires external inference and background ingestion to be disabled.")
+
         # 3. Cookies, CSRF, Rate Limiting
         if not self.effective_cookie_secure:
             errors.append("COOKIE_SECURE must be True in production.")
@@ -286,7 +319,7 @@ class Settings(BaseSettings):
         if self.RECAPTCHA_ENABLED:
             if not self.RECAPTCHA_SECRET_KEY or not self.RECAPTCHA_SITE_KEY:
                 errors.append("RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY are required when RECAPTCHA_ENABLED=true.")
-        elif not self.ALLOW_RECAPTCHA_DISABLED_IN_PROD:
+        elif self.ENVIRONMENT == "staging" or not self.ALLOW_RECAPTCHA_DISABLED_IN_PROD:
             errors.append("RECAPTCHA_ENABLED must be True in production unless explicitly overridden.")
 
         # 7. Explicit OAuth enablement & HTTPS callback validation

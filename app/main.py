@@ -1,6 +1,8 @@
 import json
 import logging
 import os
+import secrets
+from base64 import b64encode
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
@@ -149,6 +151,25 @@ async def security_headers_middleware(request: Request, call_next):
     return response
 
 
+@app.middleware("http")
+async def staging_access_middleware(request: Request, call_next):
+    if settings.ENVIRONMENT != "staging" or request.url.path in {"/health/live", "/health/ready"}:
+        return await call_next(request)
+
+    authorization = request.headers.get("authorization", "").encode("latin-1")
+    expected = b"Basic " + b64encode(f"staging:{settings.STAGING_ACCESS_TOKEN}".encode())
+    if not settings.STAGING_ACCESS_TOKEN or not secrets.compare_digest(authorization, expected):
+        return JSONResponse(
+            {"detail": "Staging access required."},
+            status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="MatchInfluence staging"', "Cache-Control": "no-store"},
+        )
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Robots-Tag"] = "noindex"
+    return response
+
+
 app.include_router(auth.router)
 app.include_router(shortlists.router)
 
@@ -159,6 +180,8 @@ app.include_router(shortlists.router)
 
 @app.get("/health/live", tags=["Health"])
 async def health_live():
+    if settings.ENVIRONMENT == "staging":
+        return {"status": "live"}
     return {"status": "live", "version": "3.1.0"}
 
 
@@ -183,6 +206,8 @@ async def health_ready():
         "embedding_runtime": get_embedding_runtime_info(),
         "dependencies": deps,
     }
+    if settings.ENVIRONMENT == "staging":
+        payload = {"status": payload["status"]}
     return JSONResponse(
         content=payload,
         status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -391,14 +416,11 @@ async def match_influencers(
     rate_limiter.check(f"ai-match:user:{current_user_id}", max_requests=20, window_seconds=300)
     rate_limiter.check("ai-match:global", max_requests=200, window_seconds=300)
     try:
-        match_run_id, results = await MatchingOrchestrator.find_best_matches(db, payload, current_user_id)
-        run_algo = (
-            await db.execute(select(MatchRun.ranking_algorithm_version).where(MatchRun.id == match_run_id))
-        ).scalar_one_or_none()
+        match_run, results = await MatchingOrchestrator.find_best_matches(db, payload, current_user_id)
         return MatchRunResponse(
-            match_run_id=match_run_id,
+            match_run_id=match_run.id,
             campaign_id=payload.campaign_id,
-            ranking_algorithm_version=run_algo,
+            ranking_algorithm_version=match_run.ranking_algorithm_version,
             matches_found=len(results),
             results=results,
         )

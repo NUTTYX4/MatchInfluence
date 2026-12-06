@@ -1,23 +1,28 @@
 import asyncio
 import hashlib
+import json
 import logging
 import uuid
+from collections import OrderedDict
 from typing import List, Optional, Tuple
 
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.models.campaign import Campaign, MatchResult, MatchRun
 from app.models.influencer import Influencer
-from app.services.ai import AIEngine
+from app.services.ai import AIEngine, EMBEDDING_NORMALIZATION_VERSION
 from app.services.llm import generate_explanations
 from app.services.relevance import profile_relevance, topic_words
 from app.services.scoring import ScoringEngine
 from app.services.vector_repository import get_vector_repository
 
 logger = logging.getLogger(__name__)
+_CAMPAIGN_CACHE_SIZE = 128
+_campaign_embeddings: OrderedDict[tuple, tuple[List[float], List[float]]] = OrderedDict()
+_campaign_explanations: OrderedDict[tuple, dict[int, str]] = OrderedDict()
 
 
 def campaign_query(campaign: Campaign) -> str:
@@ -86,7 +91,7 @@ class MatchingOrchestrator:
         db: AsyncSession,
         request,
         current_user_id: uuid.UUID,
-    ) -> Tuple[uuid.UUID, List[dict]]:
+    ) -> Tuple[MatchRun, List[dict]]:
         """
         Deterministic, idempotent campaign-to-influencer matching pipeline:
         1. Verify campaign ownership.
@@ -123,7 +128,7 @@ class MatchingOrchestrator:
             existing_run = existing_run_res.scalar_one_or_none()
             if existing_run:
                 ordered = sorted(existing_run.results, key=lambda r: r.rank)
-                return existing_run.id, [
+                return existing_run, [
                     _serialize_match_result(r, r.influencer)
                     for r in ordered
                     if r.influencer is not None
@@ -131,7 +136,6 @@ class MatchingOrchestrator:
 
         brief_text = campaign_query(db_campaign)
         repo = get_vector_repository()
-        total_vectors = await repo.count(db)
         algorithm_version = f"{settings.MATCHING_ALGORITHM}:{repo.backend_name}"
 
         match_run = MatchRun(
@@ -145,16 +149,34 @@ class MatchingOrchestrator:
             campaign_revision=db_campaign.revision,
         )
 
-        if total_vectors == 0:
+        embedding_key = (
+            current_user_id, db_campaign.id, db_campaign.revision,
+            hashlib.sha256(brief_text.encode()).digest(), settings.EMBEDDING_BACKEND,
+            settings.EMBEDDING_MODEL_NAME, settings.EMBEDDING_MODEL_REVISION,
+            settings.ONNX_MODEL_FILENAME, settings.EMBEDDING_DIM, EMBEDDING_NORMALIZATION_VERSION,
+        )
+        embeddings = _campaign_embeddings.get(embedding_key)
+        fetch_k = max(request.num_results * 4, 64)
+        # The SQL LIMIT already handles small catalogues. Check emptiness before loading a cold runtime.
+        if repo.backend_name == "chroma" or embeddings is None:
+            fetch_k = min(fetch_k, await repo.count(db))
+        if fetch_k == 0:
             db.add(match_run)
             await db.commit()
-            return match_run.id, []
+            return match_run, []
 
-        niche_vector, query_vector = await asyncio.gather(
-            AIEngine.get_embedding(db_campaign.niche), AIEngine.get_embedding(brief_text),
-        )
+        if embeddings is None:
+            niche_vector, query_vector = await asyncio.gather(
+                AIEngine.get_embedding(db_campaign.niche), AIEngine.get_embedding(brief_text),
+            )
+            _campaign_embeddings[embedding_key] = (niche_vector, query_vector)
+            if len(_campaign_embeddings) > _CAMPAIGN_CACHE_SIZE:
+                _campaign_embeddings.popitem(last=False)
+        else:
+            _campaign_embeddings.move_to_end(embedding_key)
+            niche_vector, query_vector = embeddings
+
         selected_platforms = set(db_campaign.platforms or [])
-        fetch_k = min(total_vectors, max(request.num_results * 4, 64))
         req_platforms = selected_platforms if (selected_platforms and db_campaign.platform_mode == "required") else None
         neighbors, context_cosines = await repo.query_dual(
             db=db,
@@ -168,7 +190,7 @@ class MatchingOrchestrator:
         if not valid_pairs:
             db.add(match_run)
             await db.commit()
-            return match_run.id, []
+            return match_run, []
 
         matched_uuids = [pair[0] for pair in valid_pairs]
         inf_res = await db.execute(select(Influencer).where(Influencer.id.in_(matched_uuids)))
@@ -418,17 +440,38 @@ class MatchingOrchestrator:
         top_candidates = scored_candidates[: request.num_results]
 
         # Optional bounded-concurrency LLM rationales
-        explanations = await generate_explanations(brief_text, top_candidates) if request.include_explanations else {}
+        explanations = {}
+        if request.include_explanations and settings.LLM_MATCH_EXPLANATIONS_ENABLED and settings.LLM_PROVIDER == "gemini":
+            # Include the current ordered candidates and their prompt inputs, so edits to the catalogue
+            # cannot attach a cached explanation to a different creator or outdated tags.
+            creator_inputs = [
+                (str(item["inf"].id), item["inf"].platform, (item["inf"].niche_tags or [])[:8])
+                for item in top_candidates[:5]
+            ]
+            explanation_key = (
+                embedding_key, settings.LLM_MODEL_NAME,
+                hashlib.sha256(json.dumps(creator_inputs).encode()).digest(),
+            )
+            if explanation_key in _campaign_explanations:
+                _campaign_explanations.move_to_end(explanation_key)
+                explanations = _campaign_explanations[explanation_key]
+            else:
+                explanations = await generate_explanations(brief_text, top_candidates)
+                if explanations:
+                    _campaign_explanations[explanation_key] = explanations
+                    if len(_campaign_explanations) > _CAMPAIGN_CACHE_SIZE:
+                        _campaign_explanations.popitem(last=False)
 
         match_run.matches_found = len(top_candidates)
         db.add(match_run)
         await db.flush()
 
         final_payload: List[dict] = []
+        persisted_results = []
         for idx, candidate in enumerate(top_candidates):
             rank = idx + 1
             inf = candidate["inf"]
-            db_match = MatchResult(
+            match_values = dict(
                 id=uuid.uuid4(),
                 match_run_id=match_run.id,
                 campaign_id=db_campaign.id,
@@ -450,8 +493,10 @@ class MatchingOrchestrator:
                 explanation=explanations.get(rank) or _profile_explanation(candidate, db_campaign, selected_platforms),
                 explanation_source="gemini" if explanations.get(rank) else "deterministic",
             )
-            db.add(db_match)
-            final_payload.append(_serialize_match_result(db_match, inf))
+            persisted_results.append(match_values)
+            final_payload.append(_serialize_match_result(MatchResult(**match_values), inf))
 
+        if persisted_results:
+            await db.execute(insert(MatchResult).values(persisted_results))
         await db.commit()
-        return match_run.id, final_payload
+        return match_run, final_payload

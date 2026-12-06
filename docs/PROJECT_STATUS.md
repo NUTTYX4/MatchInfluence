@@ -4,7 +4,7 @@
 > **Active Branch:** `production/frontend-experience` (synced with `production/backend-hardening` @ `9740420`)  
 > **Verified Backend Baseline:** `9740420be4d7a86b9dec1d6d8dd31d16c268e138` (CI Run `47620973797` **`success`**)  
 > **Baseline Commit:** `b2c605deceb86490a0eda91fc9634c3a39da0779` (`main`)  
-> **Current Phase:** `CP-07` Complete (**Serene Logic: Lavender Glass** full frontend redesign & integration) — **Awaiting Final External Review Gate**
+> **Current Phase:** `CP-15` Free-tier staging follow-up. The local memory gate passed. Company hosting access and live security checks remain open.
 
 ---
 
@@ -105,7 +105,13 @@ CP-11 matching and metric changes are verified. Isolated Chrome passed 20 contro
 
 - **Supabase Compatibility Hardened:** Added `DATABASE_SEARCH_PATH=public,extensions`, `DATABASE_STATEMENT_CACHE_SIZE` (0 for Supavisor/PgBouncer), `DB_POOL_RECYCLE_SECONDS=300`, and `MIGRATION_DATABASE_URL` (separate privileged migration role vs. least-privilege runtime role) across `app/config.py`, `app/database.py`, and `alembic/env.py`.
 - **Local Render Free (`0.1 CPU / 512 MB`) vs. `1.0 CPU / 512 MB` Benchmark (`docs/evidence/v2/render_cpu_benchmark.json`):**
-  - `0.1 CPU` (Render Free): readiness `12.96 s`, cold `/match` `7.12 s`, warm `/match` p95 at `N=500` `394.82 ms`, 4x concurrent `2.11 s`, container peak **`240.73 MiB`** (`PASS <= 300 & < 512 MiB`).
-  - `1.0 CPU` (Railway Free): readiness `1.05 s`, cold `/match` `479.58 ms`, warm `/match` p95 at `N=500` `33.80 ms`, 4x concurrent `149.27 ms`, container peak **`238.81 MiB`**.
+  - `0.1 CPU` (historical Render-equivalent): readiness `14.03 s`, cold `/match` `5.49 s`, repeated `/match` p95 at `N=500` `300.97 ms`, 4x concurrent `1.61 s`, container peak `512.00 MiB`.
+  - `1.0 CPU` (historical comparison): readiness `1.65 s`, cold `/match` `561.21 ms`, repeated `/match` p95 at `N=500` `54.93 ms`, 4x concurrent `148.54 ms`, container peak `310.80 MiB`.
 - **Portable Deployment Config:** Added `engineering/deployment/render.yaml` (Singapore, Free, `EMAIL_TRANSPORT=https_api`, Supavisor settings, all secrets `sync: false`) while preserving `railway.toml` untouched and consolidating the hosting evaluation into `docs/operations/DEPLOYMENT.md`.
 - **Cloud Deployment Gate:** Paused cleanly to request an authorized company administrator to connect Render (or Railway), Supabase (Singapore), and an HTTPS transactional email provider (e.g., Resend/Postmark) without enabling billing.
+
+## CP-15 Free-tier staging follow-up · 2026-12-06
+
+The follow-up backlog has three of five items locally verified (60%) and two blocked (40%). The reviewed `0d40d37` CI passed all four jobs. The development follow-up passed 53 pytest tests and the focused 512 MiB / 0.1 CPU container gate at **319.65 MiB**, down from **512.00 MiB** in the historical benchmark. The stricter cold-file-cache diagnostic before releasing model pages peaked at **358.34 MiB**. Zero OOM events were recorded. Warm fresh matching p95 was **382.22/410.34 ms** and unchanged-brief p95 **158.65/134.03 ms** (50/500). [Benchmark](evidence/v2/render_cpu_benchmark.json)
+
+Render Free plus Supabase Free in Singapore is the preferred arrangement subject to company workspace verification. No hosted security, latency, resource use or acceptance measurements exist yet. Release stays at `e46c1438bb365347765c545473cfdeab18e9499b`. [Release procedure](operations/RELEASE_READINESS.md)

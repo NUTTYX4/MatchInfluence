@@ -1,19 +1,9 @@
 {
-  "benchmark_version": "render-0.1cpu-supabase-compat-v1",
-  "generated_at_utc": "2026-12-06T16:33:56.434864+00:00",
-  "supabase_compatibility_verified": {
-    "extensions_schema_pgvector": true,
-    "search_path": "public,extensions",
-    "statement_cache_size": 0,
-    "bounded_pool": {
-      "DB_POOL_SIZE": 2,
-      "DB_MAX_OVERFLOW": 2
-    },
-    "separate_migration_and_least_privilege_runtime_roles": true,
-    "shortlist_persistence_ok": true,
-    "cross_user_isolation_ok": true
-  },
-  "profiles": {
+  "benchmark_version": "render-0.1cpu-supabase-compat-v3",
+  "generated_at_utc": "2026-12-06T17:05:49.165949+00:00",
+  "local_image_id": "sha256:122d039c8e4cf5804ebe83f0f47d35d97901163d234b929aa4595886e72c4574",
+  "workload": "Baked image; precomputed ONNX creator vectors. Advised Linux to drop model file pages after offline precompute.",
+  "baseline_0d40d37": {
     "render_free_0_1_cpu_512mb": {
       "profile": "render_0_1_cpu",
       "cpu_limit": "0.1",
@@ -121,6 +111,309 @@
       "concurrent_4x_at_500_max_ms": 147.41,
       "shortlist_least_privilege_ok": true,
       "cross_user_isolation_ok": true
+    }
+  },
+  "local_supabase_compatibility": {
+    "extensions_schema_pgvector": true,
+    "search_path": "public,extensions",
+    "statement_cache_size": 0,
+    "bounded_pool": {
+      "DB_POOL_SIZE": 2,
+      "DB_MAX_OVERFLOW": 0
+    },
+    "separate_migration_and_least_privilege_runtime_roles": true,
+    "shortlist_persistence_ok": true,
+    "cross_user_isolation_ok": true
+  },
+  "profiles": {
+    "render_free_0_1_cpu_512mb": {
+      "profile": "render_0_1_cpu",
+      "cpu_limit": "0.1",
+      "memory_limit_mib": 512,
+      "readiness_ms": 15169.69,
+      "ready_status": "ready",
+      "cold_match_ms": 7385.68,
+      "startup_mem": {
+        "current_mib": 71.22,
+        "peak_mib": 74.72,
+        "limit_mib": 512.0,
+        "cpu_max": "10000 100000",
+        "process_threads": 5,
+        "process_rss_mib": 92.23,
+        "process_high_water_mib": 92.23,
+        "process_anonymous_rss_mib": 65.32,
+        "memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "cpu_stats": {
+          "usage_usec": 1590061,
+          "user_usec": 1106508,
+          "system_usec": 483553,
+          "nice_usec": 0,
+          "nr_periods": 159,
+          "nr_throttled": 157,
+          "throttled_usec": 16109693,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "anon_mib": 65.55,
+        "file_mib": 0.0,
+        "inactive_file_mib": 0.0,
+        "kernel_mib": 3.25
+      },
+      "idle_mem": {
+        "current_mib": 70.97,
+        "peak_mib": 74.72,
+        "limit_mib": 512.0,
+        "cpu_max": "10000 100000",
+        "process_threads": 5,
+        "process_rss_mib": 92.23,
+        "process_high_water_mib": 92.23,
+        "process_anonymous_rss_mib": 65.32,
+        "memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "cpu_stats": {
+          "usage_usec": 1617674,
+          "user_usec": 1123628,
+          "system_usec": 494046,
+          "nice_usec": 0,
+          "nr_periods": 167,
+          "nr_throttled": 159,
+          "throttled_usec": 16223006,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "anon_mib": 65.55,
+        "file_mib": 0.0,
+        "inactive_file_mib": 0.0,
+        "kernel_mib": 3.27
+      },
+      "after_cold_match_mem": {
+        "current_mib": 211.73,
+        "peak_mib": 319.65,
+        "limit_mib": 512.0,
+        "cpu_max": "10000 100000",
+        "process_threads": 6,
+        "process_rss_mib": 257.73,
+        "process_high_water_mib": 278.77,
+        "process_anonymous_rss_mib": 205.02,
+        "memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "cpu_stats": {
+          "usage_usec": 2863932,
+          "user_usec": 1884532,
+          "system_usec": 979400,
+          "nice_usec": 0,
+          "nr_periods": 293,
+          "nr_throttled": 284,
+          "throttled_usec": 34423180,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "anon_mib": 205.25,
+        "file_mib": 0.0,
+        "inactive_file_mib": 0.0,
+        "kernel_mib": 3.98
+      },
+      "after_auth_with_loaded_onnx": {
+        "current_mib": 211.27,
+        "peak_mib": 319.65,
+        "limit_mib": 512.0,
+        "cpu_max": "10000 100000",
+        "process_threads": 6,
+        "process_rss_mib": 257.83,
+        "process_high_water_mib": 320.99,
+        "process_anonymous_rss_mib": 205.12,
+        "memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "cpu_stats": {
+          "usage_usec": 3312432,
+          "user_usec": 2234614,
+          "system_usec": 1077818,
+          "nice_usec": 0,
+          "nr_periods": 339,
+          "nr_throttled": 330,
+          "throttled_usec": 43333412,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "anon_mib": 205.34,
+        "file_mib": 0.0,
+        "inactive_file_mib": 0.0,
+        "kernel_mib": 3.97
+      },
+      "peak_mem": {
+        "current_mib": 214.57,
+        "peak_mib": 319.65,
+        "limit_mib": 512.0,
+        "cpu_max": "10000 100000",
+        "process_threads": 7,
+        "process_rss_mib": 261.14,
+        "process_high_water_mib": 324.15,
+        "process_anonymous_rss_mib": 208.43,
+        "memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "cpu_stats": {
+          "usage_usec": 4238752,
+          "user_usec": 3054326,
+          "system_usec": 1184425,
+          "nice_usec": 0,
+          "nr_periods": 433,
+          "nr_throttled": 421,
+          "throttled_usec": 54280843,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "anon_mib": 208.65,
+        "file_mib": 0.0,
+        "inactive_file_mib": 0.0,
+        "kernel_mib": 3.8
+      },
+      "per_size_warm_match": [
+        {
+          "size": 50,
+          "result_count": 5,
+          "relevant_technology_creators": 5,
+          "warm_samples_ms": [
+            209.77,
+            295.73,
+            310.91,
+            382.22
+          ],
+          "warm_p50_ms": 303.32,
+          "warm_p95_ms": 382.22,
+          "repeated_samples_ms": [
+            17.44,
+            158.65,
+            108.97
+          ],
+          "repeated_p95_ms": 158.65,
+          "sql_calls_per_repeat": 10.0,
+          "sql_statement_counts_for_three_repeats": {
+            "SELECT influencers.id, influencers.username, influencers.platform, influencers.platform_user_id, influencers.full_name, influencers.profile_url, influencers.follower_count, influencers.following_count, influencers.total_likes, influencers.total_comments, influencers.avg_views, influencers.post_count, influencers.engagement_period_days, influencers.engagement_sample_size, influencers.has_engagement_metrics, influencers.estimated_cpe, influencers.price_per_post, influencers.price_currency, influencers.has_pricing, influencers.bio, influencers.recent_posts, influencers.niche_tags, influencers.engagement_rate, influencers.source, influencers.scraped_at, influencers.created_at, influencers.updated_at \nFROM influencers \nWHERE influencers.id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, $22::UUID, $23::UUID, $24::UUID, $25::UUID)": 3,
+            "SELECT influencer_id,\n                   (embedding <=> CAST($1 AS vector)) AS niche_dist,\n                   (embedding <=> CAST($2 AS vector)) AS context_dist\n            FROM influencer_vectors\n            WHERE embedding_dim = $3 AND model_version = $4 AND lower(platform) = ANY($5)\n            ORDER BY niche_dist ASC, influencer_id ASC\n            LIMIT $6": 3,
+            "SELECT user_sessions.id, user_sessions.user_id, user_sessions.family_id, user_sessions.refresh_token_hash, user_sessions.is_remember_me, user_sessions.expires_at, user_sessions.family_expires_at, user_sessions.last_activity_at, user_sessions.revoked_at, user_sessions.replaced_by_session_id, user_sessions.user_agent, user_sessions.ip_address, user_sessions.created_at, users.id AS id_1, users.email, users.hashed_password, users.full_name, users.company_or_agency, users.avatar_url, users.is_email_verified, users.email_verified_at, users.role, users.is_active, users.created_at AS created_at_1, users.updated_at \nFROM user_sessions JOIN users ON users.id = user_sessions.user_id \nWHERE user_sessions.id = $1::UUID AND user_sessions.user_id = $2::UUID AND users.is_active IS true AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $3::TIMESTAMP WITH TIME ZONE AND user_sessions.family_expires_at > $4::TIMESTAMP WITH TIME ZONE": 3,
+            "INSERT INTO match_results (id, match_run_id, campaign_id, influencer_id, rank, semantic_score, authenticity_score, composite_score, relevance_score, data_confidence, data_confidence_tier, data_quality_reasons, recommendation_evidence, cpe, budget_fit, reach_fit, pricing_available, engagement_available, explanation, explanation_source, created_at) VALUES ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::INTEGER, $6::FLOAT, $7::FLOAT, $8::FLOAT, $9::FLOAT, $10::FLOAT, $11::VARCHAR, $12::TEXT[], $13::TEXT[], $14::FLOAT, $15::BOOLEAN, $16::BOOLEAN, $17::BOOLEAN, $18::BOOLEAN, $19::VARCHAR, $20::VARCHAR, $21::TIMESTAMP WITH TIME ZONE), ($22::UUID, $23::UUID, $24::UUID, $25::UUID, $26::INTEGER, $27::FLOAT, $28::FLOAT, $29::FLOAT, $30::FLOAT, $31::FLOAT, $32::VARCHAR, $33::TEXT[], $34::TEXT[], $35::FLOAT, $36::BOOLEAN, $37::BOOLEAN, $38::BOOLEAN, $39::BOOLEAN, $40::VARCHAR, $41::VARCHAR, $42::TIMESTAMP WITH TIME ZONE), ($43::UUID, $44::UUID, $45::UUID, $46::UUID, $47::INTEGER, $48::FLOAT, $49::FLOAT, $50::FLOAT, $51::FLOAT, $52::FLOAT, $53::VARCHAR, $54::TEXT[], $55::TEXT[], $56::FLOAT, $57::BOOLEAN, $58::BOOLEAN, $59::BOOLEAN, $60::BOOLEAN, $61::VARCHAR, $62::VARCHAR, $63::TIMESTAMP WITH TIME ZONE), ($64::UUID, $65::UUID, $66::UUID, $67::UUID, $68::INTEGER, $69::FLOAT, $70::FLOAT, $71::FLOAT, $72::FLOAT, $73::FLOAT, $74::VARCHAR, $75::TEXT[], $76::TEXT[], $77::FLOAT, $78::BOOLEAN, $79::BOOLEAN, $80::BOOLEAN, $81::BOOLEAN, $82::VARCHAR, $83::VARCHAR, $84::TIMESTAMP WITH TIME ZONE), ($85::UUID, $86::UUID, $87::UUID, $88::UUID, $89::INTEGER, $90::FLOAT, $91::FLOAT, $92::FLOAT, $93::FLOAT, $94::FLOAT, $95::VARCHAR, $96::TEXT[], $97::TEXT[], $98::FLOAT, $99::BOOLEAN, $100::BOOLEAN, $101::BOOLEAN, $102::BOOLEAN, $103::VARCHAR, $104::VARCHAR, $105::TIMESTAMP WITH TIME ZONE)": 3,
+            "INSERT INTO match_runs (id, campaign_id, owner_id, idempotency_key, campaign_revision, ranking_algorithm_version, num_requested, matches_found, created_at) VALUES ($1::UUID, $2::UUID, $3::UUID, $4::VARCHAR, $5::INTEGER, $6::VARCHAR, $7::INTEGER, $8::INTEGER, $9::TIMESTAMP WITH TIME ZONE)": 3,
+            "BEGIN": 6,
+            "ROLLBACK": 3,
+            "SELECT campaigns.id, campaigns.owner_id, campaigns.niche, campaigns.audience, campaigns.budget, campaigns.currency, campaigns.platform_mode, campaigns.platforms, campaigns.location, campaigns.revision, campaigns.target_reach, campaigns.brief_text, campaigns.created_at \nFROM campaigns \nWHERE campaigns.id = $1::UUID AND campaigns.owner_id = $2::UUID FOR UPDATE": 3,
+            "COMMIT": 3
+          }
+        },
+        {
+          "size": 500,
+          "result_count": 10,
+          "relevant_technology_creators": 10,
+          "warm_samples_ms": [
+            357.71,
+            371.91,
+            403.28,
+            410.34
+          ],
+          "warm_p50_ms": 387.59,
+          "warm_p95_ms": 410.34,
+          "repeated_samples_ms": [
+            57.3,
+            134.03,
+            91.46
+          ],
+          "repeated_p95_ms": 134.03,
+          "sql_calls_per_repeat": 10.0,
+          "sql_statement_counts_for_three_repeats": {
+            "SELECT influencers.id, influencers.username, influencers.platform, influencers.platform_user_id, influencers.full_name, influencers.profile_url, influencers.follower_count, influencers.following_count, influencers.total_likes, influencers.total_comments, influencers.avg_views, influencers.post_count, influencers.engagement_period_days, influencers.engagement_sample_size, influencers.has_engagement_metrics, influencers.estimated_cpe, influencers.price_per_post, influencers.price_currency, influencers.has_pricing, influencers.bio, influencers.recent_posts, influencers.niche_tags, influencers.engagement_rate, influencers.source, influencers.scraped_at, influencers.created_at, influencers.updated_at \nFROM influencers \nWHERE influencers.id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, $22::UUID, $23::UUID, $24::UUID, $25::UUID, $26::UUID, $27::UUID, $28::UUID, $29::UUID, $30::UUID, $31::UUID, $32::UUID, $33::UUID, $34::UUID, $35::UUID, $36::UUID, $37::UUID, $38::UUID, $39::UUID, $40::UUID, $41::UUID, $42::UUID, $43::UUID, $44::UUID, $45::UUID, $46::UUID, $47::UUID, $48::UUID, $49::UUID, $50::UUID, $51::UUID, $52::UUID, $53::UUID, $54::UUID, $55::UUID, $56::UUID, $57::UUID, $58::UUID, $59::UUID, $60::UUID, $61::UUID, $62::UUID, $63::UUID, $64::UUID)": 3,
+            "SELECT influencer_id,\n                   (embedding <=> CAST($1 AS vector)) AS niche_dist,\n                   (embedding <=> CAST($2 AS vector)) AS context_dist\n            FROM influencer_vectors\n            WHERE embedding_dim = $3 AND model_version = $4 AND lower(platform) = ANY($5)\n            ORDER BY niche_dist ASC, influencer_id ASC\n            LIMIT $6": 3,
+            "INSERT INTO match_results (id, match_run_id, campaign_id, influencer_id, rank, semantic_score, authenticity_score, composite_score, relevance_score, data_confidence, data_confidence_tier, data_quality_reasons, recommendation_evidence, cpe, budget_fit, reach_fit, pricing_available, engagement_available, explanation, explanation_source, created_at) VALUES ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::INTEGER, $6::FLOAT, $7::FLOAT, $8::FLOAT, $9::FLOAT, $10::FLOAT, $11::VARCHAR, $12::TEXT[], $13::TEXT[], $14::FLOAT, $15::BOOLEAN, $16::BOOLEAN, $17::BOOLEAN, $18::BOOLEAN, $19::VARCHAR, $20::VARCHAR, $21::TIMESTAMP WITH TIME ZONE), ($22::UUID, $23::UUID, $24::UUID, $25::UUID, $26::INTEGER, $27::FLOAT, $28::FLOAT, $29::FLOAT, $30::FLOAT, $31::FLOAT, $32::VARCHAR, $33::TEXT[], $34::TEXT[], $35::FLOAT, $36::BOOLEAN, $37::BOOLEAN, $38::BOOLEAN, $39::BOOLEAN, $40::VARCHAR, $41::VARCHAR, $42::TIMESTAMP WITH TIME ZONE), ($43::UUID, $44::UUID, $45::UUID, $46::UUID, $47::INTEGER, $48::FLOAT, $49::FLOAT, $50::FLOAT, $51::FLOAT, $52::FLOAT, $53::VARCHAR, $54::TEXT[], $55::TEXT[], $56::FLOAT, $57::BOOLEAN, $58::BOOLEAN, $59::BOOLEAN, $60::BOOLEAN, $61::VARCHAR, $62::VARCHAR, $63::TIMESTAMP WITH TIME ZONE), ($64::UUID, $65::UUID, $66::UUID, $67::UUID, $68::INTEGER, $69::FLOAT, $70::FLOAT, $71::FLOAT, $72::FLOAT, $73::FLOAT, $74::VARCHAR, $75::TEXT[], $76::TEXT[], $77::FLOAT, $78::BOOLEAN, $79::BOOLEAN, $80::BOOLEAN, $81::BOOLEAN, $82::VARCHAR, $83::VARCHAR, $84::TIMESTAMP WITH TIME ZONE), ($85::UUID, $86::UUID, $87::UUID, $88::UUID, $89::INTEGER, $90::FLOAT, $91::FLOAT, $92::FLOAT, $93::FLOAT, $94::FLOAT, $95::VARCHAR, $96::TEXT[], $97::TEXT[], $98::FLOAT, $99::BOOLEAN, $100::BOOLEAN, $101::BOOLEAN, $102::BOOLEAN, $103::VARCHAR, $104::VARCHAR, $105::TIMESTAMP WITH TIME ZONE), ($106::UUID, $107::UUID, $108::UUID, $109::UUID, $110::INTEGER, $111::FLOAT, $112::FLOAT, $113::FLOAT, $114::FLOAT, $115::FLOAT, $116::VARCHAR, $117::TEXT[], $118::TEXT[], $119::FLOAT, $120::BOOLEAN, $121::BOOLEAN, $122::BOOLEAN, $123::BOOLEAN, $124::VARCHAR, $125::VARCHAR, $126::TIMESTAMP WITH TIME ZONE), ($127::UUID, $128::UUID, $129::UUID, $130::UUID, $131::INTEGER, $132::FLOAT, $133::FLOAT, $134::FLOAT, $135::FLOAT, $136::FLOAT, $137::VARCHAR, $138::TEXT[], $139::TEXT[], $140::FLOAT, $141::BOOLEAN, $142::BOOLEAN, $143::BOOLEAN, $144::BOOLEAN, $145::VARCHAR, $146::VARCHAR, $147::TIMESTAMP WITH TIME ZONE), ($148::UUID, $149::UUID, $150::UUID, $151::UUID, $152::INTEGER, $153::FLOAT, $154::FLOAT, $155::FLOAT, $156::FLOAT, $157::FLOAT, $158::VARCHAR, $159::TEXT[], $160::TEXT[], $161::FLOAT, $162::BOOLEAN, $163::BOOLEAN, $164::BOOLEAN, $165::BOOLEAN, $166::VARCHAR, $167::VARCHAR, $168::TIMESTAMP WITH TIME ZONE), ($169::UUID, $170::UUID, $171::UUID, $172::UUID, $173::INTEGER, $174::FLOAT, $175::FLOAT, $176::FLOAT, $177::FLOAT, $178::FLOAT, $179::VARCHAR, $180::TEXT[], $181::TEXT[], $182::FLOAT, $183::BOOLEAN, $184::BOOLEAN, $185::BOOLEAN, $186::BOOLEAN, $187::VARCHAR, $188::VARCHAR, $189::TIMESTAMP WITH TIME ZONE), ($190::UUID, $191::UUID, $192::UUID, $193::UUID, $194::INTEGER, $195::FLOAT, $196::FLOAT, $197::FLOAT, $198::FLOAT, $199::FLOAT, $200::VARCHAR, $201::TEXT[], $202::TEXT[], $203::FLOAT, $204::BOOLEAN, $205::BOOLEAN, $206::BOOLEAN, $207::BOOLEAN, $208::VARCHAR, $209::VARCHAR, $210::TIMESTAMP WITH TIME ZONE)": 3,
+            "SELECT user_sessions.id, user_sessions.user_id, user_sessions.family_id, user_sessions.refresh_token_hash, user_sessions.is_remember_me, user_sessions.expires_at, user_sessions.family_expires_at, user_sessions.last_activity_at, user_sessions.revoked_at, user_sessions.replaced_by_session_id, user_sessions.user_agent, user_sessions.ip_address, user_sessions.created_at, users.id AS id_1, users.email, users.hashed_password, users.full_name, users.company_or_agency, users.avatar_url, users.is_email_verified, users.email_verified_at, users.role, users.is_active, users.created_at AS created_at_1, users.updated_at \nFROM user_sessions JOIN users ON users.id = user_sessions.user_id \nWHERE user_sessions.id = $1::UUID AND user_sessions.user_id = $2::UUID AND users.is_active IS true AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $3::TIMESTAMP WITH TIME ZONE AND user_sessions.family_expires_at > $4::TIMESTAMP WITH TIME ZONE": 3,
+            "INSERT INTO match_runs (id, campaign_id, owner_id, idempotency_key, campaign_revision, ranking_algorithm_version, num_requested, matches_found, created_at) VALUES ($1::UUID, $2::UUID, $3::UUID, $4::VARCHAR, $5::INTEGER, $6::VARCHAR, $7::INTEGER, $8::INTEGER, $9::TIMESTAMP WITH TIME ZONE)": 3,
+            "BEGIN": 6,
+            "ROLLBACK": 3,
+            "SELECT campaigns.id, campaigns.owner_id, campaigns.niche, campaigns.audience, campaigns.budget, campaigns.currency, campaigns.platform_mode, campaigns.platforms, campaigns.location, campaigns.revision, campaigns.target_reach, campaigns.brief_text, campaigns.created_at \nFROM campaigns \nWHERE campaigns.id = $1::UUID AND campaigns.owner_id = $2::UUID FOR UPDATE": 3,
+            "COMMIT": 3
+          }
+        }
+      ],
+      "concurrent_4x_at_500_total_ms": 4401.14,
+      "concurrent_4x_at_500_max_ms": 4394.62,
+      "shortlist_least_privilege_ok": true,
+      "cross_user_isolation_ok": true,
+      "restart_readiness_ms_after_docker_restart": 11992.38,
+      "shortlist_persisted_across_restart": true,
+      "post_restart_mem": {
+        "current_mib": 207.24,
+        "peak_mib": 318.71,
+        "limit_mib": 512.0,
+        "cpu_max": "10000 100000",
+        "process_threads": 6,
+        "process_rss_mib": 255.87,
+        "process_high_water_mib": 279.83,
+        "process_anonymous_rss_mib": 203.56,
+        "memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "cpu_stats": {
+          "usage_usec": 1881533,
+          "user_usec": 1472972,
+          "system_usec": 408561,
+          "nice_usec": 0,
+          "nr_periods": 188,
+          "nr_throttled": 187,
+          "throttled_usec": 19343036,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "anon_mib": 203.78,
+        "file_mib": 0.0,
+        "inactive_file_mib": 0.0,
+        "kernel_mib": 1.5
+      }
+    }
+  },
+  "gate": {
+    "peak_mib": 319.65,
+    "peak_at_most_350_mib": true,
+    "no_oom_events": true
+  },
+  "cold_model_file_cache_diagnostic": {
+    "peak_mib_before_runtime_fadvise": 358.34,
+    "retained_file_mib_after_cold_match": 86.28,
+    "sql_calls_per_repeated_match_before_batching": {
+      "50": 14.0,
+      "500": 19.0
     }
   }
 }

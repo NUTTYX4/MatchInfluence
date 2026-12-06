@@ -90,3 +90,10 @@ Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks
 - Added `DATABASE_SEARCH_PATH=public,extensions`, `DATABASE_STATEMENT_CACHE_SIZE`, `DB_POOL_RECYCLE_SECONDS`, and `MIGRATION_DATABASE_URL` in `app/config.py`, `app/database.py`, and `alembic/env.py`.
 - Added `engineering/deployment/render.yaml` (reusing `engineering/deployment/Dockerfile.lightweight`, preserving `railway.toml`).
 - Benchmarked complete lightweight FastAPI + ONNX FP32 + `pgvector` app at `0.1 CPU / 512 MB` vs `1.0 CPU / 512 MB` across `50–500` synthetic creators (`docs/evidence/v2/render_cpu_benchmark.json`) and consolidated hosting comparison in `docs/operations/DEPLOYMENT.md`.
+
+## 2026-12-06 — Free-tier staging follow-up
+
+- Bound ONNX and password hashing together in the one-worker lightweight image. Retained Argon2id defaults, disabled ONNX memory arenas for the lightweight image and advised Linux to reclaim clean model pages after load.
+- Added versioned campaign embedding and explanation caches with tenant-scoped keys. Fresh runs query the current catalogue. Removed redundant auth and match reads, skipped the warm pgvector count and batched match-result inserts.
+- Enforced verified TLS, required reCAPTCHA, gated the staging SPA and API, separated migration credentials and disabled staging auto-deploy, inference and background ingestion.
+- Updated the existing Render benchmark with offline ONNX creator vectors, cgroup and process attribution, SQL counts, catalogue change, edit/rematch, four simultaneous campaigns and restart checks.

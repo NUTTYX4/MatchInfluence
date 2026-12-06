@@ -15,13 +15,16 @@ import hashlib
 import json
 import logging
 import math
+import os
 import threading
 from pathlib import Path
 from typing import Any, Awaitable, Callable, List, Optional, Protocol
 
 from app.config import settings
+from app.core.cpu import run_cpu_bound
 
 logger = logging.getLogger(__name__)
+EMBEDDING_NORMALIZATION_VERSION = "strip-mean-pool-l2-v1"
 
 _runtime_lock = threading.Lock()
 _runtime: Optional["EmbeddingRuntime"] = None
@@ -192,6 +195,8 @@ class OnnxEmbeddingRuntime:
         sess_opts = ort.SessionOptions()
         sess_opts.intra_op_num_threads = max(1, int(intra_op_threads))
         sess_opts.inter_op_num_threads = max(1, int(inter_op_threads))
+        sess_opts.enable_cpu_mem_arena = settings.ONNX_ENABLE_CPU_MEM_ARENA
+        sess_opts.enable_mem_pattern = settings.ONNX_ENABLE_CPU_MEM_ARENA
         sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
         logger.info(
@@ -205,6 +210,14 @@ class OnnxEmbeddingRuntime:
             sess_options=sess_opts,
             providers=["CPUExecutionProvider"],
         )
+        # The packaged ONNX protobuf has been deserialized. Release its clean file pages so
+        # they don't compete with later inference and password hashing in a small cgroup.
+        if hasattr(os, "posix_fadvise"):
+            try:
+                with self.model_path.open("rb") as model_file:
+                    os.posix_fadvise(model_file.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+            except OSError:
+                logger.debug("Unable to release ONNX model file cache", exc_info=True)
         logger.info("ONNX FP32 embedding runtime ready.")
 
     def encode_sync(self, text: str) -> List[float]:
@@ -291,9 +304,8 @@ class AIEngine:
         if not cleaned_text:
             raise ValueError("Cannot generate embedding for empty text.")
 
-        async with _get_embedding_sem():
-            if _embedding_override is not None:
+        if _embedding_override is not None:
+            async with _get_embedding_sem():
                 vec = await _embedding_override(cleaned_text)
                 return validate_embedding(vec)
-
-            return await asyncio.to_thread(AIEngine._get_embedding_sync, cleaned_text)
+        return await run_cpu_bound(_get_embedding_sem(), AIEngine._get_embedding_sync, cleaned_text)

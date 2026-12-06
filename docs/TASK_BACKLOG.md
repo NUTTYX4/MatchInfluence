@@ -196,5 +196,15 @@ Additive Chroma repair and vector coverage are VERIFIED. One direct Gemini gener
 | `CP-15D` | Dedicated `lightweight-onnx-pgvector` GitHub Actions job + hygiene gate | `VERIFIED` | `.github/workflows/ci.yml` |
 | `CP-15E/I` | Security readiness matrix & Railway vs Vercel hosting feasibility | `VERIFIED` | `docs/operations/RELEASE_READINESS.md` |
 | `CP-15F/G/H` | Reusable synthetic generator (`50–5,000`) & local scale + failure benchmark | `VERIFIED` | `docs/evidence/v2/scale_and_failure_benchmark.json` |
-| `CP-15J` | Promote CI-verified commit to `production/pre-production-testing` | `IN_PROGRESS` | Pending green CI on current push |
-| `CP-15K/L` | Private Railway staging deployment & cloud scale testing | `BLOCKED_AUTH` | Requires owner Railway CLI/MCP auth & staging secrets |
+| `CP-15J` | Promote the candidate after memory, security and CI pass | `BLOCKED` | Hosted security configuration is pending. Release retains `e46c143`. |
+| `CP-15K/L` | Private Render and Supabase staging, same-origin wake and cloud acceptance | `BLOCKED` | Requires eligible company workspace access and independent staging credentials. |
+
+## CP-15 Free-tier staging follow-up
+
+| Task ID | Scope | Status | Evidence |
+| :--- | :--- | :--- | :--- |
+| `CP-15M` | Verify CI for reviewed `0d40d37` | `VERIFIED` | All four jobs passed in [run 47673871275](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47673871275). |
+| `CP-15N` | Local staging security and separate runtime and migration roles | `VERIFIED` | Staging access gate verified locally. Real PostgreSQL TLS accepted the trusted hostname and rejected wrong hostname and unknown CA. Hosted ingress and Supavisor checks pending under `CP-15K/L`. |
+| `CP-15O` | Bounded cache, memory, SQL and focused 50/500 benchmark | `VERIFIED` | 319.65 MiB cgroup peak, zero OOM, 10 SQL calls per repeated request, relevant required-platform results, catalogue replacement and restart persistence. Latency targets missed. |
+| `CP-15P` | Private hosted deployment and quotas | `BLOCKED` | Account-specific plan, TLS, ingress and permissions pending. No cloud URL yet. |
+| `CP-15Q` | First same-origin wake, reconnect UX and growing cloud acceptance | `BLOCKED` | Requires the private deployed candidate. Pilot requires source permissions. |

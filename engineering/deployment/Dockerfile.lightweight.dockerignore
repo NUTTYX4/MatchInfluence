@@ -12,9 +12,9 @@ __pycache__
 .env.*
 **/.env
 **/.env.*
-!.env.example
 chroma_data
 frontend-ui/node_modules
 SKILLS_INVENTORY.md
 docs/evidence
 output
+model_artifacts/**/*.onnx

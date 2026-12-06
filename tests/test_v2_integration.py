@@ -177,8 +177,10 @@ async def test_cp11d_match_api_exposes_v2_fields_historical_nulls_and_mmr_divers
     vec_c1 = [0.95, 0.31225, 0.0] + [0.0] * 381
     vec_c2 = [0.949, 0.31527, 0.0] + [0.0] * 381  # Almost identical to c1!
     vec_c3 = [0.88, -0.47497, 0.0] + [0.0] * 381  # Distinct angle from c1 & c2!
+    embedding_calls = []
 
     async def _emb(text_input: str):
+        embedding_calls.append(text_input)
         low = text_input.lower()
         if "dup_one" in low:
             return vec_c1
@@ -249,6 +251,7 @@ async def test_cp11d_match_api_exposes_v2_fields_historical_nulls_and_mmr_divers
     )
     assert camp_res.status_code == 201, camp_res.text
     camp_id = camp_res.json()["id"]
+    embedding_calls.clear()
 
     # 1. Default cp11_default exposes all V2 fields in public MatchRunResponse
     m_res = await client.post(
@@ -267,6 +270,7 @@ async def test_cp11d_match_api_exposes_v2_fields_historical_nulls_and_mmr_divers
     assert isinstance(first["data_quality_reasons"], list)
     assert isinstance(first["recommendation_evidence"], list) and len(first["recommendation_evidence"]) >= 1
     assert first["explanation_source"] == "deterministic"
+    assert len(embedding_calls) == 2
 
     # 2. weighted_rrf vs weighted_rrf_mmr produce distinct ranking when c1 & c2 are near-duplicates
     monkeypatch.setattr(settings, "MATCHING_ALGORITHM", "weighted_rrf")
@@ -288,6 +292,7 @@ async def test_cp11d_match_api_exposes_v2_fields_historical_nulls_and_mmr_divers
     assert mmr_res.status_code == 200
     mmr_ids = [r["username"] for r in mmr_res.json()["results"]]
     assert mmr_ids == ["dup_one", "diverse_three"]
+    assert len(embedding_calls) == 2
 
     # 3. Historical MatchResult with NULL V2 fields remains cleanly readable via /analytics
     legacy_run = MatchRun(
@@ -639,22 +644,26 @@ async def test_cp13b_shortlist_note_clear_revision_compare_and_verified_rate_gat
 # ---------------------------------------------------------------------------
 
 def test_supabase_asyncpg_connect_args_and_render_https_email_validation():
+    import ssl
+
     from app.config import Settings
     from app.database import _build_connect_args
 
     cargs = _build_connect_args(
-        "postgresql+asyncpg://mi_runtime_user:pass@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres",
+        "postgresql+asyncpg://mi_runtime_user:pass@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres",
         "require",
         search_path="public,extensions",
         statement_cache_size=0,
     )
     assert "ssl" in cargs
+    assert cargs["ssl"].check_hostname
+    assert cargs["ssl"].verify_mode == ssl.CERT_REQUIRED
     assert cargs["statement_cache_size"] == 0
     assert cargs["server_settings"] == {"search_path": "public,extensions"}
 
     # Render Free blocks SMTP ports 25/465/587 -> EMAIL_TRANSPORT=https_api must pass production validation
     s = Settings(
-        ENVIRONMENT="production",
+        ENVIRONMENT="staging",
         JWT_SECRET_KEY="a" * 40,
         DATABASE_URL="postgresql+asyncpg://u:p@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres",
         SQL_ECHO=False,
@@ -668,7 +677,41 @@ def test_supabase_asyncpg_connect_args_and_render_https_email_validation():
         SMTP_FROM_EMAIL="no-reply@matchinfluence.app",
         FRONTEND_URL="https://matchinfluence-staging.onrender.com",
         ALLOWED_ORIGINS="https://matchinfluence-staging.onrender.com",
-        RECAPTCHA_ENABLED=False,
-        ALLOW_RECAPTCHA_DISABLED_IN_PROD=True,
+        DATABASE_SSL_MODE="verify-full",
+        VECTOR_BACKEND="pgvector",
+        EMBEDDING_BACKEND="onnx",
+        STAGING_ACCESS_TOKEN="a" * 43,
+        RECAPTCHA_ENABLED=True,
+        RECAPTCHA_SITE_KEY="synthetic-site-key",
+        RECAPTCHA_SECRET_KEY="synthetic-secret-key",
     )
     s.validate_production_startup()  # Must not raise
+    for unsafe in (
+        {"STAGING_ACCESS_TOKEN": ""},
+        {"TRUST_ALL_PROXIES": True},
+        {"RECAPTCHA_ENABLED": False, "ALLOW_RECAPTCHA_DISABLED_IN_PROD": True},
+        {"DATABASE_SSL_MODE": "verify-ca"},
+        {"DATABASE_URL": s.DATABASE_URL.replace(":5432", ":6543")},
+        {"EMBEDDING_BACKEND": "torch"},
+        {"MIGRATION_DATABASE_URL": s.DATABASE_URL},
+    ):
+        with pytest.raises(RuntimeError):
+            s.model_copy(update=unsafe).validate_production_startup()
+
+
+@pytest.mark.asyncio
+async def test_private_staging_gate_keeps_application_authentication(client, monkeypatch):
+    from base64 import b64encode
+
+    from app.config import settings
+
+    token = "a" * 43
+    monkeypatch.setattr(settings, "ENVIRONMENT", "staging")
+    monkeypatch.setattr(settings, "STAGING_ACCESS_TOKEN", token, raising=False)
+    assert (await client.get("/health/live")).status_code == 200
+    blocked = await client.get("/auth/config")
+    assert blocked.status_code == 401
+    assert blocked.headers["www-authenticate"].startswith("Basic ")
+    allowed = {"Authorization": "Basic " + b64encode(f"staging:{token}".encode()).decode()}
+    assert (await client.get("/auth/config", headers=allowed)).status_code == 200
+    assert (await client.get("/auth/me", headers=allowed)).status_code == 401

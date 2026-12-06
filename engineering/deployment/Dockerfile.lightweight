@@ -33,6 +33,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     ONNX_MODEL_DIR=/app/model_artifacts/all-MiniLM-L6-v2-onnx \
     ONNX_MODEL_FILENAME=model_fp32.onnx \
     ONNX_VERIFY_CHECKSUM=true \
+    ONNX_ENABLE_CPU_MEM_ARENA=false \
+    ONNX_INTRA_OP_THREADS=1 \
+    ONNX_INTER_OP_THREADS=1 \
+    EMBEDDING_MAX_CONCURRENCY=1 \
+    PASSWORD_HASH_MAX_CONCURRENCY=1 \
+    CPU_HEAVY_MAX_CONCURRENCY=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    OMP_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    TOKENIZERS_PARALLELISM=false \
+    MALLOC_ARENA_MAX=2 \
     STATIC_DIST_DIR=/app/frontend-ui/dist \
     UVICORN_WORKERS=1 \
     PORT=8000
@@ -53,9 +64,7 @@ COPY scripts/start.sh ./scripts/start.sh
 COPY --from=frontend-builder /frontend/dist ./frontend-ui/dist
 COPY --from=model-fetcher /artifacts ./model_artifacts/all-MiniLM-L6-v2-onnx
 
-RUN useradd -m -u 10001 appuser && \
-    chown -R appuser:appuser /app && \
-    chmod +x /app/scripts/start.sh
+RUN useradd -m -u 10001 appuser && chmod +x /app/scripts/start.sh
 
 USER appuser
 

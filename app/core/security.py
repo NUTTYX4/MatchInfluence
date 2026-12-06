@@ -21,6 +21,7 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core.cpu import run_cpu_bound
 from app.database import get_db
 from app.models.user import AuthToken, User, UserSession
 
@@ -55,8 +56,7 @@ def get_password_hash(password: str) -> str:
 
 
 async def get_password_hash_async(password: str) -> str:
-    async with _get_password_hash_sem():
-        return await asyncio.to_thread(_argon2_hasher.hash, password)
+    return await run_cpu_bound(_get_password_hash_sem(), get_password_hash, password)
 
 
 def is_legacy_bcrypt_hash(hashed_password: str) -> bool:
@@ -81,8 +81,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 async def verify_password_async(plain_password: str, hashed_password: str) -> bool:
-    async with _get_password_hash_sem():
-        return await asyncio.to_thread(verify_password, plain_password, hashed_password)
+    return await run_cpu_bound(_get_password_hash_sem(), verify_password, plain_password, hashed_password)
 
 
 def password_needs_rehash(hashed_password: str) -> bool:
@@ -348,7 +347,7 @@ async def verify_recaptcha_token(
         "secret": settings.RECAPTCHA_SECRET_KEY,
         "response": token.strip(),
     }
-    if remote_ip:
+    if remote_ip and (settings.ENVIRONMENT != "staging" or settings.trusted_proxy_ips_set):
         payload["remoteip"] = remote_ip
 
     try:
@@ -483,20 +482,22 @@ async def get_current_user(
 
     now = utcnow()
     session_result = await db.execute(
-        select(UserSession).where(
+        select(UserSession, User).join(User, User.id == UserSession.user_id).where(
             UserSession.id == session_id,
             UserSession.user_id == user_id,
+            User.is_active.is_(True),
             UserSession.revoked_at.is_(None),
             UserSession.expires_at > now,
             UserSession.family_expires_at > now,
         )
     )
-    active_session = session_result.scalar_one_or_none()
-    if not active_session or is_session_idle_expired(active_session, now):
+    authenticated = session_result.one_or_none()
+    if authenticated is None or is_session_idle_expired(authenticated[0], now):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session is no longer active.",
         )
+    active_session, user = authenticated
 
     # CP4-01: Update idle activity timestamp (throttled to 60s to avoid write amplification)
     last_act = active_session.last_activity_at or active_session.created_at
@@ -505,11 +506,6 @@ async def get_current_user(
     if (now - last_act) >= timedelta(seconds=60):
         active_session.last_activity_at = now
         await db.commit()
-
-    user_result = await db.execute(select(User).where(User.id == user_id, User.is_active.is_(True)))
-    user = user_result.scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account not active.")
 
     return user
 

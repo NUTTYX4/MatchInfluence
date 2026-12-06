@@ -7,7 +7,7 @@
 | Service | Mandatory? | Environment Variables | Notes |
 | :--- | :---: | :--- | :--- |
 | Railway / Container Host | Mandatory | `PORT`, `ENVIRONMENT=production`, `FRONTEND_URL`, `ALLOWED_ORIGINS` | Minimum recommended: **2 GB RAM, 1–2 vCPU**, persistent volume mounted at `/data/chroma` |
-| Managed PostgreSQL 16 | Mandatory | `DATABASE_URL`, `DATABASE_SSL_MODE=require` | Run `alembic upgrade head` during release/deploy |
+| Managed PostgreSQL 16 | Mandatory | `DATABASE_URL`, `DATABASE_SSL_MODE=verify-full`, `DATABASE_SSL_ROOT_CERT` | Run `alembic upgrade head` separately with a migration role before deployment |
 | Auth Signing Secret | Mandatory | `JWT_SECRET_KEY` (>=32 random chars) | App fails fast on startup if missing or weak in production |
 | Internal Ingestion Auth | Mandatory if ingesting | `INTERNAL_INGEST_API_KEY` | Required for `POST /influencers/ingest` service calls |
 | SMTP Transactional Email | Mandatory for prod auth | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_USE_TLS=true` | Configure SPF/DKIM/DMARC on sender domain |

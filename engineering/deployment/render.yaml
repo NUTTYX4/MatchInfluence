@@ -8,12 +8,13 @@ services:
     plan: free
     region: singapore
     branch: production/pre-production-testing
+    autoDeployTrigger: "off"
     dockerfilePath: ./engineering/deployment/Dockerfile.lightweight
     dockerContext: .
     healthCheckPath: /health/ready
     envVars:
       - key: ENVIRONMENT
-        value: production
+        value: staging
       - key: EMBEDDING_BACKEND
         value: onnx
       - key: VECTOR_BACKEND
@@ -31,7 +32,10 @@ services:
       - key: ENABLE_BACKGROUND_INGESTION
         value: "false"
       - key: TRUST_ALL_PROXIES
-        value: "true"
+        value: "false"
+      # Rate limiting uses the socket peer until Render ingress addresses are verified.
+      - key: TRUSTED_PROXY_IPS
+        value: ""
       - key: COOKIE_SECURE
         value: "true"
       - key: CSRF_ENABLED
@@ -49,13 +53,13 @@ services:
         sync: false
       - key: SMTP_FROM_EMAIL
         sync: false
-      # Supabase PostgreSQL + pgvector (use IPv4-compatible Supavisor pooler URL)
+      # Supabase PostgreSQL + pgvector (use IPv4 Supavisor session pooler on port 5432)
       - key: DATABASE_URL
         sync: false
-      - key: MIGRATION_DATABASE_URL
-        sync: false
       - key: DATABASE_SSL_MODE
-        value: require
+        value: verify-full
+      - key: DATABASE_SSL_ROOT_CERT
+        value: /etc/secrets/supabase-ca.pem
       - key: DATABASE_SEARCH_PATH
         value: public,extensions
       - key: DATABASE_STATEMENT_CACHE_SIZE
@@ -63,11 +67,19 @@ services:
       - key: DB_POOL_SIZE
         value: "2"
       - key: DB_MAX_OVERFLOW
-        value: "2"
+        value: "0"
+      - key: DB_COMMAND_TIMEOUT_SECONDS
+        value: "10"
+      - key: DB_POOL_TIMEOUT_SECONDS
+        value: "5"
+      - key: DB_CONNECT_TIMEOUT_SECONDS
+        value: "5"
       - key: DB_POOL_RECYCLE_SECONDS
         value: "300"
       # Independent staging secrets & origins (never copy local .env!)
       - key: JWT_SECRET_KEY
+        sync: false
+      - key: STAGING_ACCESS_TOKEN
         sync: false
       - key: INTERNAL_INGEST_API_KEY
         sync: false
@@ -76,8 +88,10 @@ services:
       - key: ALLOWED_ORIGINS
         sync: false
       - key: RECAPTCHA_ENABLED
-        value: "false"
-      - key: ALLOW_RECAPTCHA_DISABLED_IN_PROD
         value: "true"
+      - key: RECAPTCHA_SITE_KEY
+        sync: false
+      - key: RECAPTCHA_SECRET_KEY
+        sync: false
       - key: LLM_PROVIDER
         value: disabled

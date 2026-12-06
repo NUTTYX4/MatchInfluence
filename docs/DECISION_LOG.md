@@ -30,3 +30,7 @@ CP-11 applies a bounded topical retrieval and evidence qualifier before ranking 
 ## DEC-V2-04 — Fail-Closed Authorized Source Registry & Strict Verified Rate-Card Gate (`CP-12B` / `CP-13B`, 2026-12-06)
 - **Decision:** Replaced provider-name blocklists with explicit `AUTHORIZED_SOURCE_REGISTRY` allowlist and gated commercial budget optimization on verified, current, same-currency `CreatorProvenanceRecord` rate cards rather than legacy `has_pricing`.
 - **Rationale:** Prevents unapproved data sources from slipping through by name omission and prevents unverified/stale legacy pricing flags from unlocking automated budget optimization.
+
+## DEC-V2-05 — Same-origin private staging on a verified free workspace · 2026-12-06
+
+Use the checksum-verified FP32 image on Render Free and the IPv4 Supabase session pooler in the same region when authorized. Both providers publish Singapore. Keep verified TLS, database allowlisting, the disabled Data API, app-layer staging access and independent privileged migrations. Northflank requires a verified payment method and confirmation of Sandbox allocation and eligibility. Railway Free is the fallback. Keep the 350 MiB cgroup gate and collect live wake and usage data before evaluating split hosting. [Release procedure](operations/RELEASE_READINESS.md)
