@@ -243,3 +243,13 @@ CP-11 Chrome passed 20 isolated control groups, 12 latest discovery/analytics vi
 - **Vector Store Benchmark (Docker `pgvector/pgvector` PG 16.12 + `pgvector 0.8.1`, `1 vCPU`, `512 MiB` RAM):**
   - `500` rows: `pgvector` exact p95 `0.199 ms` (`100%` recall), HNSW p95 `0.340 ms` (`100%` recall), container memory `70.26 MiB`.
   - `5,000` rows: `pgvector` exact p95 `1.352 ms` (`100%` recall), HNSW p95 `1.016 ms` (`69.7%` recall), container memory `142 MiB`; custom `pg_dump`/`pg_restore` verified with `5,000` vectors + HNSW index + MD5 parity.
+
+## V2 Foundations Verification Run (`CP-11C`, `CP-14A`, `CP-14B`, `CP-12A`, `CP-13A`) · 2026-12-06
+
+1. **Backend Test Suite (`.\.venv\Scripts\pytest.exe -v`):** **`46 / 46` PASSED** (`22.47s`, isolated `matchinfluence_test_ci` PostgreSQL 16 DB).
+2. **Alembic Migration Round-Trip:** `alembic downgrade b6ea8ede11c7` -> `alembic upgrade head` (`e5f6a7b8c9d0`) **PASSED**.
+3. **Strict Python Security Audit (`pip-audit`):** `No known vulnerabilities found, 4 ignored` (only the 4 documented no-upstream-fix `chromadb` waivers). **PASSED**.
+4. **Frontend Checks (`frontend-ui`):** `oxlint` (`0` warnings, `0` errors), `tsc -b && vite build` (`522ms`), `npm audit --omit=dev` (`0` vulnerabilities). **PASSED**.
+5. **CP-11C Matching Benchmark (`scripts/benchmark_matching_v2.py` -> `docs/evidence/v2/matching.json`):** `132` profiles, `10` unseen paraphrased briefs; `B_dense_qualified` `NDCG@10=0.594`, `A_cp11_production` `0.586`, weighted RRF `0.556–0.557`; shortlist optimizer exact brute-force parity at `N=10`, `0.494 ms` at `N=50`.
+6. **CP-14A Linux Docker ONNX Benchmark (`scripts/benchmark_onnx_v2.py` -> `docs/evidence/v2/onnx_benchmark.json`):** Isolated `--cpus=1 --memory=512m` containers; PyTorch FP32 `478.45 MiB` peak (`7,180.29 ms` cold start), ONNX FP32 `251.24 MiB` peak (`165.06 ms` cold start, `1.000000` parity — **PASS**), ONNX INT8 `147.18 MiB` peak (`0.968677` Pearson `r` — **FAIL < 0.98 gate**).
+7. **CP-14B Isolated `pgvector` Prototype (`scripts/verify_pgvector_prototype.py` -> `docs/evidence/v2/pgvector_prototype.json`):** Disposable `pgvector/pgvector:0.8.1-pg16`; `100%` pass on rollback, FK cascade zero-orphans, `tsvector` FTS, `8x` concurrency (`143.33 ms`), `pg_dump`/`pg_restore` MD5 parity (`8b21ec6f2eb681e12af337356ab9d5f1`), migration rollback, and `18/18` (`1.0000`) exact top-K shadow parity vs. ChromaDB.

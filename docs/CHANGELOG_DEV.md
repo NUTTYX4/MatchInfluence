@@ -66,3 +66,10 @@ Refined creator discovery, mobile drawer surfaces, chart coverage and CSV checks
 
 ## V2 SaaS Intelligence Research Checkpoint (`2026-12-06`)
 - Added `docs/V2_ARCHITECTURE.md`, `docs/V2_MATCHING_RESEARCH.md`, `docs/V2_DATA_SOURCE_AUDIT.md`, `docs/V2_FEATURE_ROADMAP.md`, `docs/V2_FREE_TIER_FEASIBILITY.md`, `docs/V2_ACCEPTANCE_CRITERIA.md`, benchmark scripts `scripts/benchmark_{matching,pgvector}_v2.py`, and evidence `docs/evidence/v2/{matching,pgvector}.json`.
+
+## 2026-12-06 — V2 Foundations (`CP-11C`, `CP-14A`, `CP-14B`, `CP-12A`, `CP-13A`)
+- Implemented `CP-11C` corrected 10-brief matching benchmark, `relevance_score` vs. `data_confidence` separation, UTF-8 NFKC `_safe_str()`, exact integer minor-unit `shortlist_optimizer.py`, and `MATCHING_ALGORITHM` / `VECTOR_BACKEND` feature flags (`alembic/versions/e5f6a7b8c9d0_cp11c_cp13a_v2_foundations.py`).
+- Executed `CP-14A` isolated Linux Docker ONNX benchmark (`scripts/benchmark_onnx_v2.py` -> `docs/evidence/v2/onnx_benchmark.json`), verifying ONNX FP32 (`251.24 MiB` peak, `1.000000` parity) and rejecting naive dynamic INT8 (`0.9687` < `0.98`).
+- Implemented `CP-14B` reversible `VectorRepository` (`ChromaVectorRepository` + `PgVectorRepository`) and verified on disposable Docker `pgvector/pgvector:0.8.1-pg16` (`100%` shadow parity, `pg_dump`/`pg_restore` MD5 match, zero orphans).
+- Implemented `CP-12A` provider-neutral ingestion interfaces, normalizer, deduplication, compliance/TTL enforcement, and quota ledger (`app/services/ingestion_v2/`).
+- Implemented `CP-13A` persistent campaign shortlists, creator comparison, and recommendation feedback API (`app/routers/shortlists.py`) with cross-user isolation tests (`46/46` pytest passed).

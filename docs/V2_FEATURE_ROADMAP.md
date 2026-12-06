@@ -53,3 +53,10 @@
 
 - Every new screen and control MUST reuse `frontend-ui/src/styles/lavender-glass.css` tokens (`#847796`, `#5A4E6B`, `#E6D6FA`, `#EEE0D5`, `#FAF9F5`, `#252833`) and `GlassPrimitives.tsx` (`GlassFloating`, `GlassElevated`, `SolidEditorial`, `GlassSegmentedControl` moving lens, `GlassSheet`).
 - Zero fake buttons, zero `alert()` dialogs, zero unbacked persistence claims, and mandatory 6-viewport (`320×568`–`1920×1080`) zero-overflow verification before shipping each wave.
+
+---
+
+## Addendum — CP-13A Backend Foundations Implemented
+
+- Persistent campaign shortlists (`GET/POST/PATCH/DELETE /campaigns/{id}/shortlist`), side-by-side creator comparison (`GET /campaigns/{id}/compare`), and recommendation feedback (`POST/GET /campaigns/{id}/feedback`) are implemented in [`app/routers/shortlists.py`](../app/routers/shortlists.py) backed by PostgreSQL tables `campaign_shortlist_items` and `recommendation_feedback` (with `owner_id` isolation and future-ready nullable `organization_id`).
+- Commercial budget optimization remains explicitly disabled (`budget_optimizer_available: false`) in comparison responses until at least two compared creators have verified same-currency rates.

@@ -102,7 +102,8 @@ async def db_session():
         # Clean all tables between tests
         await session.execute(
             text(
-                "TRUNCATE TABLE match_results, match_runs, campaigns, vector_sync_outbox, "
+                "TRUNCATE TABLE recommendation_feedback, campaign_shortlist_items, "
+                "match_results, match_runs, campaigns, vector_sync_outbox, "
                 "influencer_metric_logs, influencers, ingestion_jobs, email_outbox, "
                 "oauth_identities, auth_tokens, user_sessions, users RESTART IDENTITY CASCADE"
             )

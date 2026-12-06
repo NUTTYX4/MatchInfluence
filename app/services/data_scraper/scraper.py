@@ -1,5 +1,6 @@
 import logging
 import re
+import unicodedata
 from typing import Dict
 
 import httpx
@@ -16,10 +17,13 @@ logger = logging.getLogger(__name__)
 
 
 def _safe_str(text: str, max_len: int = 1000) -> str:
+    """Normalize UTF-8 text (NFKC) preserving international scripts (Kannada, Hindi, Latin accents)."""
     if not text:
         return ""
-    stripped = re.sub(r"[\U00010000-\U0010ffff]", "", str(text), flags=re.UNICODE)
-    return sanitize_untrusted_text(stripped.encode("ascii", "ignore").decode("ascii"), max_len=max_len)
+    normalized = unicodedata.normalize("NFKC", str(text))
+    # Strip supplementary-plane emoji and non-printable control chars while preserving UTF-8 scripts
+    stripped = re.sub(r"[\U00010000-\U0010ffff\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", normalized)
+    return sanitize_untrusted_text(stripped, max_len=max_len)
 
 
 class IngestionScraperEngine:

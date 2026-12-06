@@ -14,3 +14,15 @@ CP-11 applies a bounded topical retrieval and evidence qualifier before ranking 
 
 | `DEC-006` | 2026-12-06 | Evaluate `PostgreSQL + pgvector` exact search (`<=>`) and quantized ONNX INT8 MiniLM before migrating off `ChromaDB` + PyTorch | Local Docker benchmark shows `0.199–1.352 ms` p95 with `100%` recall at 500–5,000 rows, single-dump consistency, and removal of 4 unfixed `chromadb` CVEs; PyTorch peak RSS (`512–609 MiB`) exceeds Railway Free `512 MiB` cap | Proposed |
 | `DEC-007` | 2026-12-06 | Prohibit Vercel Hobby commercial deployment and Apify production Instagram scraping; target same-origin company-authorized Railway staging + YouTube Data API v3 / Creator Opt-In / Meta Graph API | Aligns with Vercel Hobby non-commercial TOS, Meta anti-scraping Platform Terms, YouTube §III.E.4 30-day refresh/derived-metrics rules, and same-origin `SameSite=Lax` cookie security | Proposed |
+
+## DEC-V2-01 — Keep `cp11_default` as Default Matching Algorithm (`CP-11C`, 2026-12-06)
+- **Decision:** Keep `MATCHING_ALGORITHM=cp11_default` as default while exposing `dense_qualified`, `dense_lexical_boost`, `weighted_rrf`, and `weighted_rrf_mmr` via loaded config flags.
+- **Rationale:** On `10` genuinely paraphrased held-out briefs (`zero` verbatim overlap), weighted RRF (`0.556–0.557` NDCG@10) underperformed `B_dense_qualified` (`0.594`) and `A_cp11_production` (`0.586`).
+
+## DEC-V2-02 — Recommend ONNX Runtime FP32 Over Naive Dynamic INT8 (`CP-14A`, 2026-12-06)
+- **Decision:** Select **ONNX Runtime FP32** as the verified lightweight inference candidate and reject naive dynamic INT8 quantization (`quantize_dynamic`).
+- **Rationale:** ONNX FP32 already achieves `251.24 MiB` full container peak memory (`<= 300 MiB` target), `43.5x` faster cold start, and `1.000000` exact cosine/top-10 parity, whereas naive dynamic INT8 degraded pairwise Pearson `r` to `0.9687` (failing the `>= 0.98` gate).
+
+## DEC-V2-03 — Keep `VECTOR_BACKEND=chroma` Default Pending Hosting Cutover (`CP-14B`, 2026-12-06)
+- **Decision:** Maintain `VECTOR_BACKEND=chroma` as default while keeping `PgVectorRepository` verified and ready behind config.
+- **Rationale:** Preserves existing `221` creators and live ChromaDB storage untouched until production PostgreSQL hosting with `pgvector` is provisioned and approved.

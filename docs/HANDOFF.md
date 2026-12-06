@@ -80,3 +80,15 @@ Use the existing QA markers for the populated recheck with `CP11_LIVE_AUDIT=1` a
 - **Delivered:** `scripts/benchmark_matching_v2.py`, `scripts/benchmark_pgvector_v2.py`, `docs/evidence/v2/{matching,pgvector}.json`, and all 6 `docs/V2_*.md` specifications (`ARCHITECTURE`, `MATCHING_RESEARCH`, `DATA_SOURCE_AUDIT`, `FEATURE_ROADMAP`, `FREE_TIER_FEASIBILITY`, `ACCEPTANCE_CRITERIA`).
 - **Uncommitted User File Preserved:** `.env.example` was intentionally left unstaged/unmodified per user instruction.
 - **Next Action:** Stop for independent external review of the V2 research checkpoint. Once approved, begin `CP-11` Matching Intelligence V2 implementation and `CP-14` quantized ONNX INT8 CPU benchmarking on an isolated branch/database.
+
+## V2 Foundations Implementation Handoff (`CP-11C`, `CP-14A/B`, `CP-12A`, `CP-13A`) · 2026-12-06
+
+- **Branch:** `production/frontend-experience`
+- **Implemented & Locally Verified:**
+  - `CP-11C`: `app/config.py`, `app/services/scoring.py`, `app/services/matching.py`, `app/services/shortlist_optimizer.py`, `app/services/data_scraper/scraper.py`, `app/models/campaign.py`, `alembic/versions/e5f6a7b8c9d0_cp11c_cp13a_v2_foundations.py`, `scripts/benchmark_matching_v2.py`, `docs/evidence/v2/matching.json`, `docs/V2_MATCHING_IMPLEMENTATION.md`.
+  - `CP-14A`: `scripts/benchmark_onnx_v2.py`, `docs/evidence/v2/onnx_benchmark.json`, `docs/V2_ONNX_BENCHMARK.md`.
+  - `CP-14B`: `app/services/vector_repository.py`, `scripts/verify_pgvector_prototype.py`, `docs/evidence/v2/pgvector_prototype.json`, `docs/V2_PGVECTOR_PROTOTYPE.md`.
+  - `CP-12A`: `app/services/ingestion_v2/`, `docs/V2_DATA_PIPELINE_IMPLEMENTATION.md`.
+  - `CP-13A`: `app/routers/shortlists.py`, wired in `app/main.py`, covered by `tests/test_v2_foundations.py`.
+- **Preserved Untouched:** `.env.example` (user's uncommitted edit NOT staged or reverted), `221` legacy creators, live ChromaDB directory, Lavender Liquid Glass frontend, production runtime dependencies (`requirements.txt` unchanged).
+- **Next Gate:** External review of this checkpoint and GitHub Actions CI verification before any ONNX FP32 runtime cutover, `pgvector` production migration, or authorized provider ingestion activation.

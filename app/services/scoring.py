@@ -113,6 +113,75 @@ class ScoringEngine:
         return round(price_per_post / expected_engagements, 4)
 
     @staticmethod
+    def evaluate_data_confidence(
+        *,
+        bio: Optional[str],
+        niche_tags: Optional[list[str]],
+        recent_posts: Optional[str],
+        engagement_available: bool,
+        engagement_sample_size: Optional[int],
+        pricing_available: bool,
+        comparable_price: bool,
+        follower_count: Optional[int],
+        platform_user_id: Optional[str],
+        campaign_location: Optional[str] = None,
+    ) -> tuple[float, str, list[str]]:
+        """
+        Compute deterministic evidence coverage and data quality confidence (0–100).
+        Represents data completeness/freshness — NOT probability of creator suitability.
+        Missing creator pricing lowers data confidence, NEVER topical relevance.
+        """
+        score = 0.0
+        reasons: list[str] = []
+
+        has_bio = bool((bio or "").strip())
+        has_tags = bool(niche_tags)
+        has_posts = bool((recent_posts or "").strip())
+        if has_bio and (has_tags or has_posts):
+            score += 35.0
+        elif has_bio or has_tags:
+            score += 20.0
+            reasons.append("Limited profile text evidence (missing tags or recent post samples).")
+        else:
+            reasons.append("Profile biography and topic tags are missing.")
+
+        if engagement_available and engagement_sample_size and engagement_sample_size >= 5:
+            score += 30.0
+        elif engagement_available and engagement_sample_size and engagement_sample_size > 0:
+            score += 15.0
+            reasons.append(f"Small engagement sample ({engagement_sample_size} sampled posts).")
+        else:
+            reasons.append("Observed post engagement sample is unavailable.")
+
+        if pricing_available and comparable_price:
+            score += 20.0
+        elif pricing_available:
+            score += 8.0
+            reasons.append("Creator rate is recorded in a different currency than the campaign.")
+        else:
+            reasons.append("Verified creator rate card is unavailable.")
+
+        if platform_user_id and (follower_count or 0) > 0:
+            score += 15.0
+        elif (follower_count or 0) > 0:
+            score += 8.0
+            reasons.append("Stable platform user ID is not recorded.")
+        else:
+            reasons.append("Audience size and stable platform identity are incomplete.")
+
+        if campaign_location:
+            reasons.append("Creator audience geography is unverified.")
+
+        bounded = round(max(0.0, min(100.0, score)), 1)
+        if bounded >= 75.0:
+            tier = "High"
+        elif bounded >= 45.0:
+            tier = "Medium"
+        else:
+            tier = "Low"
+        return bounded, tier, reasons
+
+    @staticmethod
     def calculate_composite_fit(
         semantic_score: float,
         authenticity_score: float,

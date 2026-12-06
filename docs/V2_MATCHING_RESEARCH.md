@@ -83,3 +83,18 @@ Demonstrated deterministically in `scripts/benchmark_matching_v2.py::shortlist_e
   - **Pareto frontier (cost vs. score):** `[A, B, D]`.
   - **Budget-constrained optimal shortlist:** `[B, C]` achieves combined score **`146`** at cost **`100`**, outperforming greedy top-1 selection `[A]` (score **`90`** at cost **`80`**).
 - At `N <= 50` qualified priced candidates, exact bounded knapsack / Pareto enumeration runs in `< 2 ms` in Python with zero external solvers.
+
+---
+
+## Addendum — CP-11C Corrected Benchmark & Implementation Update
+
+> Supersedes the initial 5-brief research split above. Full implementation details in [`docs/V2_MATCHING_IMPLEMENTATION.md`](V2_MATCHING_IMPLEMENTATION.md) and [`docs/evidence/v2/matching.json`](evidence/v2/matching.json).
+
+- **Corrected Held-Out Evaluation (`v2.1-cp11c`, `132` profiles, `10` unseen paraphrased briefs, zero verbatim query repetition):**
+  - `B_dense_qualified`: `NDCG@10=0.594`, `P@5=0.440`, `Recall@10=0.650`, `irrelevant_rate=0.455`, `0.428 ms`.
+  - `C_dense_lexical_boost`: `NDCG@10=0.589`, `P@5=0.420`, `0.456 ms`.
+  - `A_cp11_production` (default): `NDCG@10=0.586`, `P@5=0.420`, `0.442 ms`.
+  - Genuine weighted RRF (`70:30`, `80:20`, `60:40`) scored `0.556–0.557` NDCG@10 (underperforming dense-qualified on paraphrased queries). `MATCHING_ALGORITHM` therefore stays `cp11_default` by default with variants gated behind loaded config flags.
+- **Multilingual Limitation Proven:** `_safe_str()` now preserves UTF-8 (Kannada, Hindi, accented Latin), but `all-MiniLM-L6-v2` failed qualification on pure Hindi Devanagari (`niche_cosine=0.0617`) while qualifying mixed Hindi+English (`0.3408`).
+- **Relevance vs. Data Confidence:** Persisted and serialized separately (`relevance_score`, `data_confidence`, `data_confidence_tier`, `data_quality_reasons`, `recommendation_evidence`, `ranking_algorithm_version`).
+- **Shortlist Optimizer:** Verified exact match against brute-force oracle at `N=10` (`0.074 ms` at `N=10`, `0.494 ms` at `N=50`), operating strictly in integer minor units.

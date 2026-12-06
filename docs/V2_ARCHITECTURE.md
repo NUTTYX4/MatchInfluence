@@ -78,3 +78,12 @@ flowchart TB
 - **Preserved Production Blockers (`docs/SECURITY.md`):** Historical credential rotation, owner sign-off on the 4 no-upstream-fix `chromadb==1.5.9` advisories (eliminated automatically if `pgvector` replaces `ChromaDB` in CP-14), queued email recovery token scrubbing, provider-boundary quota caps, and trusted proxy configuration remain mandatory before public launch.
 - **Unpaid Inference Policy:** Never transmit confidential customer briefs, proprietary rate cards, or PII to unpaid/unapproved LLM endpoints; use deterministic templates or company-authorized paid/enterprise inference only.
 - **Platform TOS Enforcement:** No automated scraping to circumvent platform authentication or rate limits; derived metrics based on YouTube API data require explicit labeling and Google Additional Policies approval for retention beyond 30 days.
+
+---
+
+## Addendum — V2 Foundations Implemented (`CP-11C`, `CP-12A`, `CP-13A`, `CP-14A/B`)
+
+- **Schema (`e5f6a7b8c9d0_cp11c_cp13a_v2_foundations.py`):** Added nullable `match_runs.ranking_algorithm_version`, `match_results.{relevance_score, data_confidence, data_confidence_tier, data_quality_reasons, recommendation_evidence}`, and additive tables `campaign_shortlist_items` + `recommendation_feedback` (with `owner_id` and nullable `organization_id`).
+- **Feature Flags (`app/config.py`):** `VECTOR_BACKEND` (`chroma` default | `pgvector`) and `MATCHING_ALGORITHM` (`cp11_default` default | `dense_qualified` | `dense_lexical_boost` | `weighted_rrf` | `weighted_rrf_mmr`).
+- **Inference Direction Corrected by CP-14A Benchmark:** **ONNX Runtime FP32** (`251.24 MiB` container peak, `1.000000` cosine parity) replaces naive dynamic INT8 (`0.9687` Pearson `r`, failed `>= 0.98` gate) as the verified target inference runtime.
+- **Existing State Preserved:** `221` creator records, ChromaDB storage, Gemini integration, Lavender Liquid Glass UI, and authentication safeguards remain intact.

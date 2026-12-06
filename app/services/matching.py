@@ -8,13 +8,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.database import get_chroma_collection
+from app.config import settings
 from app.models.campaign import Campaign, MatchResult, MatchRun
 from app.models.influencer import Influencer
 from app.services.ai import AIEngine
 from app.services.llm import generate_explanations
-from app.services.relevance import profile_relevance
+from app.services.relevance import profile_relevance, topic_words
 from app.services.scoring import ScoringEngine
+from app.services.vector_repository import get_vector_repository
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,11 @@ def _profile_explanation(candidate: dict, campaign: Campaign, platforms: set[str
 def _serialize_match_result(mr: MatchResult, inf: Influencer) -> dict:
     engagement_known = bool(inf.engagement_sample_size and mr.engagement_available)
     authenticity_known = engagement_known or (inf.follower_count > 0 and inf.following_count > 0)
+    relevance_val = (
+        int(round(mr.relevance_score))
+        if mr.relevance_score is not None
+        else (int(round(mr.semantic_score)) if mr.semantic_score is not None else 0)
+    )
     return {
         "rank": mr.rank,
         "influencer_id": str(inf.id),
@@ -56,6 +62,11 @@ def _serialize_match_result(mr: MatchResult, inf: Influencer) -> dict:
         "engagement_rate": inf.engagement_rate if engagement_known else None,
         "composite_score": int(round(mr.composite_score)),
         "semantic_score": int(round(mr.semantic_score)) if mr.semantic_score is not None else 0,
+        "relevance_score": relevance_val,
+        "data_confidence": round(mr.data_confidence, 1) if mr.data_confidence is not None else None,
+        "data_confidence_tier": mr.data_confidence_tier,
+        "data_quality_reasons": list(mr.data_quality_reasons) if mr.data_quality_reasons else [],
+        "recommendation_evidence": list(mr.recommendation_evidence) if mr.recommendation_evidence else [],
         "authenticity_score": int(round(mr.authenticity_score)) if authenticity_known and mr.authenticity_score is not None else None,
         "cpe": mr.cpe if engagement_known else None,
         "price_per_post": inf.price_per_post if mr.pricing_available else None,
@@ -119,14 +130,16 @@ class MatchingOrchestrator:
                 ]
 
         brief_text = campaign_query(db_campaign)
-        col = get_chroma_collection()
-        total_vectors = col.count()
+        repo = get_vector_repository()
+        total_vectors = await repo.count(db)
+        algorithm_version = f"{settings.MATCHING_ALGORITHM}:{repo.backend_name}"
 
         match_run = MatchRun(
             id=uuid.uuid4(),
             campaign_id=db_campaign.id,
             owner_id=current_user_id,
             idempotency_key=idempotency_key,
+            ranking_algorithm_version=algorithm_version,
             num_requested=request.num_results,
             matches_found=0,
             campaign_revision=db_campaign.revision,
@@ -142,35 +155,16 @@ class MatchingOrchestrator:
         )
         selected_platforms = set(db_campaign.platforms or [])
         fetch_k = min(total_vectors, max(request.num_results * 4, 64))
-        options = {}
-        if selected_platforms and db_campaign.platform_mode == "required":
-            options["where"] = {"platform": {"$in": sorted(
-                selected_platforms | {p.title() for p in selected_platforms} |
-                {"YouTube" for p in selected_platforms if p == "youtube"}
-            )}}
-        chroma_results = col.query(
-            query_embeddings=[niche_vector, query_vector], n_results=fetch_k, include=["distances"], **options
+        req_platforms = selected_platforms if (selected_platforms and db_campaign.platform_mode == "required") else None
+        neighbors, context_cosines = await repo.query_dual(
+            db=db,
+            niche_vector=niche_vector,
+            context_vector=query_vector,
+            fetch_k=fetch_k,
+            required_platforms=req_platforms,
         )
 
-        ids_list = (chroma_results.get("ids") or [[]])[0]
-        distances_list = (chroma_results.get("distances") or [[]])[0]
-        context_cosines = {
-            str(raw_id): 1.0 - float(distance)
-            for raw_id, distance in zip(chroma_results["ids"][1], chroma_results["distances"][1])
-        }
-        if not ids_list:
-            db.add(match_run)
-            await db.commit()
-            return match_run.id, []
-
-        # Parse valid UUIDs and ignore corrupted/stale entries
-        valid_pairs: List[Tuple[uuid.UUID, float]] = []
-        for raw_id, dist in zip(ids_list, distances_list):
-            try:
-                valid_pairs.append((uuid.UUID(str(raw_id)), float(dist)))
-            except (ValueError, TypeError):
-                logger.warning("Skipping invalid UUID in ChromaDB: %s", raw_id)
-
+        valid_pairs: List[Tuple[uuid.UUID, float]] = [(n.influencer_id, n.distance) for n in neighbors]
         if not valid_pairs:
             db.add(match_run)
             await db.commit()
@@ -240,6 +234,30 @@ class MatchingOrchestrator:
                 price_per_post=comparable_price,
                 expected_engagements=metrics["expected_engagements"],
             )
+            data_conf, data_conf_tier, data_quality_reasons = ScoringEngine.evaluate_data_confidence(
+                bio=inf.bio,
+                niche_tags=inf.niche_tags,
+                recent_posts=inf.recent_posts,
+                engagement_available=metrics["engagement_available"],
+                engagement_sample_size=inf.engagement_sample_size,
+                pricing_available=known_price is not None,
+                comparable_price=comparable_price is not None,
+                follower_count=inf.follower_count,
+                platform_user_id=inf.platform_user_id,
+                campaign_location=db_campaign.location,
+            )
+            # Relevance score is purely topical/semantic (never penalized by missing creator rates)
+            lexical_boost = min(0.08, 0.025 * len(topics)) if settings.MATCHING_ALGORITHM == "dense_lexical_boost" else 0.0
+            relevance_0_1 = min(1.0, max(0.0, semantic_score + lexical_boost))
+            evidence_items: list[str] = []
+            if topics:
+                evidence_items.append(f"Matched topical terms: {', '.join(topics)}")
+            else:
+                evidence_items.append("Qualified via semantic similarity to confirmed campaign niche")
+            if inf.platform.lower() in selected_platforms:
+                evidence_items.append(f"Platform aligned ({inf.platform})")
+            if inf.follower_count > 0:
+                evidence_items.append(f"Audience proxy: {inf.follower_count:,} followers/subscribers")
 
             scored_candidates.append(
                 {
@@ -248,6 +266,11 @@ class MatchingOrchestrator:
                     "topical_band": round(topical_cosine * 10),
                     "metrics": metrics,
                     "semantic_score": semantic_score,
+                    "relevance_score": round(relevance_0_1 * 100.0, 2),
+                    "data_confidence": data_conf,
+                    "data_confidence_tier": data_conf_tier,
+                    "data_quality_reasons": data_quality_reasons,
+                    "recommendation_evidence": evidence_items,
                     "auth_score": auth_score,
                     "composite_fit": composite_fit,
                     "cpe": cpe,
@@ -258,12 +281,46 @@ class MatchingOrchestrator:
                 }
             )
 
-        # Deterministic sort: highest composite score, then semantic, then username tie-breaker
-        scored_candidates.sort(key=lambda c: (
-            -c["topical_band"], -c["composite_fit"],
-            db_campaign.platform_mode == "preferred" and c["inf"].platform.lower() not in selected_platforms,
-            -c["semantic_score"], c["inf"].platform, c["inf"].username,
-        ))
+        # Deterministic sort honoring selected algorithm
+        if settings.MATCHING_ALGORITHM in {"dense_qualified", "dense_lexical_boost"}:
+            scored_candidates.sort(
+                key=lambda c: (
+                    -c["relevance_score"],
+                    db_campaign.platform_mode == "preferred" and c["inf"].platform.lower() not in selected_platforms,
+                    -c["composite_fit"],
+                    c["inf"].platform,
+                    c["inf"].username,
+                )
+            )
+        elif settings.MATCHING_ALGORITHM in {"weighted_rrf", "weighted_rrf_mmr"}:
+            q_tokens = topic_words(f"{db_campaign.niche} {db_campaign.audience}")
+            dense_order = sorted(
+                range(len(scored_candidates)),
+                key=lambda i: (-scored_candidates[i]["semantic_score"], i),
+            )
+            lex_order = sorted(
+                range(len(scored_candidates)),
+                key=lambda i: (
+                    -len(q_tokens & topic_words(" ".join([scored_candidates[i]["inf"].bio or "", *(scored_candidates[i]["inf"].niche_tags or [])]))),
+                    -scored_candidates[i]["semantic_score"],
+                    i,
+                ),
+            )
+            rrf_map: dict[int, float] = {}
+            for r, idx in enumerate(dense_order, 1):
+                rrf_map[idx] = rrf_map.get(idx, 0.0) + settings.MATCHING_RRF_DENSE_WEIGHT / (60.0 + r)
+            for r, idx in enumerate(lex_order, 1):
+                rrf_map[idx] = rrf_map.get(idx, 0.0) + settings.MATCHING_RRF_LEXICAL_WEIGHT / (60.0 + r)
+            scored_candidates = [
+                scored_candidates[i]
+                for i in sorted(range(len(scored_candidates)), key=lambda i: (-rrf_map[i], -scored_candidates[i]["composite_fit"], i))
+            ]
+        else:
+            scored_candidates.sort(key=lambda c: (
+                -c["topical_band"], -c["composite_fit"],
+                db_campaign.platform_mode == "preferred" and c["inf"].platform.lower() not in selected_platforms,
+                -c["semantic_score"], c["inf"].platform, c["inf"].username,
+            ))
         top_candidates = scored_candidates[: request.num_results]
 
         # Optional bounded-concurrency LLM rationales
@@ -286,6 +343,11 @@ class MatchingOrchestrator:
                 semantic_score=round(candidate["semantic_score"] * 100.0, 2),
                 authenticity_score=round(candidate["auth_score"] * 100.0, 2),
                 composite_score=round(candidate["composite_fit"] * 100.0, 2),
+                relevance_score=candidate["relevance_score"],
+                data_confidence=candidate["data_confidence"],
+                data_confidence_tier=candidate["data_confidence_tier"],
+                data_quality_reasons=candidate["data_quality_reasons"],
+                recommendation_evidence=candidate["recommendation_evidence"],
                 cpe=candidate["cpe"],
                 budget_fit=candidate["budget_fit"],
                 reach_fit=candidate["reach_fit"],

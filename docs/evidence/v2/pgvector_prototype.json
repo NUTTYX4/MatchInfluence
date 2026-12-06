@@ -1,0 +1,27 @@
+{
+  "prototype_version": "cp14b-v1",
+  "generated_at_utc": "2026-12-06T13:20:42.085763+00:00",
+  "image": "pgvector/pgvector:0.8.1-pg16",
+  "dataset_size": 36,
+  "checks": {
+    "transactional_rollback_ok": true,
+    "cascade_delete_zero_orphans_ok": true,
+    "fts_tsvector_ok": true,
+    "fts_sample_hits": 5,
+    "concurrent_8x_queries_ok": true,
+    "concurrent_8x_total_ms": 143.33,
+    "backup_restore_md5_parity_ok": true,
+    "pre_restore_md5": "8b21ec6f2eb681e12af337356ab9d5f1",
+    "post_restore_md5": "8b21ec6f2eb681e12af337356ab9d5f1",
+    "migration_rollback_preserves_influencers_ok": true
+  },
+  "shadow_comparison_vs_chroma": {
+    "queries_evaluated": 18,
+    "exact_order_match_rate": 1.0,
+    "mean_topk_overlap": 1.0,
+    "max_distance_abs_diff": 0.0,
+    "pgvector_mean_query_ms": 2.546,
+    "chroma_mean_query_ms": 0.857
+  },
+  "all_checks_passed": true
+}

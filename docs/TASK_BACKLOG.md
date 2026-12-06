@@ -165,3 +165,13 @@ Additive Chroma repair and vector coverage are VERIFIED. One direct Gemini gener
 | `CP15-V2` | CP-15 | Private same-origin staging setup on company-authorized Railway plan (no Vercel Hobby commercial use) + security blocker closure | High | `BLOCKED` | Awaits company accounts & credential rotation |
 | `CP16-V2` | CP-16 | Controlled expansion to `500` validated creators (`100` x 5 niches) preserving `legacy_221` separately | Medium | `BLOCKED` | Awaits CP-12 pilot & cost/compliance approval |
 | `CP17-V2` | CP-17 | Final 5-domain real-world acceptance comparing before/after quality, workflows, isolation & CI | High | `TODO` | Final release gate |
+
+## V2 Implementation Foundations (`CP-11C`, `CP-14A`, `CP-14B`, `CP-12A`, `CP-13A`)
+
+| Task ID | Scope | Status | Verification Evidence |
+| :--- | :--- | :--- | :--- |
+| `CP-11C` | Corrected 10-brief held-out benchmark, relevance vs. data_confidence separation, UTF-8 preservation, exact shortlist optimizer, feature flags | `VERIFIED` | `docs/evidence/v2/matching.json`, `docs/V2_MATCHING_IMPLEMENTATION.md`, `46/46` pytest |
+| `CP-14A` | Isolated Linux Docker ONNX benchmark (PyTorch FP32 vs ONNX FP32 vs ONNX INT8) | `VERIFIED` | `docs/evidence/v2/onnx_benchmark.json`, `docs/V2_ONNX_BENCHMARK.md` (ONNX FP32 verified; naive INT8 rejected) |
+| `CP-14B` | Reversible `VectorRepository` (`chroma` \| `pgvector`) + isolated Docker `pgvector` prototype verification | `VERIFIED` | `docs/evidence/v2/pgvector_prototype.json`, `docs/V2_PGVECTOR_PROTOTYPE.md` (`100%` shadow parity) |
+| `CP-12A` | Provider-neutral ingestion interfaces, UTF-8 NFKC normalizer, dedup, YouTube 30-day TTL, compliance & quota ledger | `VERIFIED` | `app/services/ingestion_v2/`, `docs/V2_DATA_PIPELINE_IMPLEMENTATION.md`, `tests/test_v2_foundations.py` |
+| `CP-13A` | Persistent campaign shortlists, creator comparison, recommendation feedback API with `owner_id` isolation | `VERIFIED` | `app/routers/shortlists.py`, `alembic/versions/e5f6a7b8c9d0_cp11c_cp13a_v2_foundations.py`, `tests/test_v2_foundations.py` |

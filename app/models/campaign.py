@@ -45,6 +45,7 @@ class MatchRun(Base):
     owner_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     idempotency_key = Column(String(128), nullable=True)
     campaign_revision = Column(Integer, nullable=False, default=1, server_default="1")
+    ranking_algorithm_version = Column(String(40), nullable=True)
     num_requested = Column(Integer, nullable=False, default=5)
     matches_found = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
@@ -76,6 +77,11 @@ class MatchResult(Base):
     semantic_score = Column(Float, nullable=True)
     authenticity_score = Column(Float, nullable=True)
     composite_score = Column(Float, nullable=False)
+    relevance_score = Column(Float, nullable=True)
+    data_confidence = Column(Float, nullable=True)
+    data_confidence_tier = Column(String(16), nullable=True)
+    data_quality_reasons = Column(ARRAY(Text), nullable=True)
+    recommendation_evidence = Column(ARRAY(Text), nullable=True)
     cpe = Column(Float, nullable=True)
 
     # Constraint & Data Availability Flags
@@ -92,3 +98,40 @@ class MatchResult(Base):
     match_run = relationship("MatchRun", back_populates="results")
     campaign = relationship("Campaign", back_populates="results")
     influencer = relationship("Influencer", back_populates="match_results")
+
+
+class CampaignShortlistItem(Base):
+    """Persistent, user-isolated campaign shortlist entry (CP-13A, future organization_id ready)."""
+
+    __tablename__ = "campaign_shortlist_items"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    campaign_id = Column(UUID(as_uuid=True), ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
+    influencer_id = Column(UUID(as_uuid=True), ForeignKey("influencers.id", ondelete="CASCADE"), nullable=False, index=True)
+    owner_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    organization_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+    status = Column(String(24), nullable=False, default="shortlisted", server_default="shortlisted")
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+    __table_args__ = (
+        Index("uq_shortlist_campaign_influencer", "campaign_id", "influencer_id", unique=True),
+    )
+
+
+class RecommendationFeedback(Base):
+    """Persisted user feedback on creator recommendations for offline evaluation (CP-13A)."""
+
+    __tablename__ = "recommendation_feedback"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    campaign_id = Column(UUID(as_uuid=True), ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
+    match_run_id = Column(UUID(as_uuid=True), ForeignKey("match_runs.id", ondelete="SET NULL"), nullable=True, index=True)
+    influencer_id = Column(UUID(as_uuid=True), ForeignKey("influencers.id", ondelete="CASCADE"), nullable=False, index=True)
+    owner_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    organization_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+    verdict = Column(String(24), nullable=False)  # relevant | not_a_fit | shortlisted
+    reason_code = Column(String(48), nullable=True)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)

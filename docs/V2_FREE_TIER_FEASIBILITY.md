@@ -70,3 +70,17 @@ Measured locally in `docs/evidence/v2/pgvector.json` (isolated Docker container 
    - Gate staging behind private allowlist / company accounts; keep `ENABLE_BACKGROUND_INGESTION=false`.
    - Verify live Google OIDC, Microsoft Entra ID OIDC, reCAPTCHA v3, and transactional email with company staging credentials.
    - Use mocked or company-authorized paid inference — **never** send confidential customer briefs to unpaid inference tiers.
+
+---
+
+## Addendum — CP-14A Linux Docker ONNX & CP-14B `pgvector` Prototype Results
+
+> Full benchmark reports in [`docs/V2_ONNX_BENCHMARK.md`](V2_ONNX_BENCHMARK.md) and [`docs/V2_PGVECTOR_PROTOTYPE.md`](V2_PGVECTOR_PROTOTYPE.md).
+
+- **CP-14A (Isolated Linux Docker, `--cpus=1 --memory=512m`, pinned `all-MiniLM-L6-v2` revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`):**
+  - **PyTorch FP32 (`matchinfluence:cp11-local`):** `2,393.90 MiB` image, `7,180.29 ms` cold start, `97.02 ms` warm p50, **`478.45 MiB`** full container peak memory (`FAIL > 300 MiB`).
+  - **ONNX Runtime FP32 (RECOMMENDED):** `165.06 ms` cold start (`43.5x` faster), `4.95 ms` warm p50 (`19.6x` faster), **`251.24 MiB`** full container peak memory (**`PASS <= 300 MiB`**), **`1.000000`** pairwise cosine correlation and **`1.0000`** top-10 neighbor overlap (**`PASS >= 0.98` gate**).
+  - **ONNX Runtime INT8 (dynamic `QuantType.QInt8` — REJECTED):** `503.93 MiB` image, `147.18 MiB` container peak memory, but pairwise cosine Pearson `r = 0.968677` and top-10 overlap `0.8500` (**`FAIL < 0.98` quality gate**). Previous estimates assuming INT8 would pass quality gates are superseded by this measured result.
+- **CP-14B (Isolated `pgvector/pgvector:0.8.1-pg16` Prototype via `PgVectorRepository`):**
+  - Passed transactional rollback, `ON DELETE CASCADE` zero-orphan check, PostgreSQL `tsvector` FTS, `8x` concurrent queries (`143.33 ms`), `pg_dump`/`pg_restore` MD5 parity, and clean rollback.
+  - Shadow parity vs. ChromaDB across `18` queries: `1.0000` exact top-K order match, `0.000000` max cosine distance delta. `VECTOR_BACKEND` remains `chroma` by default.

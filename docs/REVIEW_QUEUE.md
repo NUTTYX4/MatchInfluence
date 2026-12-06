@@ -167,3 +167,8 @@ CP-10 five-campaign functionality was independently accepted as reported by the 
 ## CP-11 browser and release checkpoint
 
 CP-11A backend and benchmark are published. CP-11B isolated browser evidence is ready for review, and the populated QA browser pass is pending. [Control audit](CP11_CONTROL_AUDIT.md) | [Analytics review](CP11_ANALYTICS_REVIEW.md)
+
+## V2 Foundations Implementation (`CP-11C`, `CP-14A`, `CP-14B`, `CP-12A`, `CP-13A`) · 2026-12-06
+- **Status:** `VERIFIED` locally (awaiting GitHub Actions CI + external ChatGPT review).
+- **Artifacts for Review:** `docs/V2_MATCHING_IMPLEMENTATION.md`, `docs/V2_ONNX_BENCHMARK.md`, `docs/V2_PGVECTOR_PROTOTYPE.md`, `docs/V2_DATA_PIPELINE_IMPLEMENTATION.md`, `docs/evidence/v2/{matching,onnx_benchmark,pgvector_prototype}.json`, `tests/test_v2_foundations.py`.
+- **Open Decisions for Owner:** (1) Approve ONNX Runtime FP32 cutover for next infrastructure checkpoint; (2) Approve PostgreSQL + `pgvector` hosting path; (3) Approve authorized creator data provider onboarding (YouTube Data API v3 / first-party portal).

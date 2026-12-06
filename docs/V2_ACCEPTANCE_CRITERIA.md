@@ -72,3 +72,12 @@
 | Validated catalogue (`CP-16`) | `500` unique authorized creators (`100` each across Tech/Gadgets, Fashion/Lifestyle, Food/Restaurants, Education/Coding, Travel/Lifestyle), `0` duplicates, batch quality audits recorded |
 | Final 5-domain evaluation (`CP-17`) | New unseen campaign briefs across all 5 niches show measurable `P@5`, `P@10`, `NDCG@10`, and irrelevant-rate improvement vs. CP-10/CP-11 baseline |
 | Full customer journey | Saved brief creation -> editing -> rematching -> shortlisting -> comparison -> analytics -> CSV/report export -> user/org isolation -> accessibility (`WCAG 2.2 AA`, reduced motion & transparency) verified in real browser + green Linux CI & production Docker smoke |
+
+---
+
+## Addendum — V2 Foundations Verification Status (`CP-11C`, `CP-12A`, `CP-13A`, `CP-14A/B`)
+
+- **CP-11C:** Corrected held-out benchmark (`10` unseen paraphrased briefs, `132` profiles) executed (`docs/evidence/v2/matching.json`); relevance vs. data confidence separation, UTF-8 preservation, and exact shortlist optimizer implemented and tested. Note: on strictly non-overlapping paraphrased briefs, `B_dense_qualified` achieved `0.594` NDCG@10 (previous `0.792` reflected verbatim-overlap leakage in the initial 5-brief prototype).
+- **CP-12A:** Provider-neutral ingestion interfaces, UTF-8 NFKC normalizer, stable identity deduplication, YouTube 30-day TTL compliance, and quota ledger implemented and unit-tested (`app/services/ingestion_v2/`). Live ingestion remains disabled pending provider approval.
+- **CP-13A:** Persistent campaign shortlists, creator comparison (with `budget_optimizer_available: false` when verified rates are absent), and recommendation feedback API implemented and verified with cross-user `404` isolation tests (`app/routers/shortlists.py`).
+- **CP-14A/B:** Linux Docker ONNX benchmark verified ONNX FP32 (`251.24 MiB` <= `300 MiB`, `1.000000` parity) and rejected naive dynamic INT8 (`0.9687` < `0.98`). Isolated `pgvector` prototype passed all transactional, cascade, FTS, backup/restore, rollback, and `100%` Chroma shadow-parity checks.

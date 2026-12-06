@@ -41,9 +41,21 @@ class Settings(BaseSettings):
     AUTO_CREATE_LOCAL_DB: bool = False
 
     # --- Vector Store & Embeddings ---
+    VECTOR_BACKEND: Literal["chroma", "pgvector"] = "chroma"
     CHROMA_DB_PATH: str = "./chroma_data"
     EMBEDDING_MODEL_NAME: str = "all-MiniLM-L6-v2"
     EMBEDDING_DIM: int = 384
+
+    # --- Matching Intelligence V2 Feature Flags (CP-11C) ---
+    MATCHING_ALGORITHM: Literal[
+        "cp11_default",
+        "dense_qualified",
+        "dense_lexical_boost",
+        "weighted_rrf",
+        "weighted_rrf_mmr",
+    ] = "cp11_default"
+    MATCHING_RRF_DENSE_WEIGHT: float = 0.70
+    MATCHING_RRF_LEXICAL_WEIGHT: float = 0.30
 
     # --- Authentication & Sessions (EXT-03 / EXT-04) ---
     JWT_SECRET_KEY: str = ""

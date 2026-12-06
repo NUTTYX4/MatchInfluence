@@ -73,3 +73,11 @@
   - `100` Education & Coding
   - `100` Travel & Lifestyle
   - Execute in bounded batches of `25–50` profiles with automated duplication, completeness, and quota audits after each batch. Never fabricate missing rates, location, engagement, or authenticity claims.
+
+---
+
+## Addendum — CP-12A Compliance Primitives Implemented
+
+- Provider-neutral ingestion contracts and compliance enforcement are now implemented in [`app/services/ingestion_v2/`](../app/services/ingestion_v2/) and documented in [`docs/V2_DATA_PIPELINE_IMPLEMENTATION.md`](V2_DATA_PIPELINE_IMPLEMENTATION.md).
+- Unauthorized scrapers (`unverified_scraper`, `instagram_scraper`, `tiktok_scraper`, `html_scraper`) are explicitly blocked with `ComplianceBlockedError`, YouTube Data API v3 records are clamped to `<= 30 days` (`DEFAULT_YOUTUBE_TTL_DAYS = 30`), Instagram Graph API requires an explicit `consent_reference`, and field-level permissions (`FieldPermissionPolicy`) govern pricing/contact/engagement storage.
+- Zero live scraping or unauthorized collection was executed.

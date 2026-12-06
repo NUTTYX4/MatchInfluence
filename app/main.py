@@ -24,7 +24,7 @@ from app.core.security import (
 from app.database import check_chroma_health, check_db_health, engine, get_db
 from app.models.campaign import Campaign, MatchResult, MatchRun
 from app.models.influencer import Influencer
-from app.routers import auth
+from app.routers import auth, shortlists
 from app.schemas.campaign import (
     AnalyzeBriefRequest,
     AnalyzeBriefResponse,
@@ -150,6 +150,7 @@ async def security_headers_middleware(request: Request, call_next):
 
 
 app.include_router(auth.router)
+app.include_router(shortlists.router)
 
 
 # ==========================================
