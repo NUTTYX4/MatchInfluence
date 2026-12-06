@@ -137,3 +137,7 @@ Docker and the fixture browser regression passed. Live QA and final acceptance a
 Gmail local transport check is ready for independent review. SMTP 235, one-attempt verification send, receipt confirmation and verified database state were observed. Password recovery send passed at the SMTP boundary. Password reset, browser session and production readiness remain open.
 
 Password reset and new-password login with Remember Me have owner confirmation and database evidence. Browser session and provider tests continue separately.
+
+## CP-10A · 2026-12-06
+
+CP-10A read-only inventory and endpoint matrix ready for independent review. Review the complete Chroma/SQL ID mismatch, unavailable creator prices, absence of saved-campaign updates and provider distinctions. [Inventory](CP10_DATABASE_INVENTORY.md) · [Endpoint matrix](CP10_ENDPOINT_MATRIX.md)

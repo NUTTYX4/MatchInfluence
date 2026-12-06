@@ -42,3 +42,7 @@ Removed a delayed sidebar refresh that could interrupt an ongoing route transiti
 Configured local Gmail sender alignment and recorded live STARTTLS, verification and recovery-mail evidence. Kept the HTTPS transactional email adapter available for production.
 
 Recorded confirmed inbox receipt and password recovery, successful reset and Remember Me login, and a fresh passing backend regression.
+
+## CP-10A · 2026-12-06
+
+Added CP-10 read-only creator inventory, running OpenAPI test matrix, interactive browser session verification, UX findings and five-campaign acceptance tracker.

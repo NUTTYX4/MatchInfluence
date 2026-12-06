@@ -1,0 +1,172 @@
+{
+  "GET /auth/config": {
+    "input": null,
+    "params": [],
+    "operation": "get_public_auth_config_auth_config_get",
+    "probe_http": 200
+  },
+  "POST /auth/register": {
+    "input": "UserRegister",
+    "params": [],
+    "operation": "register_auth_register_post",
+    "probe_http": 422
+  },
+  "POST /auth/verify-email": {
+    "input": "VerifyEmailRequest",
+    "params": [],
+    "operation": "verify_email_auth_verify_email_post",
+    "probe_http": 422
+  },
+  "POST /auth/resend-verification": {
+    "input": "ResendVerificationRequest",
+    "params": [],
+    "operation": "resend_verification_auth_resend_verification_post",
+    "probe_http": 422
+  },
+  "POST /auth/login": {
+    "input": "UserLogin",
+    "params": [],
+    "operation": "login_auth_login_post",
+    "probe_http": 422
+  },
+  "POST /auth/refresh": {
+    "input": null,
+    "params": [],
+    "operation": "refresh_session_auth_refresh_post",
+    "probe_http": 403
+  },
+  "POST /auth/logout": {
+    "input": null,
+    "params": [],
+    "operation": "logout_auth_logout_post"
+  },
+  "POST /auth/forgot-password": {
+    "input": "ForgotPasswordRequest",
+    "params": [],
+    "operation": "forgot_password_auth_forgot_password_post",
+    "probe_http": 422
+  },
+  "POST /auth/reset-password": {
+    "input": "ResetPasswordRequest",
+    "params": [],
+    "operation": "reset_password_auth_reset_password_post",
+    "probe_http": 422
+  },
+  "GET /auth/me": {
+    "input": null,
+    "params": [],
+    "operation": "get_me_auth_me_get",
+    "probe_http": 401
+  },
+  "PUT /auth/me": {
+    "input": "UserProfileUpdate",
+    "params": [],
+    "operation": "update_me_auth_me_put",
+    "probe_http": 401
+  },
+  "GET /auth/oauth/google/start": {
+    "input": null,
+    "params": [],
+    "operation": "google_oauth_start_auth_oauth_google_start_get",
+    "probe_http": 302,
+    "official_google_redirect": true
+  },
+  "GET /auth/oauth/google/callback": {
+    "input": null,
+    "params": [
+      "code",
+      "state",
+      "error"
+    ],
+    "operation": "google_oauth_callback_auth_oauth_google_callback_get",
+    "probe_http": 400
+  },
+  "GET /auth/oauth/microsoft/start": {
+    "input": null,
+    "params": [],
+    "operation": "microsoft_oauth_start_auth_oauth_microsoft_start_get"
+  },
+  "GET /auth/oauth/microsoft/callback": {
+    "input": null,
+    "params": [
+      "code",
+      "state",
+      "error"
+    ],
+    "operation": "microsoft_oauth_callback_auth_oauth_microsoft_callback_get"
+  },
+  "GET /health/live": {
+    "input": null,
+    "params": [],
+    "operation": "health_live_health_live_get",
+    "probe_http": 200
+  },
+  "GET /health/ready": {
+    "input": null,
+    "params": [],
+    "operation": "health_ready_health_ready_get",
+    "probe_http": 200
+  },
+  "GET /api/health": {
+    "input": null,
+    "params": [],
+    "operation": "api_health_summary_api_health_get",
+    "probe_http": 200
+  },
+  "POST /campaigns": {
+    "input": "CampaignCreate",
+    "params": [],
+    "operation": "create_campaign_campaigns_post",
+    "probe_http": 401
+  },
+  "GET /campaigns": {
+    "input": null,
+    "params": [
+      "limit",
+      "offset"
+    ],
+    "operation": "list_campaigns_campaigns_get",
+    "probe_http": 401
+  },
+  "POST /campaigns/analyze": {
+    "input": "AnalyzeBriefRequest",
+    "params": [],
+    "operation": "analyze_campaign_brief_campaigns_analyze_post",
+    "probe_http": 401
+  },
+  "POST /campaigns/generate": {
+    "input": "CampaignGenerateRequest",
+    "params": [],
+    "operation": "generate_campaign_campaigns_generate_post",
+    "probe_http": 401
+  },
+  "POST /influencers/ingest": {
+    "input": "IngestRequest",
+    "params": [],
+    "operation": "ingest_influencer_influencers_ingest_post"
+  },
+  "GET /influencers": {
+    "input": null,
+    "params": [
+      "limit",
+      "offset",
+      "platform"
+    ],
+    "operation": "get_influencers_influencers_get",
+    "probe_http": 401
+  },
+  "POST /match": {
+    "input": "MatchRunRequest",
+    "params": [],
+    "operation": "match_influencers_match_post",
+    "probe_http": 401
+  },
+  "GET /campaigns/{campaign_id}/analytics": {
+    "input": null,
+    "params": [
+      "campaign_id"
+    ],
+    "operation": "get_campaign_analytics_campaigns__campaign_id__analytics_get",
+    "probe_http": 401
+  }
+}

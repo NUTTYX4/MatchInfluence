@@ -52,3 +52,7 @@ Pushed CP-09A `2187f079237c76ba1de627825c6ad04b10f44f77`, CP-09B `9a9265be9b0758
 The local backend was restarted on the expected origin. Local SMTP credentials authenticated and the two newly generated secrets are separate and ignored. The owner received the verification email and the QA account is now verified. One password recovery message was accepted by Gmail. The next step is completing password reset and sign-in with Remember Me, then checking session persistence, profile and logout. Current Gemini model lookup returned 404 although the authorized catalog is available. Preserve the existing user edit to the example env file.
 
 The latest QA recovery link was used successfully. The owner logged in locally with Remember Me. Confirm page refresh, Settings profile, logout and wrong-password rejection in the real browser before the authorized OAuth tests. The local backend is running on port 8000.
+
+## CP-10A · 2026-12-06
+
+Start with `CP10_DATABASE_INVENTORY.md`, the endpoint matrix and `CP10_CAMPAIGN_ACCEPTANCE.md`. Do not run the destructive rebuild CLI against the live Chroma store. The authorized next step is a backed-up, additive reconciliation or a staged index once the owner selects a path. Use the existing populated PostgreSQL and configured Chroma for the customer journey. Gemini metadata is reachable; no new inference or scraping occurred. Preserve the user modification to `.env.example`.

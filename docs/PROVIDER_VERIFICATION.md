@@ -37,3 +37,7 @@ Gmail SMTP replaced Resend for local acceptance. The configured Gmail mailbox au
 Gemini authenticated catalog returned HTTP 200, but the configured model was absent from the generation-capable results and its direct metadata lookup returned 404. Select an eligible model before attempting inference. Runtime Google and Microsoft flags are enabled and callbacks match the expected localhost routes. The Microsoft authority and tenant allowlist were syntax-checked. CAPTCHA is enabled and permits localhost. Interactive OAuth and CAPTCHA evidence remain separate.
 
 The owner confirmed receiving the recovery email, completing the local reset and signing in with Remember Me. PostgreSQL independently confirmed consumption of the reset token and an active Remember Me session.
+
+## CP-10A · 2026-12-06
+
+GitHub Models is retired according to GitHub. Its configured OpenAI-compatible adapter therefore has no live inference result. The configured Gemini model now returned metadata HTTP 200 and advertises generateContent. The authenticated catalog returned compatible Flash/Flash-Lite candidates. Metadata confirms visibility. Billing and an actual generation request remain unverified. Google config was unchanged and its start redirect was observed. Microsoft OAuth is deferred. Successful Gmail, YouTube and Apify tests were not repeated. [GitHub Models retirement](https://docs.github.com/en/github-models)

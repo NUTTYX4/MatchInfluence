@@ -1,0 +1,89 @@
+{
+  "postgres_revision": [
+    "b2c3d4e5f6a7"
+  ],
+  "is_loopback": true,
+  "creator_total": 221,
+  "by_platform": {
+    "instagram": {
+      "records": 170,
+      "followers_positive": 109,
+      "engagement_available": 170,
+      "price_positive": 0,
+      "pricing_flag": 0,
+      "bio_missing": 67,
+      "profile_url_missing": 0,
+      "platform_id_missing": 170,
+      "niche_tags_missing": 115,
+      "last_scrape_utc": "2026-08-12T17:30:09.235637+00:00",
+      "last_update_utc": "2026-08-12T17:30:09.236153+00:00"
+    },
+    "youtube": {
+      "records": 51,
+      "followers_positive": 51,
+      "engagement_available": 51,
+      "price_positive": 0,
+      "pricing_flag": 0,
+      "bio_missing": 1,
+      "profile_url_missing": 0,
+      "platform_id_missing": 51,
+      "niche_tags_missing": 16,
+      "last_scrape_utc": "2026-08-12T17:27:08.963561+00:00",
+      "last_update_utc": "2026-08-12T17:27:08.964077+00:00"
+    }
+  },
+  "sources": {
+    "youtube_api": 51,
+    "apify": 10,
+    "apify_premium": 160
+  },
+  "unique_niche_tags": 288,
+  "top_niche_tags": {
+    "professional development": 12,
+    "content creation": 9,
+    "entrepreneurship": 9,
+    "fitness": 9,
+    "augmented reality": 7,
+    "virtual reality": 7,
+    "innovation": 7,
+    "nutrition": 6,
+    "entrepreneur": 6,
+    "media": 5,
+    "technology": 5,
+    "author": 5,
+    "project management": 5,
+    "strategic planning": 5,
+    "health": 4,
+    "wellness": 4,
+    "leadership": 4,
+    "health coaching": 3,
+    "xr": 3,
+    "personal development": 3
+  },
+  "duplicate_platform_username_groups": 0,
+  "duplicate_platform_id_groups": 0,
+  "vector_outbox": {},
+  "qa_account": {
+    "verified": true,
+    "active": true,
+    "campaign_count": 0,
+    "unexpired_remember_me": true
+  },
+  "vector_store": {
+    "metadata_record_count": 15,
+    "matched_creator_ids": 0,
+    "creators_missing_vector_id": 221,
+    "orphan_vector_ids": 15,
+    "collection_dimensions": [
+      384
+    ]
+  },
+  "readiness": {
+    "http": 200,
+    "postgres": true,
+    "chroma": true
+  },
+  "anonymous_profile_http": 401,
+  "opt_in_ingestion_disabled": true,
+  "qa_password_available": false
+}

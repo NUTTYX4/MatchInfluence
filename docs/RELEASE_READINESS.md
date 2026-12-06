@@ -22,3 +22,7 @@ Production blockers include historical credential rotation, ChromaDB advisory ex
 Gmail local authentication and real verification passed. The QA account remains the existing account, now verified. Recovery email SMTP acceptance passed. Inbox confirmation, reset and browser session acceptance remain pending. The local Gmail adapter does not change the verified-domain requirement for production Resend.
 
 Recovery receipt, password reset and new-password login with Remember Me are confirmed. Session persistence, logout, invalid-password behavior and OAuth require their acceptance evidence.
+
+## CP-10A · 2026-12-06
+
+CP-10 inventoried 221 existing creators but Chroma contains 15 unmatched vector IDs and zero matching UUIDs. The current application cannot return real creator matches from that index. No creator records have known prices. Persistent campaign currency and saved editing are required before acceptance. The requested five-campaign journey is pending. Microsoft OAuth deferred and Google consent unverified. Existing release security blockers remain open.

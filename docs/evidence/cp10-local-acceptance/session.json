@@ -1,0 +1,85 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/auth/me",
+    "status": 200,
+    "ms": 18
+  },
+  {
+    "check": "Browser reload, protected Settings and verified QA profile",
+    "passed": true
+  },
+  {
+    "method": "POST",
+    "path": "/auth/refresh",
+    "status": 403,
+    "ms": 4
+  },
+  {
+    "method": "POST",
+    "path": "/auth/refresh",
+    "status": 200,
+    "ms": 19
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns?limit=1",
+    "status": 200,
+    "ms": 12
+  },
+  {
+    "method": "GET",
+    "path": "/influencers?limit=1",
+    "status": 200,
+    "ms": 36
+  },
+  {
+    "check": "Existing creator dataset returned",
+    "total": 221
+  },
+  {
+    "method": "GET",
+    "path": "/influencers?platform=unsupported",
+    "status": 422,
+    "ms": 10
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns?limit=0",
+    "status": 422,
+    "ms": 9
+  },
+  {
+    "method": "POST",
+    "path": "/auth/logout",
+    "status": 200,
+    "ms": 10
+  },
+  {
+    "method": "GET",
+    "path": "/auth/me",
+    "status": 401,
+    "ms": 6
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 401
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/auth/me",
+    "status": 200,
+    "ms": 16
+  }
+]

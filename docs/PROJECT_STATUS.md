@@ -43,3 +43,9 @@ Branch `production/frontend-experience`. Baseline `5dacfe30b27c45129703e53b95fa5
 CP-09C verified Gmail SMTP authentication and completed real QA email verification on the existing account. The password reset request has been sent and acceptance continues after the owner completes reset and browser sign-in. OAuth, live CAPTCHA and the configured Gemini model remain open. The completed checkpoint count stays at 2/5 pending the rest of CP-09C.
 
 Real verification, recovery and login with Remember Me have passed. Continue with the remaining browser acceptance and interactive provider tests.
+
+## CP-10A · 2026-12-06
+
+CP-10A inspected the populated store, verified running route inventory and rechecked provider readiness. The live QA session is being exercised. CP-10B cannot verify meaningful matching while zero Creator UUIDs appear in the configured Chroma index. The verified QA account contained zero campaigns at the inventory checkpoint.
+
+CP-10A is verified. The owner approved backup and additive vector repair. CP-10B remains pending meaningful matching and accurate campaign currency; inference approval is conditional on a confirmed free Gemini project.

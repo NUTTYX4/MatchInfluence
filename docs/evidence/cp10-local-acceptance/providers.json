@@ -1,0 +1,22 @@
+{
+  "llm_adapter": "OpenAI-compatible /chat/completions",
+  "github_models_configured": true,
+  "llm_key_present": true,
+  "llm_model_configured": true,
+  "gemini_catalog_http": 200,
+  "gemini_text_candidates": [
+    "models/gemini-flash-latest",
+    "models/gemini-flash-lite-latest",
+    "models/gemini-2.5-flash",
+    "models/gemini-2.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-omni-1.1-flash",
+    "models/gemini-omni-1.2-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-3.7-flash",
+    "models/gemini-3.8-flash"
+  ],
+  "new_inference_calls": 0
+}

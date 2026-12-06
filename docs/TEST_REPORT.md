@@ -198,3 +198,9 @@ The restarted localhost backend passed liveness, PostgreSQL and ChromaDB readine
 The owner completed the live local password recovery and signed in with Remember Me. A read-only database check confirmed both events. python -m pytest -q tests --tb=no passed 27/27 in 20.92 seconds against the separate disposable local PostgreSQL database.
 
 Google and Microsoft OAuth start endpoints returned 302 to the official HTTPS authorities with exact localhost callbacks, S256 PKCE, state and nonce. Consent and provider callbacks remain unverified.
+
+## CP-10A · 2026-12-06
+
+Recovered the reviewed baseline. The running OpenAPI document contains 26 operations. Recorded safe status probes, creator inventory and provider metadata under `docs/evidence/cp10-local-acceptance/`. The isolated PostgreSQL fixture regression passed 27/27 in 20.00 s. The live database was inspected read-only and had 221 creators. See the separate interactive session evidence.
+
+Live CP-10A Chrome session suite passed: verified login, Remember Me, reload and protected Settings, missing-CSRF rejection, refresh rotation, logout, anonymous rejection, one invalid-password 401, and second login. Authenticated campaigns and creator paging returned 200; invalid query values returned 422. See docs/evidence/cp10-local-acceptance/session.json. Reproduce with node scripts/verify_cp10_session.mjs and interactively enter the QA credentials.

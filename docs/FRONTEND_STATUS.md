@@ -49,3 +49,9 @@ Expanded, collapsed and mobile sidebar states passed in Chromium. The moving len
 ## CP-09 local gates follow-up
 
 Removed the delayed sidebar refresh and verified repeatable intermediate route frames. Clarified customer-facing cost-per-engagement and reporting currency copy. The full Chromium CP-08 rerun passed 36 viewport checks with zero console errors before the final wording update. The final sidebar and Settings checks, lint and build passed after the update. [Visual evidence](evidence/frontend/cp09-polish/)
+
+## CP-10A · 2026-12-06
+
+CP-10 confirms the saved Edit Brief action routes to creation and the running API has no update endpoint. Numeric budget display is still driven by a preference without persisted units. These are open functional defects; final visual acceptance depends on populated match runs.
+
+Live Chrome proved reload restoration and protected Settings profile retrieval. The saved campaign workflow and all five campaigns remain open.
