@@ -62,3 +62,21 @@
 - **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/main...production/backend-hardening`
 - **Review Status:** `AWAITING_EXTERNAL_REVIEW`
 - **Unresolved Review Findings:** Awaiting remote CI confirmation + ChatGPT re-review of `CP-03`.
+
+---
+
+## Checkpoint 04 — Final Backend Verification (`CP4-01`–`CP4-07`)
+
+- **Checkpoint Name:** `CP-04: Final Backend Verification & Strengthened Production Smoke`
+- **Base Revision:** `e1924050095f1c7cab624bf788cd8e123f538af6` (`CP-03`)
+- **Task IDs:** `CP4-01`, `CP4-02`, `CP4-03`, `CP4-04`, `CP4-05`, `CP4-06`, `CP4-07`
+- **Summary of Modifications:**
+  - `CP4-01`: Immutable `user_sessions.family_expires_at` absolute ceiling across rotations + throttled 60s `last_activity_at` updates + documented daily cleanup.
+  - `CP4-02`: Aligned `scripts/start.sh` `--forwarded-allow-ips` with `TRUST_ALL_PROXIES`/`TRUSTED_PROXY_IPS`; enforced actual streamed request-body size limit (`413`).
+  - `CP4-03`: Mandatory reCAPTCHA v3 `score`/`action`/`hostname`/`challenge_ts` fields rejecting malformed provider payloads; retryable script loader in `recaptcha.ts`.
+  - `CP4-04`: Alembic `b2c3d4e5f6a7` data migration for legacy Microsoft identities; explicit account linking documented as deferred/unsupported in v3.1 (`409`); verified Microsoft email-verification -> login flow.
+  - `CP4-05`: Recoverable `email_outbox` (`body_text` scrubbed on send + `retry_failed_emails`), enforced `SMTP_USE_TLS=true` in prod, added HTTPS Email API adapter (`EMAIL_TRANSPORT=https_api`).
+  - `CP4-06`: Added `billable_units_used` accounting (YouTube 1 vs 101 quota units; Apify 1 unit) on `IngestionJob`.
+  - `CP4-07`: Strengthened Linux CI with production-mode Docker startup, ChromaDB vector upsert/retrieval across `docker restart`, Postgres `pg_dump`/`psql` backup & restore, `pip-audit`, `npm audit --omit=dev`, and container metrics.
+- **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/main...production/backend-hardening`
+- **Review Status:** `AWAITING_EXTERNAL_REVIEW`

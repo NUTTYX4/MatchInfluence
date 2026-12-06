@@ -1,7 +1,7 @@
 import logging
 import secrets
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Optional
 
 import jwt
@@ -174,10 +174,14 @@ async def _issue_session_cookies(
     user: User,
     remember_me: bool = False,
     family_id: Optional[uuid.UUID] = None,
+    family_expires_at: Optional[datetime] = None,
 ) -> UserSession:
     now = utcnow()
     ttl_days = settings.REMEMBER_ME_EXPIRE_DAYS if remember_me else settings.REFRESH_TOKEN_EXPIRE_DAYS
-    expires_at = now + timedelta(days=ttl_days)
+    proposed_exp = now + timedelta(days=ttl_days)
+    effective_family_exp = family_expires_at or proposed_exp
+    expires_at = min(proposed_exp, effective_family_exp)
+    remaining_seconds = max(1, int((expires_at - now).total_seconds()))
     raw_refresh = generate_opaque_token(32)
     csrf_token = generate_opaque_token(24)
 
@@ -188,6 +192,7 @@ async def _issue_session_cookies(
         refresh_token_hash=hash_token(raw_refresh),
         is_remember_me=remember_me,
         expires_at=expires_at,
+        family_expires_at=effective_family_exp,
         last_activity_at=now,
         user_agent=(request.headers.get("user-agent") or "")[:512] or None,
         ip_address=client_ip(request)[:64],
@@ -201,7 +206,7 @@ async def _issue_session_cookies(
         access_token=access_token,
         refresh_token=raw_refresh,
         csrf_token=csrf_token,
-        refresh_max_age=ttl_days * 24 * 60 * 60,
+        refresh_max_age=remaining_seconds,
     )
     return session
 
@@ -552,7 +557,7 @@ async def refresh_session(
             detail="Session revoked due to token reuse. Please sign in again.",
         )
 
-    if session.expires_at <= now or is_session_idle_expired(session, now):
+    if session.expires_at <= now or session.family_expires_at <= now or is_session_idle_expired(session, now):
         session.revoked_at = now
         await db.commit()
         clear_auth_cookies(response)
@@ -573,6 +578,7 @@ async def refresh_session(
         user=user,
         remember_me=session.is_remember_me,
         family_id=session.family_id,
+        family_expires_at=session.family_expires_at,
     )
     session.revoked_at = now
     session.replaced_by_session_id = new_session.id

@@ -48,6 +48,7 @@ class UserSession(Base):
     refresh_token_hash = Column(String(64), unique=True, nullable=False, index=True)
     is_remember_me = Column(Boolean, nullable=False, default=False, server_default="false")
     expires_at = Column(DateTime(timezone=True), nullable=False)
+    family_expires_at = Column(DateTime(timezone=True), nullable=False)
     last_activity_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
     revoked_at = Column(DateTime(timezone=True), nullable=True)
     replaced_by_session_id = Column(UUID(as_uuid=True), nullable=True)

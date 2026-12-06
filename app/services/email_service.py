@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from typing import Awaitable, Callable, Optional
 
+import httpx
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -18,7 +20,7 @@ _test_email_sink: Optional[Callable[[str, str, str, dict], Awaitable[None]]] = N
 
 
 def set_test_email_sink(sink: Optional[Callable[[str, str, str, dict], Awaitable[None]]]) -> None:
-    """Register an async sink for automated tests so emails are captured without SMTP."""
+    """Register an async sink for automated tests so emails are captured without external calls."""
     global _test_email_sink
     _test_email_sink = sink
 
@@ -45,6 +47,61 @@ def _send_smtp_sync(to_email: str, subject: str, body: str) -> None:
         server.send_message(msg)
 
 
+async def _send_https_api(to_email: str, subject: str, body: str) -> None:
+    """
+    Transactional HTTPS Email API adapter (CP4-05) for platforms where outbound SMTP
+    is restricted. Compatible with Resend/Postmark-style JSON email endpoints.
+    """
+    if not settings.EMAIL_API_URL or not settings.EMAIL_API_KEY:
+        raise RuntimeError("EMAIL_API_URL and EMAIL_API_KEY are required for https_api transport.")
+    headers = {
+        "Authorization": f"Bearer {settings.EMAIL_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "from": settings.SMTP_FROM_EMAIL,
+        "to": [to_email],
+        "subject": subject,
+        "text": body,
+    }
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as client:
+        resp = await client.post(settings.EMAIL_API_URL, headers=headers, json=payload)
+        resp.raise_for_status()
+
+
+async def _deliver_via_configured_transport(to_email: str, subject: str, body: str, metadata: dict) -> tuple[bool, int, Optional[str]]:
+    if _test_email_sink is not None:
+        try:
+            await _test_email_sink(to_email, subject, body, metadata)
+            return True, 1, None
+        except Exception as exc:
+            return False, 1, str(exc)
+
+    transport = (settings.EMAIL_TRANSPORT or "smtp").strip().lower()
+    if transport == "https_api":
+        if not settings.EMAIL_API_URL or not settings.EMAIL_API_KEY:
+            return False, 0, "EMAIL_API_URL or EMAIL_API_KEY not configured."
+    else:
+        if not settings.SMTP_HOST:
+            return False, 0, "SMTP_HOST is not configured."
+
+    max_attempts = max(1, settings.EMAIL_MAX_RETRIES + 1)
+    last_err = ""
+    for attempt in range(1, max_attempts + 1):
+        try:
+            if transport == "https_api":
+                await _send_https_api(to_email, subject, body)
+            else:
+                await asyncio.to_thread(_send_smtp_sync, to_email, subject, body)
+            return True, attempt, None
+        except Exception as exc:
+            last_err = str(exc)
+            logger.warning("Email delivery attempt %d/%d (%s) failed: %s", attempt, max_attempts, transport, exc)
+            if attempt < max_attempts:
+                await asyncio.sleep(min(2 ** (attempt - 1), 4))
+    return False, max_attempts, last_err
+
+
 async def send_transactional_email(
     to_email: str,
     subject: str,
@@ -54,9 +111,9 @@ async def send_transactional_email(
     db: Optional[AsyncSession] = None,
 ) -> bool:
     """
-    Deliver transactional email with strict TLS validation, bounded retries,
-    and persistent EmailOutbox tracking. Never reports success when delivery fails
-    and never logs raw tokens.
+    Deliver transactional email with recoverable EmailOutbox persistence (CP4-05).
+    `body_text` is persisted ONLY while pending/failed so failed deliveries can be
+    retried via `retry_failed_emails()`, and is cleared immediately once sent.
     """
     outbox_row: Optional[EmailOutbox] = None
     if db is not None:
@@ -66,6 +123,7 @@ async def send_transactional_email(
             recipient_email=to_email,
             email_kind=email_kind,
             subject=subject[:255],
+            body_text=body,
             status="pending",
             attempts=0,
             created_at=now,
@@ -74,46 +132,50 @@ async def send_transactional_email(
         db.add(outbox_row)
         await db.commit()
 
-    async def _record_outcome(sent: bool, attempts: int, err: Optional[str]) -> bool:
-        if db is not None and outbox_row is not None:
-            outbox_row.status = "sent" if sent else "failed"
-            outbox_row.attempts = attempts
-            outbox_row.last_error = err[:1000] if err else None
-            outbox_row.updated_at = _utcnow()
-            await db.commit()
-        return sent
+    sent, attempts, err = await _deliver_via_configured_transport(to_email, subject, body, metadata or {})
 
-    if _test_email_sink is not None:
-        try:
-            await _test_email_sink(to_email, subject, body, metadata or {})
-            return await _record_outcome(True, 1, None)
-        except Exception as exc:
-            logger.error("Test email sink failed for '%s': %s", email_kind, exc)
-            return await _record_outcome(False, 1, str(exc))
+    if db is not None and outbox_row is not None:
+        outbox_row.status = "sent" if sent else "failed"
+        outbox_row.attempts = (outbox_row.attempts or 0) + attempts
+        outbox_row.last_error = err[:1000] if err else None
+        if sent:
+            outbox_row.body_text = None  # Scrub sensitive link/body once delivered
+        outbox_row.updated_at = _utcnow()
+        await db.commit()
 
-    if not settings.SMTP_HOST:
-        err = "SMTP_HOST is not configured."
-        if settings.is_production:
-            logger.error("Transactional email '%s' failed: %s", email_kind, err)
+    return sent
+
+
+async def retry_failed_emails(db: AsyncSession, limit: int = 25) -> dict:
+    """Recoverable outbox worker: retries pending/failed emails that still have body_text."""
+    res = await db.execute(
+        select(EmailOutbox)
+        .where(EmailOutbox.status.in_(["pending", "failed"]), EmailOutbox.body_text.is_not(None))
+        .order_by(EmailOutbox.updated_at.asc())
+        .limit(limit)
+    )
+    rows = res.scalars().all()
+    sent_count = 0
+    failed_count = 0
+
+    for row in rows:
+        ok, attempts, err = await _deliver_via_configured_transport(
+            row.recipient_email, row.subject, row.body_text or "", {"kind": row.email_kind, "retry": True}
+        )
+        row.attempts = (row.attempts or 0) + attempts
+        row.updated_at = _utcnow()
+        if ok:
+            row.status = "sent"
+            row.last_error = None
+            row.body_text = None
+            sent_count += 1
         else:
-            logger.warning("Transactional email '%s' not sent (non-production): %s", email_kind, err)
-        return await _record_outcome(False, 0, err)
+            row.status = "failed"
+            row.last_error = err[:1000] if err else None
+            failed_count += 1
+        await db.commit()
 
-    max_attempts = max(1, settings.EMAIL_MAX_RETRIES + 1)
-    last_err = ""
-    for attempt in range(1, max_attempts + 1):
-        try:
-            await asyncio.to_thread(_send_smtp_sync, to_email, subject, body)
-            logger.info("Transactional email '%s' delivered (attempt %d).", email_kind, attempt)
-            return await _record_outcome(True, attempt, None)
-        except Exception as exc:
-            last_err = str(exc)
-            logger.warning("SMTP delivery attempt %d/%d failed for '%s': %s", attempt, max_attempts, email_kind, exc)
-            if attempt < max_attempts:
-                await asyncio.sleep(min(2 ** (attempt - 1), 4))
-
-    logger.error("Transactional email '%s' failed after %d attempts.", email_kind, max_attempts)
-    return await _record_outcome(False, max_attempts, last_err)
+    return {"processed": len(rows), "sent": sent_count, "failed": failed_count}
 
 
 async def send_password_reset_email(

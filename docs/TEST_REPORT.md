@@ -66,6 +66,17 @@
   - `docker-build-and-smoke` (multi-stage CPU-only Linux image build, non-root `uid 10001` verified, LF `scripts/start.sh` verified, in-container Alembic migrations against Postgres 16, `/health/live`, `/health/ready` `"status":"ready"`, SPA `/` HTML, ChromaDB volume write & persistence across `docker restart`, graceful `docker stop`): **PASSED (`success`)**
 - **Overall Conclusion:** **`success`** (duration ~4m19s)
 
+### Run 006 — Local `CP-04` Final Backend Verification Suite (2026-12-06)
+- **Tested Revision:** `CP-04` working tree on `production/backend-hardening` (based on `e192405`)
+- **Environment:** Windows 11, Python 3.11.9 (`.venv`), PostgreSQL 16 (`matchinfluence_test_ci`), temporary ChromaDB, Node v24.17.0
+- **Executed Commands & Outcomes:**
+  1. `.\.venv\Scripts\pytest.exe -v`
+     - **Passed:** `27` | **Failed:** `0` | **Skipped:** `0` | **Duration:** `20.76s`
+     - **Evidence:** `docs/evidence/pytest_cp04_run.txt` (machine paths redacted)
+     - **New Coverage (`tests/test_cp04_final_verification.py`):** `CP4-01` absolute session-family expiry & throttled idle activity update, `CP4-02` untrusted `X-Forwarded-For` rate-limit protection & chunked streamed body `413`, `CP4-03` mandatory reCAPTCHA v3 fields rejecting malformed responses, `CP4-04` unverified Microsoft user verification -> authenticated login, `CP4-05` recoverable `email_outbox` retry + body scrubbing + HTTPS Email API adapter, `CP4-06` billable provider unit accounting (`103` units).
+  2. `cd frontend-ui && npm run lint && npm run build && npm audit --omit=dev`
+     - **Result:** **PASSED** (`oxlint` 0 warnings/0 errors, `vite build` `524ms`, `0 vulnerabilities`).
+
 ---
 
 ## External Provider Live Verification Matrix (Company Credentials Required)

@@ -50,8 +50,10 @@ export function loadRecaptchaV3(siteKey: string): Promise<void> {
     script.dataset.recaptchaV3 = 'true';
     script.onload = () => resolve();
     script.onerror = () => {
+      script.remove();
       loadPromise = null;
-      reject(new Error('Failed to load Google reCAPTCHA v3 script. Please check network or ad-blocker settings.'));
+      loadedSiteKey = null;
+      reject(new Error('Failed to load Google reCAPTCHA v3 script. Please check network or ad-blocker settings and retry.'));
     };
     document.head.appendChild(script);
   });

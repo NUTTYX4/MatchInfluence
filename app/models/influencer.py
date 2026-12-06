@@ -128,6 +128,7 @@ class IngestionJob(Base):
     status = Column(String(20), nullable=False, default="running", index=True)  # running | completed | failed | skipped
     profiles_attempted = Column(Integer, nullable=False, default=0)
     provider_requests_made = Column(Integer, nullable=False, default=0, server_default="0")
+    billable_units_used = Column(Integer, nullable=False, default=0, server_default="0")
     profiles_refreshed = Column(Integer, nullable=False, default=0)
     profiles_discovered = Column(Integer, nullable=False, default=0)
     profiles_failed = Column(Integer, nullable=False, default=0)
@@ -137,7 +138,7 @@ class IngestionJob(Base):
 
 
 class EmailOutbox(Base):
-    """Persistent delivery tracking for transactional emails (verification & password recovery)."""
+    """Recoverable transactional email outbox + delivery audit state (CP4-05)."""
 
     __tablename__ = "email_outbox"
 
@@ -145,6 +146,7 @@ class EmailOutbox(Base):
     recipient_email = Column(String(255), nullable=False, index=True)
     email_kind = Column(String(32), nullable=False)  # email_verification | password_reset
     subject = Column(String(255), nullable=False)
+    body_text = Column(Text, nullable=True)  # Stored only while pending/failed; cleared once sent
     status = Column(String(20), nullable=False, default="pending", index=True)  # pending | sent | failed
     attempts = Column(Integer, nullable=False, default=0)
     last_error = Column(Text, nullable=True)

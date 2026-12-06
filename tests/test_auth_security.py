@@ -247,8 +247,20 @@ async def test_recaptcha_verification_and_rate_limiting(client: AsyncClient):
         )
         assert bad.status_code == 400
 
-    # Valid verification passes
-    with patch("app.core.security.httpx.AsyncClient", return_value=_mock_client_factory({"success": True, "score": 0.9})):
+    # Valid verification passes (includes mandatory reCAPTCHA v3 fields)
+    now_iso = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    with patch(
+        "app.core.security.httpx.AsyncClient",
+        return_value=_mock_client_factory(
+            {
+                "success": True,
+                "score": 0.9,
+                "action": "register",
+                "hostname": "localhost",
+                "challenge_ts": now_iso,
+            }
+        ),
+    ):
         good = await client.post(
             "/auth/register",
             json={

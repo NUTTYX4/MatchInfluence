@@ -1,0 +1,40 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.5, pluggy-1.7.0 -- <REPO_ROOT>\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <REPO_ROOT>
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0, asyncio-0.26.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 27 items
+
+tests/test_auth_security.py::test_registration_verification_login_logout_and_security_headers PASSED [  3%]
+tests/test_auth_security.py::test_legacy_bcrypt_transparent_upgrade_to_argon2id PASSED [  7%]
+tests/test_auth_security.py::test_refresh_token_rotation_and_reuse_family_revocation PASSED [ 11%]
+tests/test_auth_security.py::test_password_recovery_generic_expiry_reuse_and_session_revocation PASSED [ 14%]
+tests/test_auth_security.py::test_recaptcha_verification_and_rate_limiting PASSED [ 18%]
+tests/test_auth_security.py::test_google_and_microsoft_oidc_flows_and_validation PASSED [ 22%]
+tests/test_auth_security.py::test_authorization_cross_user_isolation_and_protected_ingestion PASSED [ 25%]
+tests/test_cp03_remediations.py::test_ext03_production_config_enforcement PASSED [ 29%]
+tests/test_cp03_remediations.py::test_ext02_recaptcha_v3_action_hostname_freshness_and_public_config PASSED [ 33%]
+tests/test_cp03_remediations.py::test_ext04_concurrent_refresh_and_recovery_atomicity_and_idle_timeout PASSED [ 37%]
+tests/test_cp03_remediations.py::test_ext05_oidc_disabled_cancelled_unverified_preferred_username_and_no_silent_link PASSED [ 40%]
+tests/test_cp03_remediations.py::test_ext06_bounded_rate_limiter_proxy_ip_and_request_size PASSED [ 44%]
+tests/test_cp03_remediations.py::test_ext07_email_outbox_tracks_delivery_failure_and_invalidates_prior_tokens PASSED [ 48%]
+tests/test_cp03_remediations.py::test_ext08_dedicated_advisory_lock_prevents_overlap_and_counts_retries PASSED [ 51%]
+tests/test_cp04_final_verification.py::test_cp4_01_absolute_family_expiry_and_idle_activity_update PASSED [ 55%]
+tests/test_cp04_final_verification.py::test_cp4_02_streamed_body_limit_and_untrusted_proxy_rate_limit PASSED [ 59%]
+tests/test_cp04_final_verification.py::test_cp4_03_recaptcha_v3_rejects_malformed_missing_fields PASSED [ 62%]
+tests/test_cp04_final_verification.py::test_cp4_04_microsoft_unverified_user_verifies_then_authenticates PASSED [ 66%]
+tests/test_cp04_final_verification.py::test_cp4_05_recoverable_email_outbox_and_https_api_adapter PASSED [ 70%]
+tests/test_cp04_final_verification.py::test_cp4_06_billable_provider_units_accounting PASSED [ 74%]
+tests/test_database_and_vectors.py::test_config_precedence_and_production_startup_validation PASSED [ 77%]
+tests/test_database_and_vectors.py::test_embedding_validation_rejects_zero_and_wrong_dimension PASSED [ 81%]
+tests/test_database_and_vectors.py::test_platform_scoped_identity_and_price_preservation PASSED [ 85%]
+tests/test_database_and_vectors.py::test_vector_outbox_failure_reconciliation_and_rebuild PASSED [ 88%]
+tests/test_matching_ai_and_jobs.py::test_scoring_mathematics_budget_reach_and_missing_data PASSED [ 92%]
+tests/test_matching_ai_and_jobs.py::test_matching_empty_db_idempotency_analytics_dedup_and_llm_resilience PASSED [ 96%]
+tests/test_matching_ai_and_jobs.py::test_bounded_background_ingestion_disabled_by_default_and_caps PASSED [100%]
+
+============================= 27 passed in 20.76s =============================
+

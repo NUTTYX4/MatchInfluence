@@ -99,10 +99,11 @@ app.add_middleware(
 
 @app.middleware("http")
 async def request_size_limit_middleware(request: Request, call_next):
+    max_bytes = settings.MAX_REQUEST_BODY_BYTES
     content_length = request.headers.get("content-length")
     if content_length:
         try:
-            if int(content_length) > settings.MAX_REQUEST_BODY_BYTES:
+            if int(content_length) > max_bytes:
                 return JSONResponse(
                     status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                     content={"detail": "Request payload exceeds maximum allowed size."},
@@ -112,6 +113,25 @@ async def request_size_limit_middleware(request: Request, call_next):
                 status_code=status.HTTP_400_BAD_REQUEST,
                 content={"detail": "Invalid Content-Length header."},
             )
+
+    # CP4-02: Also enforce actual streamed body size (handles chunked transfer encoding without Content-Length)
+    if request.method in {"POST", "PUT", "PATCH"}:
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > max_bytes:
+                return JSONResponse(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    content={"detail": "Request payload exceeds maximum allowed size."},
+                )
+        body_bytes = bytes(body)
+
+        async def _replay_receive():
+            return {"type": "http.request", "body": body_bytes, "more_body": False}
+
+        request._receive = _replay_receive  # type: ignore[attr-defined]
+        request._body = body_bytes  # type: ignore[attr-defined]
+
     return await call_next(request)
 
 

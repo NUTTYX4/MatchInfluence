@@ -357,34 +357,49 @@ async def verify_recaptcha_token(
             resp.raise_for_status()
             data = resp.json()
 
-        if not data.get("success", False):
+        if not isinstance(data, dict) or data.get("success") is not True:
             return False
 
-        score = data.get("score")
-        if score is not None and float(score) < settings.RECAPTCHA_MIN_SCORE:
+        # CP4-03: Mandatory reCAPTCHA v3 fields — reject malformed responses missing score/action/hostname/challenge_ts
+        raw_score = data.get("score")
+        if raw_score is None:
+            logger.warning("reCAPTCHA v3 response missing mandatory 'score' field.")
+            return False
+        try:
+            score = float(raw_score)
+        except (TypeError, ValueError):
+            return False
+        if score < settings.RECAPTCHA_MIN_SCORE:
             logger.warning("reCAPTCHA rejected due to low score: %s", score)
             return False
 
-        if expected_action and data.get("action") and data.get("action") != expected_action:
-            logger.warning("reCAPTCHA action mismatch: expected=%s got=%s", expected_action, data.get("action"))
-            return False
+        if expected_action:
+            returned_action = data.get("action")
+            if not returned_action or returned_action != expected_action:
+                logger.warning("reCAPTCHA action mismatch or missing: expected=%s got=%s", expected_action, returned_action)
+                return False
 
         hostname = (data.get("hostname") or "").strip().lower()
         allowed_hosts = settings.recaptcha_allowed_hostnames_list
-        if hostname and allowed_hosts and hostname not in allowed_hosts:
+        if not hostname:
+            logger.warning("reCAPTCHA v3 response missing mandatory 'hostname' field.")
+            return False
+        if allowed_hosts and hostname not in allowed_hosts:
             logger.warning("reCAPTCHA hostname mismatch: %s not in %s", hostname, allowed_hosts)
             return False
 
         challenge_ts = data.get("challenge_ts")
-        if challenge_ts:
-            try:
-                ts_dt = datetime.fromisoformat(str(challenge_ts).replace("Z", "+00:00"))
-                age_seconds = (utcnow() - ts_dt).total_seconds()
-                if age_seconds > settings.RECAPTCHA_MAX_AGE_SECONDS or age_seconds < -30:
-                    logger.warning("reCAPTCHA token failed freshness check (age=%.1fs)", age_seconds)
-                    return False
-            except ValueError:
+        if not challenge_ts:
+            logger.warning("reCAPTCHA v3 response missing mandatory 'challenge_ts' field.")
+            return False
+        try:
+            ts_dt = datetime.fromisoformat(str(challenge_ts).replace("Z", "+00:00"))
+            age_seconds = (utcnow() - ts_dt).total_seconds()
+            if age_seconds > settings.RECAPTCHA_MAX_AGE_SECONDS or age_seconds < -30:
+                logger.warning("reCAPTCHA token failed freshness check (age=%.1fs)", age_seconds)
                 return False
+        except ValueError:
+            return False
 
         return True
     except Exception as exc:
@@ -473,6 +488,7 @@ async def get_current_user(
             UserSession.user_id == user_id,
             UserSession.revoked_at.is_(None),
             UserSession.expires_at > now,
+            UserSession.family_expires_at > now,
         )
     )
     active_session = session_result.scalar_one_or_none()
@@ -481,6 +497,14 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session is no longer active.",
         )
+
+    # CP4-01: Update idle activity timestamp (throttled to 60s to avoid write amplification)
+    last_act = active_session.last_activity_at or active_session.created_at
+    if last_act.tzinfo is None:
+        last_act = last_act.replace(tzinfo=timezone.utc)
+    if (now - last_act) >= timedelta(seconds=60):
+        active_session.last_activity_at = now
+        await db.commit()
 
     user_result = await db.execute(select(User).where(User.id == user_id, User.is_active.is_(True)))
     user = user_result.scalar_one_or_none()

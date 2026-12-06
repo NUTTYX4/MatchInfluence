@@ -153,6 +153,12 @@ async def run_bounded_ingestion_batch(
                         return False
 
                     job.provider_requests_made += 1
+                    # CP4-06: Account for provider-specific billable units (YouTube search=100 vs channel=1; Apify=1)
+                    if platform == "youtube":
+                        unit_cost = 1 if (target.startswith("UC") and len(target) == 24) else 101
+                    else:
+                        unit_cost = 1
+                    job.billable_units_used = (job.billable_units_used or 0) + unit_cost
                     try:
                         await asyncio.wait_for(
                             executor(db, target, platform, is_refresh),
@@ -209,6 +215,7 @@ async def run_bounded_ingestion_batch(
                 "job_id": str(job.id),
                 "attempted": job.profiles_attempted,
                 "provider_requests_made": job.provider_requests_made,
+                "billable_units_used": job.billable_units_used,
                 "refreshed": job.profiles_refreshed,
                 "discovered": job.profiles_discovered,
                 "failed": job.profiles_failed,

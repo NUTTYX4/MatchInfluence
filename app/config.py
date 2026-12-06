@@ -95,13 +95,16 @@ class Settings(BaseSettings):
     MICROSOFT_REDIRECT_URI: str = "http://localhost:8000/auth/oauth/microsoft/callback"
     ALLOW_VERIFIED_EMAIL_AUTO_LINK: bool = False
 
-    # --- Transactional Email (EXT-07) ---
+    # --- Transactional Email (EXT-07 / CP4-05) ---
+    EMAIL_TRANSPORT: str = "smtp"  # smtp | https_api
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = "no-reply@matchinfluence.local"
     SMTP_USE_TLS: bool = True
+    EMAIL_API_URL: str = ""  # Optional HTTPS transactional API endpoint (e.g., Resend/Postmark)
+    EMAIL_API_KEY: str = ""
     EMAIL_MAX_RETRIES: int = 2
 
     # --- AI & LLM Services ---
@@ -233,11 +236,18 @@ class Settings(BaseSettings):
         if not self.RATE_LIMIT_ENABLED:
             errors.append("RATE_LIMIT_ENABLED must be True in production.")
 
-        # 4. Email verification & Transactional Email
+        # 4. Email verification & Transactional Email (CP4-05: enforce TLS on SMTP or HTTPS API)
         if not self.REQUIRE_EMAIL_VERIFICATION:
             errors.append("REQUIRE_EMAIL_VERIFICATION must be True in production.")
-        if not self.SMTP_HOST:
-            errors.append("SMTP_HOST must be configured in production.")
+        transport = (self.EMAIL_TRANSPORT or "smtp").strip().lower()
+        if transport == "https_api":
+            if not self.EMAIL_API_URL.startswith("https://") or not self.EMAIL_API_KEY:
+                errors.append("EMAIL_API_URL (https://) and EMAIL_API_KEY are required when EMAIL_TRANSPORT=https_api.")
+        else:
+            if not self.SMTP_HOST:
+                errors.append("SMTP_HOST must be configured in production.")
+            if not self.SMTP_USE_TLS:
+                errors.append("SMTP_USE_TLS must be True in production.")
         if not self.SMTP_FROM_EMAIL or self.SMTP_FROM_EMAIL.endswith((".local", "@example.com")):
             errors.append("SMTP_FROM_EMAIL must use a verified production sender domain.")
 

@@ -55,3 +55,9 @@
   - `EXT-10` — Expanded verification evidence (concurrent refresh/recovery tests, existing-data migration test, browser E2E auth test with mocked providers, dependency vulnerability scans, real benchmarks).
   - `EXT-11` — Documentation & skill inventory reconciliation (29 skills count, supersede/remove outdated `PROJECT_STATE.md`, exact commit hashes, status taxonomy, redact local paths from evidence).
 - **Status:** `IN_REMEDIATION` (`CP-03` in progress).
+
+### External Review #2 — `CP-03` (`2f83a7b253423651c6343ebaae433675a66fbd44`) — 2026-12-06
+- **Reviewer:** ChatGPT (Independent External Technical Review)
+- **Reviewed Commit:** `2f83a7b253423651c6343ebaae433675a66fbd44`
+- **Assessment:** Confirmed substantial remediation progress and passing backend/frontend CI; requested final verification of Docker CI run `47617296798` (subsequently confirmed `success`) plus targeted hardening items `CP4-01`–`CP4-07` for `CP-04`.
+- **Status:** Remediated in `CP-04` (`CP4-01`–`CP4-07`); awaiting final external backend approval review.
