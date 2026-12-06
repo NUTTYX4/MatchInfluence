@@ -446,6 +446,32 @@ async def test_supabase_supavisor_identity_parsing_and_role_separation(monkeypat
         )
 
 
+def test_staging_target_validation_rejects_ambiguous_endpoints():
+    from engineering.deployment import init_supabase_staging as supa_init
+
+    ref = "kwvvccntkfwksfzekjem"
+    pooler = "aws-0-ap-southeast-2.pooler.supabase.com"
+    validate = supa_init._validate_target_url
+    validate(f"postgresql+asyncpg://postgres.{ref}:test@{pooler}:5432/postgres", expected_ref=ref, allow_local=False)
+    validate(f"postgresql://mi_runtime:test@db.{ref}.supabase.co:5432/postgres", expected_ref=ref, allow_local=False)
+    validate("postgresql://postgres:test@127.0.0.1:5432/rehearsal", expected_ref="", allow_local=True)
+
+    invalid = [
+        f"postgresql://postgres.{ref}:test@unrelated.example.com:5432/postgres",
+        f"postgresql://postgres.{ref}:test@{pooler}:6543/postgres",
+        f"postgresql://postgres.{ref}:test@{pooler}:5432/other",
+        f"postgresql://postgres.{ref}:test@{pooler}:5432/postgres?host=unrelated.example.com",
+        f"postgresql://postgres.otherproject123:test@db.{ref}.supabase.co:5432/postgres",
+        f"postgresql://postgres.{ref}:test@db.otherproject123.supabase.co:5432/postgres",
+        f"postgresql://postgres:test@{pooler}:5432/postgres",
+    ]
+    for url in invalid:
+        with pytest.raises(RuntimeError):
+            validate(url, expected_ref=ref, allow_local=False)
+    with pytest.raises(RuntimeError):
+        validate("postgresql://postgres:test@localhost:5432/rehearsal?host=unrelated.example.com", expected_ref="", allow_local=True)
+
+
 @pytest.mark.asyncio
 async def test_runtime_permission_probe_is_nondestructive_even_if_misconfigured():
     from engineering.deployment import init_supabase_staging as supa_init
