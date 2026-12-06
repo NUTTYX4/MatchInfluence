@@ -19,20 +19,8 @@ FROM python:3.11-slim AS model-fetcher
 WORKDIR /artifacts
 COPY model_artifacts/all-MiniLM-L6-v2-onnx/manifest.json ./manifest.json
 COPY model_artifacts/all-MiniLM-L6-v2-onnx/LICENSE_NOTICE.txt ./LICENSE_NOTICE.txt
-RUN python -c "\
-import hashlib, json, urllib.request; \
-from pathlib import Path; \
-m = json.loads(Path('manifest.json').read_text(encoding='utf-8')); \
-base = m['source_base_url'].rstrip('/'); \
-for local_name, remote_path in m['files'].items(): \
-    url = f'{base}/{remote_path}'; \
-    print(f'Downloading {url} -> {local_name}'); \
-    urllib.request.urlretrieve(url, local_name); \
-    h = hashlib.sha256(Path(local_name).read_bytes()).hexdigest(); \
-    exp = m['sha256'][local_name]; \
-    assert h == exp, f'SHA256 mismatch for {local_name}: {h} != {exp}'; \
-    print(f'Verified {local_name}: {h}'); \
-"
+COPY engineering/deployment/fetch_onnx_artifacts.py /tmp/fetch_onnx_artifacts.py
+RUN python /tmp/fetch_onnx_artifacts.py /artifacts && rm -f /tmp/fetch_onnx_artifacts.py
 
 # Stage 3: Lean Production FastAPI Runtime (ONNX FP32 + pgvector)
 FROM python:3.11-slim AS runtime
