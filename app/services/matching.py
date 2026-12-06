@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import logging
 import uuid
@@ -12,30 +13,59 @@ from app.models.campaign import Campaign, MatchResult, MatchRun
 from app.models.influencer import Influencer
 from app.services.ai import AIEngine
 from app.services.llm import generate_explanations
+from app.services.relevance import profile_relevance
 from app.services.scoring import ScoringEngine
 
 logger = logging.getLogger(__name__)
 
 
+def campaign_query(campaign: Campaign) -> str:
+    return f"Niche: {campaign.niche}. Audience: {campaign.audience}."
+
+
+def _profile_explanation(candidate: dict, campaign: Campaign, platforms: set[str]) -> str:
+    creator = candidate["inf"]
+    terms = candidate["topics"]
+    points = [
+        f"Campaign terms found in the profile: {', '.join(terms)}."
+        if terms else "Profile text is semantically similar to the confirmed campaign niche."
+    ]
+    if creator.platform.lower() in platforms:
+        platform_type = "required" if campaign.platform_mode == "required" else "preferred"
+        points.append(f"Listed on a {platform_type} platform.")
+    if creator.follower_count > 0:
+        points.append(f"Recorded audience size: {creator.follower_count:,} followers or subscribers.")
+    if not candidate["pricing_available"]:
+        points.append("Creator pricing is unavailable.")
+    elif candidate["budget_fit"] is None:
+        points.append("No comparable price in the campaign currency.")
+    if campaign.location:
+        points.append("Geographic suitability is unverified.")
+    return " ".join(points)
+
+
 def _serialize_match_result(mr: MatchResult, inf: Influencer) -> dict:
+    engagement_known = bool(inf.engagement_sample_size and mr.engagement_available)
+    authenticity_known = engagement_known or (inf.follower_count > 0 and inf.following_count > 0)
     return {
         "rank": mr.rank,
         "influencer_id": str(inf.id),
         "username": inf.username,
         "platform": inf.platform,
         "follower_count": inf.follower_count,
-        "engagement_rate": inf.engagement_rate,
+        "engagement_rate": inf.engagement_rate if engagement_known else None,
         "composite_score": int(round(mr.composite_score)),
         "semantic_score": int(round(mr.semantic_score)) if mr.semantic_score is not None else 0,
-        "authenticity_score": int(round(mr.authenticity_score)) if mr.authenticity_score is not None else 0,
-        "cpe": mr.cpe,
+        "authenticity_score": int(round(mr.authenticity_score)) if authenticity_known and mr.authenticity_score is not None else None,
+        "cpe": mr.cpe if engagement_known else None,
         "price_per_post": inf.price_per_post if mr.pricing_available else None,
         "price_currency": inf.price_currency if mr.pricing_available else None,
         "budget_fit": mr.budget_fit,
         "reach_fit": mr.reach_fit,
         "pricing_available": bool(mr.pricing_available),
-        "engagement_available": bool(mr.engagement_available),
+        "engagement_available": engagement_known,
         "explanation": mr.explanation,
+        "explanation_source": mr.explanation_source,
     }
 
 
@@ -67,8 +97,8 @@ class MatchingOrchestrator:
 
         # Idempotency check
         idempotency_key: Optional[str] = getattr(request, "idempotency_key", None)
-        if idempotency_key and db_campaign.revision > 1:
-            idempotency_key = hashlib.sha256(f"{db_campaign.revision}:{idempotency_key}".encode()).hexdigest()
+        if idempotency_key:
+            idempotency_key = hashlib.sha256(f"cp11:{db_campaign.revision}:{idempotency_key}".encode()).hexdigest()
         if idempotency_key:
             existing_run_res = await db.execute(
                 select(MatchRun)
@@ -88,9 +118,7 @@ class MatchingOrchestrator:
                     if r.influencer is not None
                 ]
 
-        brief_text = f"Niche: {db_campaign.niche}. Audience: {db_campaign.audience}."
-        if db_campaign.brief_text:
-            brief_text += f" Context: {db_campaign.brief_text}."
+        brief_text = campaign_query(db_campaign)
         col = get_chroma_collection()
         total_vectors = col.count()
 
@@ -109,26 +137,27 @@ class MatchingOrchestrator:
             await db.commit()
             return match_run.id, []
 
-        query_vector = await AIEngine.get_embedding(brief_text)
+        niche_vector, query_vector = await asyncio.gather(
+            AIEngine.get_embedding(db_campaign.niche), AIEngine.get_embedding(brief_text),
+        )
         selected_platforms = set(db_campaign.platforms or [])
         fetch_k = min(total_vectors, max(request.num_results * 4, 64))
         options = {}
-        if selected_platforms:
+        if selected_platforms and db_campaign.platform_mode == "required":
             options["where"] = {"platform": {"$in": sorted(
                 selected_platforms | {p.title() for p in selected_platforms} |
                 {"YouTube" for p in selected_platforms if p == "youtube"}
             )}}
-        if db_campaign.platform_mode == "preferred":
-            preferred = col.query(query_embeddings=[query_vector], n_results=fetch_k, **options)
-            chroma_results = col.query(query_embeddings=[query_vector], n_results=fetch_k)
-            combined = dict(zip(chroma_results["ids"][0], chroma_results["distances"][0]))
-            combined.update(zip(preferred["ids"][0], preferred["distances"][0]))
-            chroma_results = {"ids": [list(combined)], "distances": [list(combined.values())]}
-        else:
-            chroma_results = col.query(query_embeddings=[query_vector], n_results=fetch_k, **options)
+        chroma_results = col.query(
+            query_embeddings=[niche_vector, query_vector], n_results=fetch_k, include=["distances"], **options
+        )
 
         ids_list = (chroma_results.get("ids") or [[]])[0]
         distances_list = (chroma_results.get("distances") or [[]])[0]
+        context_cosines = {
+            str(raw_id): 1.0 - float(distance)
+            for raw_id, distance in zip(chroma_results["ids"][1], chroma_results["distances"][1])
+        }
         if not ids_list:
             db.add(match_run)
             await db.commit()
@@ -150,6 +179,11 @@ class MatchingOrchestrator:
         matched_uuids = [pair[0] for pair in valid_pairs]
         inf_res = await db.execute(select(Influencer).where(Influencer.id.in_(matched_uuids)))
         influencers_map = {inf.id: inf for inf in inf_res.scalars().all()}
+        topical_peak = max((
+            1.0 - distance for creator_id, distance in valid_pairs
+            if creator_id in influencers_map and (influencers_map[creator_id].bio or influencers_map[creator_id].niche_tags
+                                                    or influencers_map[creator_id].recent_posts)
+        ), default=0.0)
 
         strict_budget = bool(getattr(request, "strict_budget", False))
         scored_candidates: List[dict] = []
@@ -162,13 +196,23 @@ class MatchingOrchestrator:
             if db_campaign.platform_mode == "required" and inf.platform.lower() not in selected_platforms:
                 continue
 
-            semantic_score = ScoringEngine.normalize_cosine_distance(distance)
+            topical_cosine = 1.0 - distance
+            context_cosine = context_cosines.get(str(inf_uuid), 0.0)
+            semantic_floor = max(0.27, topical_peak - 0.08) if context_cosine >= 0.36 else 0.48
+            topics = profile_relevance(
+                db_campaign.niche, inf.bio, inf.niche_tags, inf.recent_posts, topical_cosine,
+                semantic_floor=semantic_floor,
+            )
+            if topics is None:
+                continue
+            semantic_score = ScoringEngine.normalize_cosine_distance(1.0 - (topical_cosine + context_cosine) / 2)
             metrics = ScoringEngine.calculate_metrics(
                 followers=inf.follower_count,
                 following=inf.following_count,
                 likes=inf.total_likes,
                 comments=inf.total_comments,
                 has_engagement_metrics=bool(inf.has_engagement_metrics),
+                sample_size=inf.engagement_sample_size,
             )
             auth_score = ScoringEngine.calculate_authenticity(
                 er=metrics["er"],
@@ -180,11 +224,11 @@ class MatchingOrchestrator:
             known_price = inf.price_per_post if inf.price_currency and (inf.price_per_post or 0) > 0 else None
             comparable_price = known_price if db_campaign.currency == inf.price_currency else None
             budget_fit, budget_score = ScoringEngine.evaluate_budget_fit(comparable_price, db_campaign.budget)
-            if strict_budget and budget_fit is False:
+            if strict_budget and budget_fit is not True:
                 continue
 
             reach_fit, reach_score = ScoringEngine.evaluate_reach_fit(
-                inf.follower_count, inf.avg_views, db_campaign.target_reach
+                inf.follower_count, db_campaign.target_reach
             )
             composite_fit = ScoringEngine.calculate_composite_fit(
                 semantic_score=semantic_score,
@@ -194,14 +238,14 @@ class MatchingOrchestrator:
             )
             cpe = ScoringEngine.calculate_cpe(
                 price_per_post=comparable_price,
-                follower_count=inf.follower_count,
-                er_pct=metrics["er"],
-                avg_views=inf.avg_views,
+                expected_engagements=metrics["expected_engagements"],
             )
 
             scored_candidates.append(
                 {
                     "inf": inf,
+                    "topics": topics,
+                    "topical_band": round(topical_cosine * 10),
                     "metrics": metrics,
                     "semantic_score": semantic_score,
                     "auth_score": auth_score,
@@ -215,10 +259,11 @@ class MatchingOrchestrator:
             )
 
         # Deterministic sort: highest composite score, then semantic, then username tie-breaker
-        scored_candidates.sort(
-            key=lambda c: (db_campaign.platform_mode == "preferred" and c["inf"].platform.lower() not in selected_platforms,
-                           -c["composite_fit"], -c["semantic_score"], c["inf"].username)
-        )
+        scored_candidates.sort(key=lambda c: (
+            -c["topical_band"], -c["composite_fit"],
+            db_campaign.platform_mode == "preferred" and c["inf"].platform.lower() not in selected_platforms,
+            -c["semantic_score"], c["inf"].platform, c["inf"].username,
+        ))
         top_candidates = scored_candidates[: request.num_results]
 
         # Optional bounded-concurrency LLM rationales
@@ -246,7 +291,8 @@ class MatchingOrchestrator:
                 reach_fit=candidate["reach_fit"],
                 pricing_available=candidate["pricing_available"],
                 engagement_available=candidate["engagement_available"],
-                explanation=explanations.get(rank),
+                explanation=explanations.get(rank) or _profile_explanation(candidate, db_campaign, selected_platforms),
+                explanation_source="gemini" if explanations.get(rank) else "deterministic",
             )
             db.add(db_match)
             final_payload.append(_serialize_match_result(db_match, inf))

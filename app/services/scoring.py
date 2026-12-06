@@ -25,75 +25,52 @@ class ScoringEngine:
 
     @staticmethod
     def calculate_metrics(
-        followers: int,
-        following: int,
-        likes: int,
-        comments: int,
+        followers: Optional[int],
+        following: Optional[int],
+        likes: Optional[int],
+        comments: Optional[int],
         has_engagement_metrics: bool = True,
+        sample_size: Optional[int] = None,
     ) -> dict:
-        safe_followers = max(int(followers or 0), 1)
-        safe_following = max(int(following or 0), 1)
-        ffr = round(safe_followers / safe_following, 2)
-
-        if not has_engagement_metrics:
-            return {
-                "er": None,
-                "clr": None,
-                "ffr": ffr,
-                "engagement_available": False,
-            }
-
-        safe_likes = max(int(likes or 0), 0)
-        safe_comments = max(int(comments or 0), 0)
-        er = ((safe_likes + safe_comments) / safe_followers) * 100.0
-        clr = (safe_comments / safe_likes) if safe_likes > 0 else 0.0
-
+        ffr = round(followers / following, 2) if followers and followers > 0 and following and following > 0 else None
+        complete = (
+            has_engagement_metrics and sample_size is not None and sample_size > 0
+            and likes is not None and likes >= 0 and comments is not None and comments >= 0
+        )
+        expected = (likes + comments) / sample_size if complete else None
         return {
-            "er": round(er, 2),
-            "clr": round(clr, 4),
+            "er": round(expected / followers * 100, 4) if expected is not None and followers and followers > 0 else None,
+            "clr": round(comments / likes, 4) if complete and likes > 0 else None,
             "ffr": ffr,
-            "engagement_available": True,
+            "expected_engagements": expected,
+            "engagement_available": complete,
         }
 
     @staticmethod
     def calculate_authenticity(
         er: Optional[float],
         clr: Optional[float],
-        ffr: float,
+        ffr: Optional[float],
         platform: str,
         engagement_available: bool = True,
     ) -> float:
-        """
-        Calculates Authenticity Score in [0.0, 1.0].
-        When engagement metrics are unavailable, falls back to neutral 0.5 for ER/CLR
-        components while preserving authority signal (FFR) so platforms without like/comment
-        totals are not unfairly penalized as bots.
-        """
-        if ffr < 1.0:
-            norm_ffr = 0.0
-        elif ffr > 50.0:
-            norm_ffr = 1.0
-        else:
-            norm_ffr = math.log10(ffr) / math.log10(50.0)
+        """Estimate a heuristic signal, with neutral weight for unobserved inputs."""
+        norm_ffr = 0.5 if ffr is None else math.log10(max(1.0, min(50.0, ffr))) / math.log10(50.0)
+        norm_er = 0.5
+        if engagement_available and er is not None:
+            benchmark = 3.5 if (platform or "").lower() == "youtube" else 3.0
+            exponent = max(-20.0, min(20.0, -1.5 * (er - benchmark)))
+            norm_er = 1.0 / (1.0 + math.exp(exponent))
 
-        if not engagement_available or er is None or clr is None:
-            score = (0.50 * 0.5) + (0.30 * 0.5) + (0.20 * norm_ffr)
-            return round(max(0.0, min(1.0, score)), 3)
-
-        er_benchmark = 3.5 if (platform or "").lower() == "youtube" else 3.0
-        # Guard against overflow in exp() for extreme values
-        exponent = max(-20.0, min(20.0, -1.5 * (er - er_benchmark)))
-        norm_er = 1.0 / (1.0 + math.exp(exponent))
-
-        if clr < 0.01:
-            norm_clr = 0.1
-        elif clr > 0.15:
-            norm_clr = 0.8
-        else:
-            norm_clr = (clr - 0.01) / 0.14
-
-        authenticity_score = (0.50 * norm_er) + (0.30 * norm_clr) + (0.20 * norm_ffr)
-        return round(max(0.0, min(1.0, authenticity_score)), 3)
+        norm_clr = 0.5
+        if engagement_available and clr is not None:
+            if clr < 0.01:
+                norm_clr = 0.1
+            elif clr > 0.15:
+                norm_clr = 0.8
+            else:
+                norm_clr = (clr - 0.01) / 0.14
+        return round(0.50 * norm_er + 0.30 * norm_clr + 0.20 * norm_ffr, 3)
 
     @staticmethod
     def evaluate_budget_fit(
@@ -116,39 +93,22 @@ class ScoringEngine:
 
     @staticmethod
     def evaluate_reach_fit(
-        follower_count: int,
-        avg_views: Optional[int],
+        follower_count: Optional[int],
         target_reach: int,
-    ) -> tuple[bool, float]:
-        effective_reach = max(int(follower_count or 0), int(avg_views or 0))
+    ) -> tuple[Optional[bool], float]:
+        """Compare audience size to the target as a proxy for suitability."""
         if target_reach <= 0:
             return True, 1.0
-        reach_fit = effective_reach >= target_reach
-        reach_score = min(1.0, effective_reach / float(target_reach))
-        return reach_fit, round(reach_score, 3)
+        if follower_count is None or follower_count <= 0:
+            return None, 0.5
+        return follower_count >= target_reach, round(min(1.0, follower_count / target_reach), 3)
 
     @staticmethod
-    def calculate_cpe(
-        price_per_post: Optional[float],
-        follower_count: int,
-        er_pct: Optional[float],
-        avg_views: Optional[int] = None,
-    ) -> Optional[float]:
-        """
-        Calculate Cost Per Engagement (CPE).
-        Returns None if pricing is unavailable or expected engagements cannot be estimated.
-        """
-        if price_per_post is None or price_per_post <= 0:
+    def calculate_cpe(price_per_post: Optional[float], expected_engagements: Optional[float]) -> Optional[float]:
+        """Divide a comparable price by observed average interactions per sampled post."""
+        if price_per_post is None or not math.isfinite(price_per_post) or price_per_post <= 0:
             return None
-
-        expected_engagements = 0.0
-        if er_pct is not None and er_pct > 0 and follower_count > 0:
-            expected_engagements = follower_count * (er_pct / 100.0)
-        elif avg_views is not None and avg_views > 0:
-            # Conservative view-based fallback when explicit likes/comments are absent
-            expected_engagements = float(avg_views)
-
-        if expected_engagements <= 0:
+        if expected_engagements is None or not math.isfinite(expected_engagements) or expected_engagements <= 0:
             return None
         return round(price_per_post / expected_engagements, 4)
 

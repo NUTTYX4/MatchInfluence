@@ -140,3 +140,7 @@ Additive Chroma repair and vector coverage are VERIFIED. One direct Gemini gener
 ## CP-10 local application checkpoint
 
 **Verified** Gemini campaign extraction, additive currency and platform migration, saved edit ownership and revision behavior, five real customer journeys, and CSV agreement. **Open** matching relevance and catalogue coverage, production readiness gates, deferred OAuth and remaining browser/control coverage. See [test report](TEST_REPORT.md).
+
+## CP-11 matching and metric checkpoint
+
+**VERIFIED** CP-11 engagement math, ownership and currency regression, topical qualification and comparative ranking. **IN_PROGRESS** populated CP-11 browser, control and accessibility evidence.

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.models.influencer import Influencer, InfluencerMetricLog
 from app.services.ai import validate_embedding
+from app.services.scoring import ScoringEngine
 from app.services.vector_sync import enqueue_vector_outbox, sync_influencer_vector
 
 logger = logging.getLogger(__name__)
@@ -17,18 +18,6 @@ logger = logging.getLogger(__name__)
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def _compute_engagement_rate_pct(
-    follower_count: int,
-    total_likes: int,
-    total_comments: int,
-    has_engagement_metrics: bool,
-) -> Optional[float]:
-    """Return engagement rate as a percentage (e.g. 3.5 for 3.5%), or None if unavailable."""
-    if not has_engagement_metrics or follower_count <= 0:
-        return None
-    return round(((max(total_likes, 0) + max(total_comments, 0)) / follower_count) * 100.0, 4)
 
 
 class DataIngestionService:
@@ -87,10 +76,16 @@ class DataIngestionService:
         following_count = max(int(influencer_data.get("following_count") or 0), 0)
         total_likes = max(int(influencer_data.get("total_likes") or 0), 0)
         total_comments = max(int(influencer_data.get("total_comments") or 0), 0)
-        has_engagement = bool(influencer_data.get("has_engagement_metrics", True))
-        engagement_rate = _compute_engagement_rate_pct(
-            follower_count, total_likes, total_comments, has_engagement
+        sample_size = influencer_data.get("engagement_sample_size")
+        if type(sample_size) is not int or sample_size <= 0:
+            sample_size = None
+        metrics = ScoringEngine.calculate_metrics(
+            follower_count, following_count, influencer_data.get("total_likes"),
+            influencer_data.get("total_comments"),
+            bool(influencer_data.get("has_engagement_metrics")), sample_size,
         )
+        has_engagement = metrics["engagement_available"]
+        engagement_rate = metrics["er"]
 
         incoming_price = influencer_data.get("price_per_post")
         currency = influencer_data.get("price_currency")
@@ -122,6 +117,7 @@ class DataIngestionService:
                 post_count=max(int(influencer_data.get("post_count") or 0), 0),
                 engagement_period_days=influencer_data.get("engagement_period_days"),
                 has_engagement_metrics=has_engagement,
+                engagement_sample_size=sample_size if has_engagement else None,
                 price_per_post=incoming_price,
                 price_currency=incoming_currency if incoming_price is not None else None,
                 has_pricing=incoming_price is not None,
@@ -172,6 +168,7 @@ class DataIngestionService:
             existing.post_count = max(int(influencer_data.get("post_count") or 0), 0)
             existing.engagement_period_days = influencer_data.get("engagement_period_days")
             existing.has_engagement_metrics = has_engagement
+            existing.engagement_sample_size = sample_size if has_engagement else None
 
             # Preserve known creator price if refreshed source data lacks replacement pricing
             if incoming_price is not None:

@@ -224,3 +224,7 @@ CP-09 sidebar regression passed after the repair and fixture rerun: expanded, co
 - Remaining limits include Firefox, WebKit, composited contrast, a full live walk of every visible control and catalogue relevance. Google consent remains unverified and Microsoft OAuth is deferred.
 
 [Five-campaign results](CP10_CAMPAIGN_ACCEPTANCE.md) ? [Endpoint results](CP10_ENDPOINT_MATRIX.md)
+
+## CP-11 matching and metric checkpoint
+
+CP-10 remote [run 47647158420](https://github.com/NUTTYX4/MatchInfluence/actions/runs/47647158420) passed. CP-11 passed 40 isolated backend tests, including engagement, currency, confirmed-query, relevance and ownership regressions. The disposable downgrade/re-upgrade passed. A verified backup preceded the additive local upgrade. [Benchmark](CP11_MATCHING_EVALUATION.md)

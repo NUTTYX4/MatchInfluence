@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.models.influencer import Influencer, IngestionJob
+from app.services.ai import AIEngine
 from app.services.batch_ingestion import run_bounded_ingestion_batch
 from app.services.data_service import DataIngestionService
 from app.services.scoring import ScoringEngine
@@ -30,7 +31,7 @@ def test_scoring_mathematics_budget_reach_and_missing_data():
     bf, bs = ScoringEngine.evaluate_budget_fit(None, 5000.0)
     assert bf is None
     assert bs == 0.5
-    assert ScoringEngine.calculate_cpe(None, 100000, 4.0) is None
+    assert ScoringEngine.calculate_cpe(None, 4000) is None
 
     # Over-budget penalized; within-budget full score
     assert ScoringEngine.evaluate_budget_fit(4000.0, 5000.0) == (True, 1.0)
@@ -84,6 +85,7 @@ async def test_matching_empty_db_idempotency_analytics_dedup_and_llm_resilience(
     )
     assert empty_match.status_code == 200
     assert empty_match.json()["matches_found"] == 0
+    topic_vector = await AIEngine.get_embedding("Tech Reviews")
 
     # Seed two creators: one within budget with pricing, one without pricing
     await DataIngestionService.save_influencer(
@@ -95,6 +97,7 @@ async def test_matching_empty_db_idempotency_analytics_dedup_and_llm_resilience(
             "following_count": 200,
             "total_likes": 3200,
             "total_comments": 200,
+            "engagement_sample_size": 2,
             "has_engagement_metrics": True,
             "price_per_post": 1500.0,
             "price_currency": "USD",
@@ -102,7 +105,7 @@ async def test_matching_empty_db_idempotency_analytics_dedup_and_llm_resilience(
             "niche_tags": ["tech", "dev"],
             "source": "test",
         },
-        _unit_vec(1.0),
+        topic_vector,
     )
     await DataIngestionService.save_influencer(
         db_session,
@@ -117,7 +120,12 @@ async def test_matching_empty_db_idempotency_analytics_dedup_and_llm_resilience(
             "niche_tags": ["tech"],
             "source": "test",
         },
-        _unit_vec(0.9),
+        topic_vector,
+    )
+    await DataIngestionService.save_influencer(
+        db_session,
+        {"username": "unknown_popular", "platform": "instagram", "follower_count": 10_000_000},
+        topic_vector,
     )
 
     # Idempotent match run (even when LLM is unavailable/malformed)
@@ -130,10 +138,18 @@ async def test_matching_empty_db_idempotency_analytics_dedup_and_llm_resilience(
     assert m1.json()["matches_found"] == 2
     by_user = {r["username"]: r for r in m1.json()["results"]}
     assert by_user["affordable_dev"]["budget_fit"] is True
-    assert by_user["affordable_dev"]["cpe"] is not None
+    assert by_user["affordable_dev"]["cpe"] == 0.8824
+    assert by_user["affordable_dev"]["explanation_source"] == "deterministic"
+    assert "tech" in by_user["affordable_dev"]["explanation"]
     assert by_user["noprice_yt"]["pricing_available"] is False
     assert by_user["noprice_yt"]["cpe"] is None
     assert by_user["noprice_yt"]["engagement_available"] is False
+
+    strict = await client.post("/match", headers=_csrf_headers(client), json={
+        "campaign_id": camp_id, "strict_budget": True,
+    })
+    assert strict.status_code == 200
+    assert [row["username"] for row in strict.json()["results"]] == ["affordable_dev"]
 
     required = await client.post("/campaigns", headers=_csrf_headers(client), json={
         "niche": "Tech Reviews", "audience": "Developers", "budget": 2000,

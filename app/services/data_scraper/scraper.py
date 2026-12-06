@@ -119,9 +119,12 @@ class IngestionScraperEngine:
 
         user_info = data[0]
         latest_posts = user_info.get("latestPosts") or []
-        total_likes = sum(max(int(p.get("likesCount") or 0), 0) for p in latest_posts)
-        total_comments = sum(max(int(p.get("commentsCount") or 0), 0) for p in latest_posts)
-        has_engagement = len(latest_posts) > 0
+        measured_posts = [
+            post for post in latest_posts if isinstance(post, dict)
+            and all(type(post.get(field)) is int and post[field] >= 0 for field in ("likesCount", "commentsCount"))
+        ]
+        total_likes = sum(post["likesCount"] for post in measured_posts)
+        total_comments = sum(post["commentsCount"] for post in measured_posts)
 
         resolved_username = _safe_str(user_info.get("username") or clean_username, max_len=100)
         platform_user_id = str(user_info.get("id") or "").strip() or None
@@ -136,8 +139,8 @@ class IngestionScraperEngine:
             "post_count": max(int(user_info.get("postsCount") or 0), 0),
             "total_likes": total_likes,
             "total_comments": total_comments,
-            "has_engagement_metrics": has_engagement,
-            "engagement_period_days": 30 if has_engagement else None,
+            "has_engagement_metrics": bool(measured_posts),
+            "engagement_sample_size": len(measured_posts) or None,
             "full_name": _safe_str(user_info.get("fullName") or resolved_username, max_len=200),
             "bio": _safe_str(user_info.get("biography") or "", max_len=1500),
             "niche_tags": [],

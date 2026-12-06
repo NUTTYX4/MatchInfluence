@@ -57,3 +57,7 @@ CP-10A complete. Vector coverage repaired additively and health restored after t
 ## CP-10 local application checkpoint
 
 CP-10B and CP-10C implemented and verified against the populated local database. Five QA campaigns completed the Chrome creation, matching, saved editing, rematching, analytics and CSV journey. Currency, platform requirements and campaign revisions are persisted. Historical data recovery found no additional verified records. Local acceptance and production readiness remain separate. See the current test and release reports.
+
+## CP-11 matching and metric checkpoint
+
+The owner confirmed independent acceptance of CP-10 five-campaign functionality. The CP-11 rollback-only comparison reduced weak matches from 48 of 75 to 1 of 44. CP-11 functionality and production readiness remain separate.

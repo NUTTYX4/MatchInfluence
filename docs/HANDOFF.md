@@ -64,3 +64,7 @@ CP-10A commit 2537f1977e60c71abbc9d5dbe2a865ca1b234940 was pushed. Follow-up pre
 ## CP-10 local application checkpoint
 
 Current work is on `production/frontend-experience`. Run `node scripts/verify_cp10_campaigns.mjs` with the same markers to resume the browser suite. The populated application uses Gemini 3.5 Flash-Lite and the local data catalogue. Additional inference requires appropriate quota authorization. Keep background ingestion disabled and use a separate database for regressions. Review [campaign results](CP10_CAMPAIGN_ACCEPTANCE.md), [historical reconciliation](CP10_HISTORICAL_DATA_RECOVERY.md) and [release blockers](RELEASE_READINESS.md).
+
+## CP-11 matching and metric checkpoint
+
+CP-11 ran the revised matcher against the five QA campaigns with rollback. The local database is on additive revision `d4e5f6a7b8c9`. For live recheck, sign in interactively with `CP11_LIVE_AUDIT=1` when running `node scripts/verify_cp10_campaigns.mjs` with a separate `CP10_EVIDENCE_DIR`. [Matching evaluation](CP11_MATCHING_EVALUATION.md)

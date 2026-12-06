@@ -1,0 +1,826 @@
+[
+  {
+    "campaign": "Consumer Electronics",
+    "method": "CP-10 persisted results versus CP-11 orchestrator with full rollback",
+    "judgments": [
+      {
+        "creator": "37d8b5423b",
+        "platform": "instagram",
+        "judgment": "Relevant",
+        "before_rank": 1,
+        "after_rank": 1
+      },
+      {
+        "creator": "fd49c4b753",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": 2,
+        "after_rank": 2
+      },
+      {
+        "creator": "848d59efc6",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": 3,
+        "after_rank": 3
+      },
+      {
+        "creator": "f78041fe93",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": 4,
+        "after_rank": null
+      },
+      {
+        "creator": "e9241832b1",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 5,
+        "after_rank": null
+      },
+      {
+        "creator": "a12f5d4661",
+        "platform": "instagram",
+        "judgment": "Irrelevant",
+        "before_rank": 6,
+        "after_rank": null
+      },
+      {
+        "creator": "520e54a572",
+        "platform": "instagram",
+        "judgment": "Irrelevant",
+        "before_rank": 7,
+        "after_rank": null
+      },
+      {
+        "creator": "b6e850d58d",
+        "platform": "instagram",
+        "judgment": "Irrelevant",
+        "before_rank": 8,
+        "after_rank": null
+      },
+      {
+        "creator": "6c8db5228f",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 9,
+        "after_rank": null
+      },
+      {
+        "creator": "a31f70b6ba",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": 10,
+        "after_rank": 4
+      },
+      {
+        "creator": "1b4d1ece6b",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": 11,
+        "after_rank": 6
+      },
+      {
+        "creator": "647ec146a9",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": 12,
+        "after_rank": 8
+      },
+      {
+        "creator": "ef447877f9",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 13,
+        "after_rank": 7
+      },
+      {
+        "creator": "15d8fa23dd",
+        "platform": "youtube",
+        "judgment": "Irrelevant",
+        "before_rank": 14,
+        "after_rank": null
+      },
+      {
+        "creator": "594ffe8518",
+        "platform": "youtube",
+        "judgment": "Insufficient evidence",
+        "before_rank": 15,
+        "after_rank": null
+      },
+      {
+        "creator": "48644866a7",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 5
+      },
+      {
+        "creator": "4ff656566d",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": null,
+        "after_rank": 9
+      },
+      {
+        "creator": "0a41c38e5e",
+        "platform": "instagram",
+        "judgment": "Relevant",
+        "before_rank": null,
+        "after_rank": 10
+      }
+    ],
+    "relevant_in_labeled_pool": 6,
+    "before": {
+      "returned": 15,
+      "precision_at": {
+        "5": 0.2,
+        "10": 0.2,
+        "15": 0.267
+      },
+      "returned_relevant": 4,
+      "weak": 7,
+      "required_platform_compliant": true
+    },
+    "after": {
+      "returned": 10,
+      "precision_at": {
+        "5": 0.4,
+        "10": 0.6,
+        "15": 0.4
+      },
+      "returned_relevant": 6,
+      "weak": 0,
+      "required_platform_compliant": true
+    }
+  },
+  {
+    "campaign": "Fashion and Lifestyle",
+    "method": "CP-10 persisted results versus CP-11 orchestrator with full rollback",
+    "judgments": [
+      {
+        "creator": "f78041fe93",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": 1,
+        "after_rank": 1
+      },
+      {
+        "creator": "e9241832b1",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 2,
+        "after_rank": null
+      },
+      {
+        "creator": "d74c42db46",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 3,
+        "after_rank": null
+      },
+      {
+        "creator": "519eb445d5",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 4,
+        "after_rank": null
+      },
+      {
+        "creator": "e2ed8baa83",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 5,
+        "after_rank": null
+      },
+      {
+        "creator": "9361e6bbf6",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 6,
+        "after_rank": null
+      },
+      {
+        "creator": "e6b4a2ab71",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 7,
+        "after_rank": null
+      },
+      {
+        "creator": "24f1ecfab2",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 8,
+        "after_rank": null
+      },
+      {
+        "creator": "31ccef5615",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 9,
+        "after_rank": null
+      },
+      {
+        "creator": "52a704de35",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 10,
+        "after_rank": null
+      },
+      {
+        "creator": "0452db0182",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 11,
+        "after_rank": null
+      },
+      {
+        "creator": "43880c0ba0",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 12,
+        "after_rank": null
+      },
+      {
+        "creator": "92449ff569",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 13,
+        "after_rank": null
+      },
+      {
+        "creator": "533e42a2a1",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 14,
+        "after_rank": null
+      },
+      {
+        "creator": "7bcc55205b",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 15,
+        "after_rank": null
+      }
+    ],
+    "relevant_in_labeled_pool": 0,
+    "before": {
+      "returned": 15,
+      "precision_at": {
+        "5": 0.0,
+        "10": 0.0,
+        "15": 0.0
+      },
+      "returned_relevant": 0,
+      "weak": 14,
+      "required_platform_compliant": true
+    },
+    "after": {
+      "returned": 1,
+      "precision_at": {
+        "5": 0.0,
+        "10": 0.0,
+        "15": 0.0
+      },
+      "returned_relevant": 0,
+      "weak": 0,
+      "required_platform_compliant": true
+    }
+  },
+  {
+    "campaign": "Food and Restaurants",
+    "method": "CP-10 persisted results versus CP-11 orchestrator with full rollback",
+    "judgments": [
+      {
+        "creator": "37d8b5423b",
+        "platform": "instagram",
+        "judgment": "Irrelevant",
+        "before_rank": 1,
+        "after_rank": null
+      },
+      {
+        "creator": "4d313389fc",
+        "platform": "instagram",
+        "judgment": "Relevant",
+        "before_rank": 2,
+        "after_rank": 5
+      },
+      {
+        "creator": "4a2dd567c2",
+        "platform": "instagram",
+        "judgment": "Relevant",
+        "before_rank": 3,
+        "after_rank": 6
+      },
+      {
+        "creator": "ffdd869157",
+        "platform": "instagram",
+        "judgment": "Relevant",
+        "before_rank": 4,
+        "after_rank": 4
+      },
+      {
+        "creator": "fd49c4b753",
+        "platform": "instagram",
+        "judgment": "Irrelevant",
+        "before_rank": 5,
+        "after_rank": null
+      },
+      {
+        "creator": "d74c42db46",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 6,
+        "after_rank": null
+      },
+      {
+        "creator": "b2424640b5",
+        "platform": "instagram",
+        "judgment": "Relevant",
+        "before_rank": 7,
+        "after_rank": 7
+      },
+      {
+        "creator": "c85ba21d70",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": 8,
+        "after_rank": 2
+      },
+      {
+        "creator": "2228994a2c",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": 9,
+        "after_rank": 1
+      },
+      {
+        "creator": "9361e6bbf6",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 10,
+        "after_rank": null
+      },
+      {
+        "creator": "e6b4a2ab71",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 11,
+        "after_rank": null
+      },
+      {
+        "creator": "24f1ecfab2",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 12,
+        "after_rank": null
+      },
+      {
+        "creator": "31ccef5615",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 13,
+        "after_rank": null
+      },
+      {
+        "creator": "52a704de35",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 14,
+        "after_rank": null
+      },
+      {
+        "creator": "43880c0ba0",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 15,
+        "after_rank": null
+      },
+      {
+        "creator": "d299643d11",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 3
+      },
+      {
+        "creator": "c85ba5afad",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": null,
+        "after_rank": 8
+      },
+      {
+        "creator": "0027ef8ddb",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": null,
+        "after_rank": 9
+      },
+      {
+        "creator": "6a1c7bd7ae",
+        "platform": "instagram",
+        "judgment": "Relevant",
+        "before_rank": null,
+        "after_rank": 10
+      },
+      {
+        "creator": "a6c3d6be75",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": null,
+        "after_rank": 11
+      },
+      {
+        "creator": "c6c8f3e9e7",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": null,
+        "after_rank": 12
+      },
+      {
+        "creator": "15d8fa23dd",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 13
+      }
+    ],
+    "relevant_in_labeled_pool": 11,
+    "before": {
+      "returned": 15,
+      "precision_at": {
+        "5": 0.6,
+        "10": 0.6,
+        "15": 0.4
+      },
+      "returned_relevant": 6,
+      "weak": 9,
+      "required_platform_compliant": true
+    },
+    "after": {
+      "returned": 13,
+      "precision_at": {
+        "5": 0.8,
+        "10": 0.9,
+        "15": 0.733
+      },
+      "returned_relevant": 11,
+      "weak": 0,
+      "required_platform_compliant": true
+    }
+  },
+  {
+    "campaign": "Education and Technology",
+    "method": "CP-10 persisted results versus CP-11 orchestrator with full rollback",
+    "judgments": [
+      {
+        "creator": "2ae24e98e4",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 1,
+        "after_rank": null
+      },
+      {
+        "creator": "594ffe8518",
+        "platform": "youtube",
+        "judgment": "Insufficient evidence",
+        "before_rank": 2,
+        "after_rank": null
+      },
+      {
+        "creator": "0208f5cca5",
+        "platform": "youtube",
+        "judgment": "Insufficient evidence",
+        "before_rank": 3,
+        "after_rank": null
+      },
+      {
+        "creator": "e9636b5ca5",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 4,
+        "after_rank": null
+      },
+      {
+        "creator": "b7c8f1675e",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 5,
+        "after_rank": 9
+      },
+      {
+        "creator": "647ec146a9",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 6,
+        "after_rank": 4
+      },
+      {
+        "creator": "3e92445c86",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 7,
+        "after_rank": 10
+      },
+      {
+        "creator": "ef447877f9",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 8,
+        "after_rank": 3
+      },
+      {
+        "creator": "507162f970",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 9,
+        "after_rank": null
+      },
+      {
+        "creator": "a5af7077c3",
+        "platform": "youtube",
+        "judgment": "Insufficient evidence",
+        "before_rank": 10,
+        "after_rank": null
+      },
+      {
+        "creator": "68f1576f43",
+        "platform": "youtube",
+        "judgment": "Irrelevant",
+        "before_rank": 11,
+        "after_rank": null
+      },
+      {
+        "creator": "05fb760da3",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 12,
+        "after_rank": null
+      },
+      {
+        "creator": "48644866a7",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 13,
+        "after_rank": 7
+      },
+      {
+        "creator": "a1eaddcf63",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": 14,
+        "after_rank": 2
+      },
+      {
+        "creator": "9a98c94ab6",
+        "platform": "youtube",
+        "judgment": "Irrelevant",
+        "before_rank": 15,
+        "after_rank": null
+      },
+      {
+        "creator": "37d8b5423b",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 1
+      },
+      {
+        "creator": "1b1e1589ec",
+        "platform": "instagram",
+        "judgment": "Irrelevant",
+        "before_rank": null,
+        "after_rank": 5
+      },
+      {
+        "creator": "fd49c4b753",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 6
+      },
+      {
+        "creator": "04d58fa569",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 8
+      },
+      {
+        "creator": "48bd2e5a5d",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 11
+      },
+      {
+        "creator": "1b4d1ece6b",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 12
+      },
+      {
+        "creator": "6e6323ee73",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 13
+      },
+      {
+        "creator": "906b8ed415",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 14
+      },
+      {
+        "creator": "e7accf3ccc",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 15
+      }
+    ],
+    "relevant_in_labeled_pool": 0,
+    "before": {
+      "returned": 15,
+      "precision_at": {
+        "5": 0.0,
+        "10": 0.0,
+        "15": 0.0
+      },
+      "returned_relevant": 0,
+      "weak": 5,
+      "required_platform_compliant": true
+    },
+    "after": {
+      "returned": 15,
+      "precision_at": {
+        "5": 0.0,
+        "10": 0.0,
+        "15": 0.0
+      },
+      "returned_relevant": 0,
+      "weak": 1,
+      "required_platform_compliant": true
+    }
+  },
+  {
+    "campaign": "Travel and Lifestyle",
+    "method": "CP-10 persisted results versus CP-11 orchestrator with full rollback",
+    "judgments": [
+      {
+        "creator": "f78041fe93",
+        "platform": "instagram",
+        "judgment": "Irrelevant",
+        "before_rank": 1,
+        "after_rank": null
+      },
+      {
+        "creator": "ffdd869157",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": 2,
+        "after_rank": 5
+      },
+      {
+        "creator": "d74c42db46",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 3,
+        "after_rank": null
+      },
+      {
+        "creator": "15d8fa23dd",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": 4,
+        "after_rank": 1
+      },
+      {
+        "creator": "594ffe8518",
+        "platform": "youtube",
+        "judgment": "Insufficient evidence",
+        "before_rank": 5,
+        "after_rank": null
+      },
+      {
+        "creator": "2ae24e98e4",
+        "platform": "youtube",
+        "judgment": "Irrelevant",
+        "before_rank": 6,
+        "after_rank": null
+      },
+      {
+        "creator": "0208f5cca5",
+        "platform": "youtube",
+        "judgment": "Insufficient evidence",
+        "before_rank": 7,
+        "after_rank": null
+      },
+      {
+        "creator": "519eb445d5",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 8,
+        "after_rank": null
+      },
+      {
+        "creator": "e6b4a2ab71",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 9,
+        "after_rank": null
+      },
+      {
+        "creator": "9361e6bbf6",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 10,
+        "after_rank": null
+      },
+      {
+        "creator": "24f1ecfab2",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 11,
+        "after_rank": null
+      },
+      {
+        "creator": "31ccef5615",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 12,
+        "after_rank": null
+      },
+      {
+        "creator": "52a704de35",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 13,
+        "after_rank": null
+      },
+      {
+        "creator": "0452db0182",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 14,
+        "after_rank": null
+      },
+      {
+        "creator": "43880c0ba0",
+        "platform": "instagram",
+        "judgment": "Insufficient evidence",
+        "before_rank": 15,
+        "after_rank": null
+      },
+      {
+        "creator": "c85ba5afad",
+        "platform": "youtube",
+        "judgment": "Relevant",
+        "before_rank": null,
+        "after_rank": 2
+      },
+      {
+        "creator": "2228994a2c",
+        "platform": "youtube",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 3
+      },
+      {
+        "creator": "4a2dd567c2",
+        "platform": "instagram",
+        "judgment": "Partially relevant",
+        "before_rank": null,
+        "after_rank": 4
+      }
+    ],
+    "relevant_in_labeled_pool": 2,
+    "before": {
+      "returned": 15,
+      "precision_at": {
+        "5": 0.2,
+        "10": 0.1,
+        "15": 0.067
+      },
+      "returned_relevant": 1,
+      "weak": 13,
+      "required_platform_compliant": true
+    },
+    "after": {
+      "returned": 5,
+      "precision_at": {
+        "5": 0.4,
+        "10": 0.2,
+        "15": 0.133
+      },
+      "returned_relevant": 2,
+      "weak": 0,
+      "required_platform_compliant": true
+    }
+  }
+]

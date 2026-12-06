@@ -85,7 +85,7 @@ class MatchResultItem(BaseModel):
     engagement_rate: Optional[float] = None
     composite_score: int
     semantic_score: int
-    authenticity_score: int
+    authenticity_score: Optional[int] = None
     cpe: Optional[float] = None
     price_per_post: Optional[float] = None
     price_currency: Optional[Currency] = None
@@ -94,6 +94,7 @@ class MatchResultItem(BaseModel):
     pricing_available: bool
     engagement_available: bool
     explanation: Optional[str] = None
+    explanation_source: Optional[Literal["deterministic", "gemini"]] = None
 
 
 class MatchRunResponse(BaseModel):

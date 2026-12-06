@@ -46,6 +46,7 @@ class Influencer(Base):
     avg_views = Column(Integer, nullable=True)
     post_count = Column(Integer, default=0, nullable=False)
     engagement_period_days = Column(Integer, nullable=True)
+    engagement_sample_size = Column(Integer, nullable=True)
     has_engagement_metrics = Column(Boolean, default=True, server_default="true", nullable=False)
 
     # --- Financial ---

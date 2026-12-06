@@ -85,6 +85,7 @@ class MatchResult(Base):
     engagement_available = Column(Boolean, nullable=False, default=True, server_default="true")
 
     explanation = Column(Text, nullable=True)
+    explanation_source = Column(String(15), nullable=True)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     # Relationships

@@ -54,3 +54,7 @@ Backed up the populated stores, indexed 221 existing creator records with the ca
 ## CP-10 local application checkpoint
 
 Integrated opt-in Gemini structured extraction, persisted explicit campaign currency and platform intent, added saved campaign edits with revision-scoped matches, and refined analytics with creator coverage and history.
+
+## CP-11 matching and metric checkpoint
+
+Added relevance qualification and deterministic explanations, plus sampled engagement calculations. Historic sample sizes stay unknown and views are excluded from CPE.

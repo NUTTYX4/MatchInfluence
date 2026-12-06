@@ -34,6 +34,7 @@ from app.schemas.campaign import (
     CampaignResponse,
     CampaignUpdate,
     InfluencerListResponse,
+    InfluencerResponse,
     IngestRequest,
     MatchRunRequest,
     MatchRunResponse,
@@ -355,7 +356,13 @@ async def get_influencers(
         .limit(limit)
         .offset(offset)
     )
-    items = res.scalars().all()
+    items = [
+        InfluencerResponse.model_validate(influencer).model_copy(update={
+            "has_engagement_metrics": bool(influencer.engagement_sample_size and influencer.has_engagement_metrics),
+            "engagement_rate": influencer.engagement_rate if influencer.engagement_sample_size and influencer.has_engagement_metrics else None,
+        })
+        for influencer in res.scalars().all()
+    ]
     return InfluencerListResponse(items=items, total=total, limit=limit, offset=offset)
 
 
@@ -445,11 +452,14 @@ async def get_campaign_analytics(
         inf = mr.influencer
         if not inf:
             continue
+        engagement_known = bool(inf.engagement_sample_size and mr.engagement_available)
+        authenticity_known = engagement_known or (inf.follower_count > 0 and inf.following_count > 0)
+        comparable_cpe = mr.cpe if engagement_known and campaign.currency and campaign.currency == inf.price_currency else None
         fit_authenticity_map.append(
             {
                 "username": inf.username,
                 "platform": inf.platform,
-                "x_authenticity": mr.authenticity_score,
+                "x_authenticity": mr.authenticity_score if authenticity_known else None,
                 "y_composite_fit": mr.composite_score,
                 "z_reach": inf.follower_count,
                 "budget_fit": mr.budget_fit,
@@ -460,7 +470,7 @@ async def get_campaign_analytics(
             {
                 "username": inf.username,
                 "platform": inf.platform,
-                "cpe": mr.cpe if campaign.currency and campaign.currency == inf.price_currency else None,
+                "cpe": comparable_cpe,
                 "pricing_available": bool(mr.pricing_available and inf.price_currency),
                 "followers": inf.follower_count,
             }
@@ -473,11 +483,11 @@ async def get_campaign_analytics(
                 "platform": inf.platform,
                 "rank": mr.rank,
                 "composite_score": mr.composite_score,
-                "authenticity_score": mr.authenticity_score,
+                "authenticity_score": mr.authenticity_score if authenticity_known else None,
                 "semantic_score": mr.semantic_score,
-                "cpe": mr.cpe if campaign.currency and campaign.currency == inf.price_currency else None,
+                "cpe": comparable_cpe,
                 "pricing_available": bool(mr.pricing_available and inf.price_currency),
-                "engagement_available": bool(mr.engagement_available),
+                "engagement_available": engagement_known,
                 "created_at": mr.created_at.isoformat() if mr.created_at else None,
             }
         )
