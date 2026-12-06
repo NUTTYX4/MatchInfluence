@@ -204,3 +204,11 @@ Google and Microsoft OAuth start endpoints returned 302 to the official HTTPS au
 Recovered the reviewed baseline. The running OpenAPI document contains 26 operations. Recorded safe status probes, creator inventory and provider metadata under `docs/evidence/cp10-local-acceptance/`. The isolated PostgreSQL fixture regression passed 27/27 in 20.00 s. The live database was inspected read-only and had 221 creators. See the separate interactive session evidence.
 
 Live CP-10A Chrome session suite passed: verified login, Remember Me, reload and protected Settings, missing-CSRF rejection, refresh rotation, logout, anonymous rejection, one invalid-password 401, and second login. Authenticated campaigns and creator paging returned 200; invalid query values returned 422. See docs/evidence/cp10-local-acceptance/session.json. Reproduce with node scripts/verify_cp10_session.mjs and interactively enter the QA credentials.
+
+## CP-10 follow-up · 2026-12-06
+
+CP-10A follow-up. Private backup restore catalogue and Chroma integrity checks passed. After additive repair, 221 creator IDs and all 15 previous vector IDs were present. Five offline read-only topic probes returned 25 joinable creator candidates each. A direct Gemini 3.5 Flash-Lite probe used one owner-approved request on a Free tier project with billing disabled. HTTP 200 and JSON output passed. Missing budget, reach and currency were preserved. Audience was inferred rather than omitted. No app inference request was sent.
+
+CP-10 first form correction. `node scripts/verify_cp10_brief.mjs` first failed on the prefilled budget and passed after the correction. `npm run lint` and `npm run build` passed. [Sanitized CP-10 evidence](evidence/cp10-local-acceptance/)
+
+CP-09 sidebar regression passed after the repair and fixture rerun: expanded, collapsed and mobile alignment, active-route lens, and six settings viewport checks. CP-10 brief fixture also verified two rapid submit events resulted in one request.

@@ -141,3 +141,7 @@ Password reset and new-password login with Remember Me have owner confirmation a
 ## CP-10A · 2026-12-06
 
 CP-10A read-only inventory and endpoint matrix ready for independent review. Review the complete Chroma/SQL ID mismatch, unavailable creator prices, absence of saved-campaign updates and provider distinctions. [Inventory](CP10_DATABASE_INVENTORY.md) · [Endpoint matrix](CP10_ENDPOINT_MATRIX.md)
+
+## CP-10 follow-up · 2026-12-06
+
+Review CP-10A follow-up. The 25-candidate topic probes show real catalog availability after additive repair. The direct Gemini probe and fixture browser expose different failure boundaries. Saved editing, persisted currency, production security and full acceptance stay open.

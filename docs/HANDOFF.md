@@ -56,3 +56,7 @@ The latest QA recovery link was used successfully. The owner logged in locally w
 ## CP-10A · 2026-12-06
 
 Start with `CP10_DATABASE_INVENTORY.md`, the endpoint matrix and `CP10_CAMPAIGN_ACCEPTANCE.md`. Do not run the destructive rebuild CLI against the live Chroma store. The authorized next step is a backed-up, additive reconciliation or a staged index once the owner selects a path. Use the existing populated PostgreSQL and configured Chroma for the customer journey. Gemini metadata is reachable; no new inference or scraping occurred. Preserve the user modification to `.env.example`.
+
+## CP-10 follow-up · 2026-12-06
+
+CP-10A commit 2537f1977e60c71abbc9d5dbe2a865ca1b234940 was pushed. Follow-up preserved the existing PostgreSQL database and all 15 Chroma IDs while adding vectors for 221 creator UUIDs. No recoverable backups are tracked. The local backend is serving port 8000. Gemini direct inference used the single approved free call. Do not assume permission for additional inference or silently switch the app adapter. Next work is a nullable explicit currency migration with unknown historical amounts preserved, ownership-scoped saved campaign editing, and the normal frontend workflow for the five QA campaigns.

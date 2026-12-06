@@ -1,0 +1,20 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "requested_calls": 1,
+  "billing_disabled_owner_confirmed": true,
+  "request_kind": "direct provider probe, synthetic incomplete travel brief",
+  "http": 200,
+  "provider_output": true,
+  "json_fields": [
+    "audience",
+    "budget",
+    "currency",
+    "niche",
+    "target_reach"
+  ],
+  "retained_missing_budget": true,
+  "retained_missing_reach": true,
+  "retained_missing_audience": false,
+  "retained_missing_currency": true,
+  "ms": 1578
+}

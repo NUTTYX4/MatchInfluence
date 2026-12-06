@@ -132,3 +132,7 @@ CP-09C recovery receipt, reset and Remember Me login are verified by owner confi
 ## CP-10A · 2026-12-06
 
 CP-10A inventory, endpoint matrix and provider metadata verified. Browser session evidence tracked separately. CP-10B five campaigns pending meaningful matching and an explicit inference decision. CP-10C saved update and currency model changes required. CP-10D full suite and CP-10E release acceptance pending.
+
+## CP-10 follow-up · 2026-12-06
+
+Additive Chroma repair and vector coverage are VERIFIED. One direct Gemini generation is VERIFIED, with incomplete-audience extraction still a quality defect and the live app adapter still missing. The incomplete-draft browser regression passed. CP-10B persisted campaigns and CP-10C currency and saved editing remain open.

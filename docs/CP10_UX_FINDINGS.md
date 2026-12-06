@@ -9,3 +9,9 @@
 | Analytics exports are generated in the browser | Analytics fetches campaign data; CSV is assembled client-side. | Export must be compared against a real matched run before acceptance. |
 
 The completed CP-09 sidebar refinement remains the baseline. Final visual and control-by-control acceptance with populated match results belongs to the five-campaign run. [Inventory](CP10_DATABASE_INVENTORY.md) · [Campaign acceptance](CP10_CAMPAIGN_ACCEPTANCE.md)
+
+## CP-10 follow-up · 2026-12-06
+
+## Verified input correction
+
+The incomplete draft initially carried a prefilled budget of 5000 and target reach of 150000. The failing browser fixture reproduced those defaults. The form now starts blank, clears missing values when an extraction returns them, requires confirmation again after edits and blocks re-entrant saves while a request is pending. Reset clears both numeric fields. The fixture uses an intercepted provider response.

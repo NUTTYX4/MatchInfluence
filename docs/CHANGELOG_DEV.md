@@ -46,3 +46,7 @@ Recorded confirmed inbox receipt and password recovery, successful reset and Rem
 ## CP-10A · 2026-12-06
 
 Added CP-10 read-only creator inventory, running OpenAPI test matrix, interactive browser session verification, UX findings and five-campaign acceptance tracker.
+
+## CP-10 follow-up · 2026-12-06
+
+Backed up the populated stores, indexed 221 existing creator records with the cached model, verified candidate coverage, and fixed prefilled campaign values and confirmation handling.

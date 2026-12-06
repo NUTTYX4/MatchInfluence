@@ -1,0 +1,46 @@
+{
+  "electronics": {
+    "candidates_in_postgres": 25,
+    "by_platform": {
+      "youtube": 19,
+      "instagram": 6
+    },
+    "with_pricing": 0,
+    "embedding_and_query_ms": 47
+  },
+  "fashion": {
+    "candidates_in_postgres": 25,
+    "by_platform": {
+      "instagram": 25
+    },
+    "with_pricing": 0,
+    "embedding_and_query_ms": 16
+  },
+  "food": {
+    "candidates_in_postgres": 25,
+    "by_platform": {
+      "instagram": 18,
+      "youtube": 7
+    },
+    "with_pricing": 0,
+    "embedding_and_query_ms": 16
+  },
+  "education": {
+    "candidates_in_postgres": 25,
+    "by_platform": {
+      "instagram": 10,
+      "youtube": 15
+    },
+    "with_pricing": 0,
+    "embedding_and_query_ms": 0
+  },
+  "travel": {
+    "candidates_in_postgres": 25,
+    "by_platform": {
+      "youtube": 8,
+      "instagram": 17
+    },
+    "with_pricing": 0,
+    "embedding_and_query_ms": 15
+  }
+}

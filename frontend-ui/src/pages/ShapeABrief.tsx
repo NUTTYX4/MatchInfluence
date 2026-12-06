@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { campaignAPI, type BriefAnalysis, type Campaign } from '../api/client';
 import {
@@ -31,9 +31,16 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
 
   const [niche, setNiche] = useState('');
   const [audience, setAudience] = useState('');
-  const [budget, setBudget] = useState<string>('5000');
-  const [targetReach, setTargetReach] = useState<string>('150000');
+  const [budget, setBudget] = useState('');
+  const [targetReach, setTargetReach] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  const pendingSave = useRef(false);
+  const promptVersion = useRef(0);
+
+  const editField = (setter: (value: string) => void, value: string) => {
+    setter(value);
+    setConfirmed(false);
+  };
 
   useEffect(() => {
     let active = true;
@@ -62,14 +69,18 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
     setAnalyzing(true);
     setError(null);
     setConfirmed(false);
+    const version = promptVersion.current;
     try {
       const res = await campaignAPI.analyze(trimmed);
+      if (version !== promptVersion.current) return;
       setAnalysis(res);
-      if (res.niche) setNiche(res.niche);
-      if (res.audience) setAudience(res.audience);
-      if (res.budget != null && res.budget > 0) setBudget(String(Math.round(res.budget)));
-      if (res.target_reach != null && res.target_reach > 0) setTargetReach(String(Math.round(res.target_reach)));
+      setConfirmed(false);
+      setNiche(res.niche ?? '');
+      setAudience(res.audience ?? '');
+      setBudget(res.budget != null && res.budget > 0 ? String(res.budget) : '');
+      setTargetReach(res.target_reach != null && res.target_reach > 0 ? String(res.target_reach) : '');
     } catch (err: unknown) {
+      if (version !== promptVersion.current) return;
       setError(
         err instanceof Error
           ? `${err.message} You can still complete the structured fields below directly.`
@@ -82,6 +93,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
 
   const handleLaunchCampaign = async (e: FormEvent) => {
     e.preventDefault();
+    if (pendingSave.current || analyzing) return;
     setError(null);
 
     const parsedBudget = Number(budget);
@@ -98,8 +110,8 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
       setError('Budget must be a positive number.');
       return;
     }
-    if (!Number.isFinite(parsedReach) || parsedReach <= 0) {
-      setError('Target reach must be a positive number.');
+    if (!Number.isSafeInteger(parsedReach) || parsedReach <= 0) {
+      setError('Target reach must be a positive whole number.');
       return;
     }
     if (!confirmed) {
@@ -107,19 +119,21 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
       return;
     }
 
+    pendingSave.current = true;
     setLaunching(true);
     try {
       const created = await campaignAPI.create({
         niche: niche.trim(),
         audience: audience.trim(),
         budget: parsedBudget,
-        target_reach: Math.round(parsedReach),
+        target_reach: parsedReach,
       });
       onCampaignCreated(created.id);
       navigate('/creators');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to create campaign brief. Please retry.');
     } finally {
+      pendingSave.current = false;
       setLaunching(false);
     }
   };
@@ -200,7 +214,11 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
               className="lg-textarea"
               placeholder="Example: Launching a minimalist mechanical keyboard for software engineers on YouTube and Instagram with a $4,500 budget targeting 150,000 impressions."
               value={promptText}
-              onChange={(e) => setPromptText(e.target.value)}
+              onChange={(e) => {
+                promptVersion.current += 1;
+                editField(setPromptText, e.target.value);
+                setAnalysis(null);
+              }}
             />
           </div>
 
@@ -240,13 +258,13 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
                 className="lg-input"
                 placeholder="e.g., Developer hardware & desk setups"
                 value={niche}
-                onChange={(e) => setNiche(e.target.value)}
+                onChange={(e) => editField(setNiche, e.target.value)}
                 required
               />
               {analysis?.suggestions?.niche && analysis.suggestions.niche.length > 0 && (
                 <div className="brief-suggestions">
                   {analysis.suggestions.niche.map((s) => (
-                    <button key={s} type="button" className="lg-chip" onClick={() => setNiche(s)}>
+                    <button key={s} type="button" className="lg-chip" onClick={() => editField(setNiche, s)}>
                       {s}
                     </button>
                   ))}
@@ -262,13 +280,13 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
                 className="lg-input"
                 placeholder="e.g., Software engineers and technical creators"
                 value={audience}
-                onChange={(e) => setAudience(e.target.value)}
+                onChange={(e) => editField(setAudience, e.target.value)}
                 required
               />
               {analysis?.suggestions?.audience && analysis.suggestions.audience.length > 0 && (
                 <div className="brief-suggestions">
                   {analysis.suggestions.audience.map((s) => (
-                    <button key={s} type="button" className="lg-chip" onClick={() => setAudience(s)}>
+                    <button key={s} type="button" className="lg-chip" onClick={() => editField(setAudience, s)}>
                       {s}
                     </button>
                   ))}
@@ -286,7 +304,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
                   step="any"
                   className="lg-input mono"
                   value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
+                  onChange={(e) => editField(setBudget, e.target.value)}
                   required
                 />
               </div>
@@ -299,7 +317,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
                   step="1"
                   className="lg-input mono"
                   value={targetReach}
-                  onChange={(e) => setTargetReach(e.target.value)}
+                  onChange={(e) => editField(setTargetReach, e.target.value)}
                   required
                 />
               </div>
@@ -309,6 +327,7 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
               <input
                 type="checkbox"
                 checked={confirmed}
+                disabled={analyzing || launching}
                 onChange={(e) => setConfirmed(e.target.checked)}
               />
               <span>
@@ -317,15 +336,19 @@ export function ShapeABrief({ onCampaignCreated }: ShapeABriefProps) {
             </label>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              <GlassButton type="submit" variant="primary" size="lg" isLoading={launching}>
+              <GlassButton type="submit" variant="primary" size="lg" isLoading={launching} disabled={analyzing}>
                 {launching ? 'Creating Brief...' : 'Create Brief & Find Creators'}
               </GlassButton>
               <GlassButton
                 variant="ghost"
+                disabled={launching}
                 onClick={() => {
+                  promptVersion.current += 1;
                   setPromptText('');
                   setNiche('');
                   setAudience('');
+                  setBudget('');
+                  setTargetReach('');
                   setAnalysis(null);
                   setConfirmed(false);
                   setError(null);

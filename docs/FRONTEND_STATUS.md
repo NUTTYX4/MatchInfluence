@@ -55,3 +55,7 @@ Removed the delayed sidebar refresh and verified repeatable intermediate route f
 CP-10 confirms the saved Edit Brief action routes to creation and the running API has no update endpoint. Numeric budget display is still driven by a preference without persisted units. These are open functional defects; final visual acceptance depends on populated match runs.
 
 Live Chrome proved reload restoration and protected Settings profile retrieval. The saved campaign workflow and all five campaigns remain open.
+
+## CP-10 follow-up · 2026-12-06
+
+The campaign draft now leaves missing values blank, clears confirmation after edits, and blocks a second submission while one is pending. The isolated Chromium fixture passed. Populated analytics and saved editing await their acceptance runs.

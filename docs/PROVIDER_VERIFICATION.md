@@ -41,3 +41,7 @@ The owner confirmed receiving the recovery email, completing the local reset and
 ## CP-10A · 2026-12-06
 
 GitHub Models is retired according to GitHub. Its configured OpenAI-compatible adapter therefore has no live inference result. The configured Gemini model now returned metadata HTTP 200 and advertises generateContent. The authenticated catalog returned compatible Flash/Flash-Lite candidates. Metadata confirms visibility. Billing and an actual generation request remain unverified. Google config was unchanged and its start redirect was observed. Microsoft OAuth is deferred. Successful Gmail, YouTube and Apify tests were not repeated. [GitHub Models retirement](https://docs.github.com/en/github-models)
+
+## CP-10 follow-up · 2026-12-06
+
+On the owner-confirmed Gemini Free tier project with billing disabled, one direct Gemini 3.5 Flash-Lite request returned real structured output. The incomplete travel probe preserved missing budget, reach and currency, but inferred an audience. The application still targets the retired GitHub Models endpoint. No automatic provider switch, follow-up inference, or scraping occurred. [Gemini probe](evidence/cp10-local-acceptance/gemini-inference.json)

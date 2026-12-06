@@ -19,3 +19,9 @@ Before altering the live index, take a recoverable local PostgreSQL backup and a
 No positive creator prices were found. Historical currency cannot be inferred from the source or reporting symbol. Leave unknown prices unavailable for budget fit and CPE. Campaign currency should be stored explicitly for new records and legacy values should stay unknown unless independently documented.
 
 [Sanitized inventory](evidence/cp10-local-acceptance/inventory.json)
+
+## CP-10 follow-up · 2026-12-06
+
+## Verified additive repair
+
+After owner approval, created a private PostgreSQL custom-format backup and verified its restore catalogue. Stopped the loopback backend for a consistent Chroma copy, verified file hashes and SQLite integrity, and added 221 vectors built with cached all-MiniLM-L6-v2. All 15 old IDs remain and all 221 PostgreSQL IDs now have matching vectors. The live backend was restarted. PostgreSQL rows were preserved. No provider calls or ingestion jobs were involved. A read-only 25-neighbor query for each of the five topics returned 25 PostgreSQL candidates per topic. These candidate probes bypass campaign ranking, persistence and the frontend. [Repair evidence](evidence/cp10-local-acceptance/vector-repair.json) · [Topic probes](evidence/cp10-local-acceptance/vector-probes.json)

@@ -1,0 +1,12 @@
+{
+  "postgres_backup_catalog_verified": true,
+  "chroma_backup_integrity_verified": true,
+  "previous_ids_preserved": 15,
+  "creators_indexed": 221,
+  "remaining_unmatched_ids": 15,
+  "total_vectors": 236,
+  "matching_creator_ids_in_25_neighbor_probe": 25,
+  "point_lookup_embedding_dimensions": 384,
+  "provider_calls": 0,
+  "postgres_modified": false
+}
