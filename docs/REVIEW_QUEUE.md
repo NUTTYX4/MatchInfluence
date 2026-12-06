@@ -62,18 +62,6 @@
 - **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/main...production/backend-hardening`
 - **Review Status:** `AWAITING_EXTERNAL_REVIEW`
 
----
-
-## Checkpoint 05 — Security Maintenance (`CP5-SEC`) & Frontend Design Direction (`FE-01`)
-
-- **Checkpoint Name:** `CP-05: Backend pip-audit Security Maintenance & Three Frontend Visual Concepts`
-- **Backend Security Branch & Commit:** `production/backend-hardening` @ `dda30348ab8980af84d75691fdc3dfaf74ce629a`
-- **Frontend Exploration Branch:** `production/frontend-experience`
-- **Summary of Modifications:**
-  - **Part A (Security Maintenance):** Upgraded `PyJWT==2.15.1` (17 CVEs fixed), `fastapi==0.165.2` + `starlette==1.10.0` (7 CVEs fixed), `python-dotenv==1.2.4` (1 CVE fixed), `pytest==9.2.0` + `pytest-asyncio==1.5.0` (1 CVE fixed), `chromadb==1.5.9`. Removed unconditional `|| true` from CI `pip-audit`; explicitly documented the 4 no-upstream-fix `chromadb` server-mode advisories (`PYSEC-2026-311`, `3813`, `3814`, `3815`) with review date `2027-01-05` in `docs/SECURITY.md`. Maintained explicit Production Security Backlog.
-  - **Part B & C (Frontend Design Exploration):** Captured baseline screenshots of existing UI (`docs/evidence/frontend/baseline/`), wrote `docs/design/CURRENT_UI_AUDIT.md`, created 3 distinct interactive HTML concepts (`Editorial Ledger`, `Graphite Instrument`, `Nordic Studio`) under `docs/design/concepts/`, captured 11 desktop (1440px) & mobile (390px) screenshots under `docs/evidence/frontend/concepts/`, and authored `DESIGN.md` + `docs/FRONTEND_STATUS.md`.
-- **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/production/backend-hardening...production/frontend-experience`
-- **Review Status:** `AWAITING_USER_DIRECTION_SELECTION` & `AWAITING_EXTERNAL_REVIEW`
 - **Unresolved Review Findings:** Awaiting remote CI confirmation + ChatGPT re-review of `CP-03`.
 
 ---
@@ -96,15 +84,3 @@
 - **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/main...production/backend-hardening`
 - **Review Status:** `AWAITING_EXTERNAL_REVIEW`
 
----
-
-## Checkpoint 05 — Security Maintenance (`CP5-SEC`) & Frontend Design Direction (`FE-01`)
-
-- **Checkpoint Name:** `CP-05: Backend pip-audit Security Maintenance & Three Frontend Visual Concepts`
-- **Backend Security Branch & Commit:** `production/backend-hardening` @ `dda30348ab8980af84d75691fdc3dfaf74ce629a`
-- **Frontend Exploration Branch:** `production/frontend-experience`
-- **Summary of Modifications:**
-  - **Part A (Security Maintenance):** Upgraded `PyJWT==2.15.1` (17 CVEs fixed), `fastapi==0.165.2` + `starlette==1.10.0` (7 CVEs fixed), `python-dotenv==1.2.4` (1 CVE fixed), `pytest==9.2.0` + `pytest-asyncio==1.5.0` (1 CVE fixed), `chromadb==1.5.9`. Removed unconditional `|| true` from CI `pip-audit`; explicitly documented the 4 no-upstream-fix `chromadb` server-mode advisories (`PYSEC-2026-311`, `3813`, `3814`, `3815`) with review date `2027-01-05` in `docs/SECURITY.md`. Maintained explicit Production Security Backlog.
-  - **Part B & C (Frontend Design Exploration):** Captured baseline screenshots of existing UI (`docs/evidence/frontend/baseline/`), wrote `docs/design/CURRENT_UI_AUDIT.md`, created 3 distinct interactive HTML concepts (`Editorial Ledger`, `Graphite Instrument`, `Nordic Studio`) under `docs/design/concepts/`, captured 11 desktop (1440px) & mobile (390px) screenshots under `docs/evidence/frontend/concepts/`, and authored `DESIGN.md` + `docs/FRONTEND_STATUS.md`.
-- **GitHub Compare Link:** `https://github.com/NUTTYX4/MatchInfluence/compare/production/backend-hardening...production/frontend-experience`
-- **Review Status:** `AWAITING_USER_DIRECTION_SELECTION` & `AWAITING_EXTERNAL_REVIEW`

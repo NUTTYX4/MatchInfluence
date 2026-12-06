@@ -76,8 +76,14 @@ td { padding: 12px; border-bottom: 1px solid var(--border-hairline); font-size: 
 .field label { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 5px; }
 
 @media (max-width: 860px) {
-  .shell, .workbench, .auth-wrap { grid-template-columns: 1fr; }
-  .rail { border-right: none; border-bottom: 1px solid var(--border-hairline); flex-direction: row; overflow-x: auto; }
+  .demo-strip { padding: 8px 14px; }
+  .shell, .workbench, .auth-wrap { grid-template-columns: minmax(0, 1fr); }
+  .rail { border-right: none; border-bottom: 1px solid var(--border-hairline); flex-direction: row; align-items: center; gap: 8px; overflow-x: auto; padding: 10px 14px; min-width: 0; max-width: 100%; }
+  .brand { white-space: nowrap; flex-shrink: 0; }
+  .nav-item { width: auto; white-space: nowrap; flex-shrink: 0; }
+  .main { padding: 16px; min-width: 0; max-width: 100%; }
+  .panel { min-width: 0; max-width: 100%; }
+  .auth-wrap { margin: 20px auto; padding: 0 16px; gap: 20px; }
 }
 </style>
 </head>

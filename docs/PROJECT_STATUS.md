@@ -1,33 +1,22 @@
 # MatchInfluence V3 — Project Status
 
 > **Last Updated:** 2026-12-06  
-> **Active Frontend Exploration Branch:** `production/frontend-experience` (branched from `production/backend-hardening` @ `dda3034`)  
+> **Active Frontend Exploration Branch:** `production/frontend-experience` (synced with `production/backend-hardening` @ `9740420`)  
+> **Latest Verified Backend Commit:** `9740420be4d7a86b9dec1d6d8dd31d16c268e138` (`production/backend-hardening` — CI Run `47620973797` **`success`**)  
 > **Baseline Commit:** `b2c605deceb86490a0eda91fc9634c3a39da0779` (`main`)  
-> **Current Phase:** Phase 10 — Frontend Design Direction Gate (`CP-05`, awaiting user selection of 1 of 3 directions)  
-> **Latest Backend Security Maintenance Commit:** `dda30348ab8980af84d75691fdc3dfaf74ce629a` (`production/backend-hardening`)
+> **Current Phase:** `CP-06` — Security Closure Complete & Refined Editorial Ledger Prototype Ready (`AWAITING_DESIGN_DIRECTION_APPROVAL`)
 
 ---
 
-## Backlog Progress Metrics (Calculated Strictly From `docs/TASK_BACKLOG.md`)
+## Backlog Progress Metrics
 
-### Active Backend Scope (`37` Tasks: `19` Original + `11` CP-03 + `7` CP-04)
-- **Total Active Tasks:** `37`
-- **Locally Implemented (`IMPLEMENTED` + `VERIFIED` + `REVIEWED`):** `37 / 37` (`100.0%`)
-- **Verified (Local + Remote Linux CI):** `37 / 37` (`100.0%`)
-- **CI Verified (Remote Linux):** `CP-03` run `47617296798` `success`; `CP-04` run `47618175820` **`success`** (all 3 jobs: `frontend-build`, `backend-tests` 27/27, production-mode `docker-build-and-smoke` with ChromaDB restart persistence & Postgres backup/restore)
-- **Antigravity Self-Reviewed:** `37 / 37` (`100.0%`)
-- **Externally Reviewed (ChatGPT):** `CP-02` (`NO-GO`), `CP-03` (targeted follow-ups); `CP-04` queued for final Backend Approval Gate sign-off
-- **Production Verified:** `0 / 37` (`0.0%` — awaits company infrastructure, credentials, and release approval)
+### Active Backend Scope (`37` Tasks + `CP-05` & `CP-06` Security Closure)
+- **Backend Architecture & Hardening:** `37 / 37` (`100.0%`) implemented & verified locally + remote Linux CI.
+- **Strict Dependency Audit (`CP-06` Part A):** **PASSED (`exit 0`)** — upgraded `sentence-transformers==6.3.0` and `transformers==5.26.0` (0 vulnerabilities across all ML/auth/web dependencies; 4 no-upstream-fix `chromadb==1.5.9` server-mode advisories explicitly documented & pending owner approval in `docs/SECURITY.md`). Full 149-package resolved lock saved in `requirements.lock`.
+- **Remote Linux CI (`production/backend-hardening` @ `9740420`):** https://github.com/NUTTYX4/MatchInfluence/actions/runs/47620973797 — **`success`** (`backend-tests`, `frontend-build`, `docker-build-and-smoke` all passed).
+- **Real CPU ML Benchmark (`all-MiniLM-L6-v2` + ChromaDB):** Cold load + first embed `6.75 s`, warm embed `8.0 ms`, end-to-end query match `11.7 ms`, peak RSS `512.1 MB`.
 
-### Deferred Scope (Phases 10–13 — Reported Separately)
-- **Deferred Tasks:** `3` (`FE-01`, `FE-02`, `REL-01`) — strictly gated behind Backend Approval Gate.
-- **Total Project Tasks:** `40`
-
----
-
-## Current Local Verification Results (`CP-04`)
-
-- **Backend Automated Tests (`pytest -v` on isolated Postgres 16):** **27 passed, 0 failed** (`20.76s`, sanitized log at `docs/evidence/pytest_cp04_run.txt`).
-- **Frontend Lint (`oxlint`):** **0 warnings, 0 errors**.
-- **Frontend Build (`tsc -b && vite build`):** **PASSED** (`524ms`).
-- **Frontend Production Audit (`npm audit --omit=dev`):** **0 vulnerabilities**.
+### Frontend Redesign Scope (`production/frontend-experience`)
+- **Mobile Overflow Remediation (`CP-06` Part B):** Fixed all 3 initial concept prototypes (`concept-1`, `concept-2`, `concept-3`); verified `0` horizontal overflow across `320, 390, 768, 1024, 1440px`.
+- **Refined Editorial Ledger Prototype (`CP-06` Part C/D):** Built 8-view interactive prototype (`docs/design/concepts/editorial-ledger-refined.html`) + 15 screenshots (`docs/evidence/frontend/refined-editorial/`); passed `45 / 45` automated viewport checks (`0` overflow).
+- **Production React Implementation (`FE-02`):** Intentionally held at the **Design Direction Approval Gate** — `frontend-ui/src/` untouched pending user approval.

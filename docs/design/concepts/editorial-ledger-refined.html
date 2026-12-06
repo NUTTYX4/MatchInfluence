@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MatchInfluence — Editorial Ledger (Refined Prototype · Synthetic Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0..72,400;0..72,500;0..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* MatchInfluence — Editorial Ledger (Refined CP-06 Prototype)
+ * Aesthetic: Warm archival paper & charcoal ink agency dossier.
+ * Guardrails: Zero gradients, zero glows, zero emoji icons, zero horizontal overflow (320px–1440px).
+ */
+:root {
+  --bg-canvas: #f8f7f4;
+  --bg-surface: #ffffff;
+  --bg-inset: #f1efea;
+  --bg-hover: #eae7e0;
+  --border-hairline: rgba(24, 24, 22, 0.10);
+  --border-strong: rgba(24, 24, 22, 0.20);
+  --text-primary: #181816;
+  --text-secondary: #53524d;
+  --text-muted: #6c6a64;
+  --accent: #b84a27;
+  --accent-hover: #9a3d1f;
+  --accent-soft: #f7eae4;
+  --on-accent: #ffffff;
+  --positive: #1d6544;
+  --positive-bg: #e7f4ed;
+  --warn: #8c5310;
+  --warn-bg: #fdf1e2;
+  --danger: #a42837;
+  --danger-bg: #fbecee;
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-drawer: -12px 0 32px rgba(24, 24, 22, 0.12);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  width: 100%; max-width: 100%;
+  overflow-x: clip;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button, input, select, textarea { font-family: inherit; color: inherit; }
+h1, h2, h3, h4 { margin: 0; font-weight: 500; overflow-wrap: break-word; min-width: 0; }
+p { margin: 0; overflow-wrap: break-word; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+/* Synthetic Demo Bar */
+.demo-bar {
+  background: var(--text-primary);
+  color: #e9e7e2;
+  padding: 8px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.demo-bar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.demo-badge {
+  background: rgba(255,255,255,0.12);
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+.demo-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-btn {
+  background: transparent;
+  color: #d6d4ce;
+  border: 1px solid rgba(255,255,255,0.22);
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 11.5px;
+}
+.demo-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.demo-btn.active { background: #fff; color: var(--text-primary); border-color: #fff; font-weight: 600; }
+
+/* App Shell */
+.app-shell {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  min-height: calc(100vh - 38px);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+.app-shell.auth-only { display: block; }
+
+/* Left Navigation Rail */
+.sidebar {
+  background: var(--bg-canvas);
+  border-right: 1px solid var(--border-hairline);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 8px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.brand-mark {
+  width: 26px; height: 26px;
+  border: 1.5px solid var(--text-primary);
+  border-radius: 6px;
+  display: grid; place-items: center;
+  font-family: var(--font-mono);
+  font-size: 12px; font-weight: 600;
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+.workspace-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.workspace-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.workspace-sub { font-size: 11.5px; color: var(--text-muted); }
+
+.nav-group { display: flex; flex-direction: column; gap: 3px; }
+.nav-group-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding: 6px 10px 4px;
+  font-weight: 500;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.nav-item svg { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 1.75; }
+.nav-item:hover { background: var(--bg-inset); color: var(--text-primary); }
+.nav-item.active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-hairline);
+  font-weight: 600;
+}
+.nav-item .nav-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.nav-item.active .nav-count { background: var(--accent-soft); color: var(--accent); }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.user-row {
+  display: flex; align-items: center; gap: 10px; padding: 4px 6px;
+}
+.avatar-sm {
+  width: 30px; height: 30px; border-radius: 999px;
+  background: var(--bg-inset); border: 1px solid var(--border-strong);
+  display: grid; place-items: center; font-size: 12px; font-weight: 600; flex-shrink: 0;
+}
+
+/* Mobile Header */
+.mobile-header {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+  position: sticky;
+  top: 0;
+  z-index: 25;
+}
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.icon-btn:hover { background: var(--bg-inset); }
+
+/* Mobile Drawer Backdrop */
+.nav-backdrop {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(24, 24, 22, 0.36);
+  z-index: 40;
+}
+.nav-backdrop.open { display: block; }
+
+/* Main Content Area */
+.main-col { min-width: 0; display: flex; flex-direction: column; }
+.main-inner { padding: 28px 32px 48px; max-width: 1140px; width: 100%; min-width: 0; }
+
+.page-view { display: none; }
+.page-view.active { display: block; }
+
+.page-header {
+  display: flex; flex-wrap: wrap;
+  align-items: flex-end; justify-content: space-between;
+  gap: 14px 20px;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.display-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+.page-subtitle {
+  margin-top: 5px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+.header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 500;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+  white-space: nowrap;
+}
+.btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-strong); }
+.btn-secondary:hover { background: var(--bg-inset); }
+.btn-ghost { background: transparent; color: var(--text-secondary); }
+.btn-ghost:hover { background: var(--bg-inset); color: var(--text-primary); }
+.btn-sm { min-height: 30px; padding: 0 10px; font-size: 12px; }
+
+/* KPI Strip */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  min-width: 0;
+}
+.kpi-label { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 6px; }
+.kpi-value { font-family: var(--font-mono); font-size: 24px; font-weight: 500; line-height: 1.2; color: var(--text-primary); }
+.kpi-note { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+
+/* Toolbar */
+.toolbar {
+  display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 16px;
+}
+.toolbar-left, .toolbar-right {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0;
+}
+.search-box {
+  position: relative;
+  min-width: 170px;
+  flex: 1 1 190px;
+  max-width: 220px;
+}
+.search-box svg {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 15px; height: 15px; color: var(--text-muted); pointer-events: none;
+}
+.input, .select, .textarea {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+.search-box .input { padding-left: 32px; height: 36px; }
+.select { width: auto; height: 36px; padding-right: 28px; cursor: pointer; }
+.textarea { min-height: 112px; resize: vertical; line-height: 1.55; }
+
+.segmented {
+  display: inline-flex;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+.seg-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 10px;
+  border: none; border-radius: 4px;
+  background: transparent; color: var(--text-secondary);
+  font-size: 12.5px; font-weight: 500; cursor: pointer;
+}
+.seg-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(24,24,22,0.06); }
+.seg-btn svg { width: 14px; height: 14px; }
+
+.filter-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.chip {
+  height: 30px; padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12.5px; font-weight: 500;
+  cursor: pointer;
+}
+.chip:hover { background: var(--bg-inset); color: var(--text-primary); }
+.chip.active { background: var(--text-primary); color: #fff; border-color: var(--text-primary); }
+
+/* Surfaces & Tables */
+.sheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 22px;
+  min-width: 0;
+}
+.table-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  max-width: 100%;
+}
+table { width: 100%; border-collapse: collapse; text-align: left; min-width: 680px; }
+th {
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  padding: 11px 14px;
+  background: var(--bg-inset);
+  border-bottom: 1px solid var(--border-hairline);
+  white-space: nowrap;
+}
+td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  vertical-align: middle;
+  font-size: 13.5px;
+}
+tbody tr { transition: background-color 120ms ease; cursor: pointer; }
+tbody tr:hover { background: #fbfaf7; }
+tbody tr:last-child td { border-bottom: none; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* Creator Identity Cell */
+.creator-cell { display: flex; align-items: center; gap: 11px; min-width: 190px; }
+.creator-avatar {
+  width: 36px; height: 36px; border-radius: 999px;
+  display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 15px; font-weight: 600;
+  border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+.creator-name { font-weight: 600; color: var(--text-primary); line-height: 1.25; }
+.creator-meta { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+.plat-icon { width: 13px; height: 13px; flex-shrink: 0; }
+
+/* Score Pill & Status Badges */
+.score-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-mono); font-size: 13px; font-weight: 500;
+}
+.score-bar { width: 44px; height: 5px; background: var(--bg-inset); border-radius: 999px; overflow: hidden; display: inline-flex; align-items: stretch; }
+.score-bar-fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.pill-ok { background: var(--positive-bg); color: var(--positive); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.pill-muted { background: var(--bg-inset); color: var(--text-secondary); }
+.pill-over { background: var(--danger-bg); color: var(--danger); }
+
+/* Creator Card Grid View */
+.creator-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.creator-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  display: flex; flex-direction: column; gap: 14px;
+  cursor: pointer;
+  transition: border-color 140ms ease;
+  min-width: 0;
+}
+.creator-card:hover { border-color: var(--border-strong); }
+.card-metrics {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-hairline);
+}
+.cm-label { font-size: 11.5px; color: var(--text-muted); }
+.cm-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; margin-top: 2px; }
+
+/* Loading / Empty / Error States */
+.state-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 40px 24px;
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.state-panel p { max-width: 440px; color: var(--text-secondary); font-size: 13.5px; }
+.skeleton-list { display: flex; flex-direction: column; gap: 10px; }
+.skel-row {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  display: flex; align-items: center; gap: 14px;
+}
+.skel-circle { width: 36px; height: 36px; border-radius: 999px; background: var(--bg-inset); flex-shrink: 0; }
+.skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.skel-bar { height: 11px; border-radius: 4px; background: var(--bg-inset); }
+@keyframes shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.skel-row { animation: shimmer 1.5s ease-in-out infinite; }
+
+/* Split Layouts (Brief Builder, Analytics, Settings) */
+.split-2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr); gap: 20px; align-items: start; }
+.split-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.helper-text { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+/* Hairline Isometric Figure */
+.hairline-card {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  text-align: center;
+}
+.hl-svg { width: 176px; height: 116px; overflow: visible; }
+.hl-svg .ink { fill: none; stroke: var(--text-primary); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.hl-svg .acc { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.hl-svg .soft { fill: none; stroke: rgba(24,24,22,0.22); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Creator Detail Slide-over Drawer */
+.drawer-backdrop {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(24, 24, 22, 0.34);
+  z-index: 60;
+}
+.drawer-backdrop.open { display: block; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: min(480px, 100vw);
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-drawer);
+  z-index: 70;
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 200ms ease;
+}
+.drawer.open { transform: translateX(0); }
+.drawer-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+}
+.drawer-body {
+  padding: 20px 22px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.drawer-foot {
+  padding: 14px 22px;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+}
+.factor-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+.factor-top { display: flex; justify-content: space-between; font-size: 13px; }
+.factor-track { height: 7px; background: var(--bg-inset); border-radius: 999px; overflow: hidden; }
+.factor-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+/* Analytics Visuals */
+.chart-svg { width: 100%; height: auto; display: block; }
+.bar-row {
+  display: grid; grid-template-columns: 118px minmax(0, 1fr) 62px;
+  align-items: center; gap: 12px; padding: 10px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.bar-row:last-child { border-bottom: none; }
+.bar-track { height: 8px; background: var(--bg-inset); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+
+/* Authentication View */
+.auth-layout {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: 48px;
+  align-items: center;
+  min-height: calc(100vh - 40px);
+}
+.auth-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+}
+.sso-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.divider-line {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text-muted); font-size: 12px; margin: 16px 0;
+}
+.divider-line::before, .divider-line::after {
+  content: ""; flex: 1; height: 1px; background: var(--border-hairline);
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--text-primary); color: #fff;
+  padding: 10px 16px; border-radius: var(--radius-sm);
+  font-size: 13px; z-index: 90;
+  opacity: 0; pointer-events: none;
+  transition: transform 180ms ease, opacity 180ms ease;
+  max-width: calc(100vw - 32px);
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* Accessibility & Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Responsive Breakpoints (1024px, 768px, 390px, 320px) */
+@media (max-width: 1023px) {
+  .app-shell { grid-template-columns: minmax(0, 1fr); }
+  .mobile-header { display: flex; }
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: min(272px, 84vw);
+    z-index: 50;
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
+    box-shadow: 12px 0 32px rgba(24,24,22,0.14);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .main-inner { padding: 22px 20px 40px; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .split-2, .split-even { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 767px) {
+  .demo-bar { padding: 8px 14px; }
+  .main-inner { padding: 18px 14px 36px; }
+  .display-title { font-size: 26px; }
+  .creator-grid { grid-template-columns: minmax(0, 1fr); }
+  .auth-layout { grid-template-columns: minmax(0, 1fr); padding: 24px 14px; gap: 24px; }
+  .auth-card { padding: 20px; }
+  .field-row { grid-template-columns: minmax(0, 1fr); }
+  .search-box { max-width: none; flex: 1 1 100%; }
+  .bar-row { grid-template-columns: minmax(0, 96px) minmax(0, 1fr) 52px; gap: 8px; }
+}
+
+@media (max-width: 400px) {
+  .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+  .sso-grid { grid-template-columns: minmax(0, 1fr); }
+  .display-title { font-size: 23px; }
+  .sheet { padding: 16px; }
+  .drawer-head, .drawer-body, .drawer-foot { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Synthetic Demonstration Banner -->
+<div class="demo-bar" role="region" aria-label="Prototype preview controls">
+  <div class="demo-bar-meta">
+    <span class="demo-badge">Synthetic demonstration data</span>
+    <span>Editorial Ledger · Refined Interactive Prototype (8 Views)</span>
+  </div>
+  <div class="demo-quick" role="tablist" aria-label="Quick view switcher">
+    <button class="demo-btn active" data-view="discovery">Discovery</button>
+    <button class="demo-btn" data-view="brief">Brief Builder</button>
+    <button class="demo-btn" data-view="history">History</button>
+    <button class="demo-btn" data-view="analytics">Analytics</button>
+    <button class="demo-btn" data-view="settings">Settings</button>
+    <button class="demo-btn" data-view="auth">Authentication</button>
+  </div>
+</div>
+
+<!-- Mobile Nav Backdrop -->
+<div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
+
+<!-- Main Application Shell -->
+<div class="app-shell" id="appShell">
+
+  <!-- Responsive Navigation Sidebar -->
+  <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <a class="brand" href="#discovery" data-view="discovery">
+        <span class="brand-mark">M</span>
+        <span>MatchInfluence</span>
+      </a>
+      <button class="icon-btn" id="closeSidebarBtn" aria-label="Close navigation" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="workspace-card">
+      <div>
+        <div class="workspace-name">Northwind Media</div>
+        <div class="workspace-sub">Q1 Hardware Launch</div>
+      </div>
+      <span class="pill pill-ok">Active</span>
+    </div>
+
+    <nav class="nav-group" aria-label="Campaign workflow">
+      <div class="nav-group-label">Campaign workflow</div>
+      <button class="nav-item" data-view="brief">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>Brief builder</span>
+      </button>
+      <button class="nav-item active" data-view="discovery">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Creator matching</span>
+        <span class="nav-count" id="navMatchCount">6</span>
+      </button>
+      <button class="nav-item" data-view="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+        <span>Campaign history</span>
+        <span class="nav-count">4</span>
+      </button>
+      <button class="nav-item" data-view="analytics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="m7 15 4-4 4 3 5-6"/></svg>
+        <span>Analytics</span>
+      </button>
+    </nav>
+
+    <nav class="nav-group" aria-label="Account">
+      <div class="nav-group-label">Workspace &amp; account</div>
+      <button class="nav-item" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings &amp; profile</span>
+      </button>
+      <button class="nav-item" data-view="auth">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Sign-in screen</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar-sm">ML</div>
+        <div style="min-width:0;">
+          <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Maya Lin</div>
+          <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Partnerships Lead</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Column: Mobile Header + Active View -->
+  <div class="main-col">
+    <header class="mobile-header" id="mobileHeader">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button class="icon-btn" id="openSidebarBtn" aria-label="Open navigation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+        <span class="brand" style="padding:0;font-size:18px;">MatchInfluence</span>
+      </div>
+      <button class="btn btn-primary btn-sm" data-view="brief">New brief</button>
+    </header>
+
+    <main class="main-inner" id="mainWorkspace">
+
+      <!-- =========================================================
+           VIEW 1: CREATOR DISCOVERY & MATCHING (TABLE + GRID + STATES)
+           ========================================================= -->
+      <section class="page-view active" id="view-discovery" aria-labelledby="discovery-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="display-title" id="discovery-heading">Q1 Developer Hardware Launch</h1>
+            <p class="page-subtitle">Ranked creator matches for a $4,500 budget and 120,000 reach goal · Synthetic dataset</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="exportCsvBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export shortlist
+            </button>
+            <button class="btn btn-primary" data-view="brief">Edit brief</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Shortlisted creators</div>
+            <div class="kpi-value" id="kpiShortlistCount">2 / 6</div>
+            <div class="kpi-note">Click any row to inspect dossier</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Projected reach</div>
+            <div class="kpi-value" id="kpiReach">363,000</div>
+            <div class="kpi-note">3.0× campaign goal (120k)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Median est. CPE</div>
+            <div class="kpi-value">$0.050</div>
+            <div class="kpi-note">Across priced matches</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Shortlisted spend</div>
+            <div class="kpi-value" id="kpiSpend">$3,850</div>
+            <div class="kpi-note">Within $4,500 ceiling</div>
+          </div>
+        </div>
+
+        <!-- Discovery Toolbar -->
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <input class="input" id="searchInput" type="search" placeholder="Search creator or niche..." aria-label="Search creators" />
+            </div>
+            <select class="select" id="budgetFilter" aria-label="Filter by budget fit">
+              <option value="all">All budget statuses</option>
+              <option value="fit">Within budget</option>
+              <option value="unknown">Pricing unavailable</option>
+              <option value="over">Over budget</option>
+            </select>
+            <select class="select" id="sortSelect" aria-label="Sort creators">
+              <option value="score">Sort: Match score</option>
+              <option value="reach">Sort: Audience reach</option>
+              <option value="cpe">Sort: Lowest est. CPE</option>
+              <option value="auth">Sort: Authenticity</option>
+            </select>
+          </div>
+          <div class="toolbar-right">
+            <div class="segmented" role="group" aria-label="Data state preview">
+              <button class="seg-btn active" data-state="ready">Live</button>
+              <button class="seg-btn" data-state="loading">Loading</button>
+              <button class="seg-btn" data-state="empty">Empty</button>
+              <button class="seg-btn" data-state="error">Error</button>
+            </div>
+            <div class="segmented" role="group" aria-label="Layout view">
+              <button class="seg-btn active" id="btnTableView" aria-label="Table view">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+                Table
+              </button>
+              <button class="seg-btn" id="btnGridView" aria-label="Card grid view">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                Grid
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-pills" role="group" aria-label="Filter by platform">
+          <button class="chip active" data-platform="all">All platforms</button>
+          <button class="chip" data-platform="YouTube">YouTube</button>
+          <button class="chip" data-platform="Instagram">Instagram</button>
+          <button class="chip" data-platform="TikTok">TikTok</button>
+        </div>
+
+        <!-- Populated Container -->
+        <div id="discoveryPopulated">
+          <div class="table-wrap" id="creatorTableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Creator</th>
+                  <th>Match score</th>
+                  <th class="num">Audience</th>
+                  <th class="num">Authenticity</th>
+                  <th class="num">Est. CPE</th>
+                  <th>Budget fit</th>
+                  <th style="text-align:right;">Shortlist</th>
+                </tr>
+              </thead>
+              <tbody id="creatorTableBody"></tbody>
+            </table>
+          </div>
+          <div class="creator-grid" id="creatorGridWrap" style="display:none;"></div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="discoveryLoading" style="display:none;" aria-live="polite">
+          <div class="skeleton-list">
+            <div class="skel-row"><div class="skel-circle"></div><div class="skel-lines"><div class="skel-bar" style="width:38%;"></div><div class="skel-bar" style="width:62%;"></div></div></div>
+            <div class="skel-row"><div class="skel-circle"></div><div class="skel-lines"><div class="skel-bar" style="width:44%;"></div><div class="skel-bar" style="width:55%;"></div></div></div>
+            <div class="skel-row"><div class="skel-circle"></div><div class="skel-lines"><div class="skel-bar" style="width:32%;"></div><div class="skel-bar" style="width:68%;"></div></div></div>
+            <div class="skel-row"><div class="skel-circle"></div><div class="skel-lines"><div class="skel-bar" style="width:40%;"></div><div class="skel-bar" style="width:50%;"></div></div></div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="discoveryEmpty" class="state-panel" style="display:none;">
+          <svg class="hl-svg" viewBox="-90 -60 180 120" aria-hidden="true">
+            <polygon class="soft" points="0,-42 64,-12 0,18 -64,-12"/>
+            <polygon class="ink" points="0,-24 54,2 0,28 -54,2"/>
+            <line class="acc" x1="-18" y1="-2" x2="18" y2="14"/>
+            <line class="acc" x1="18" y1="-2" x2="-18" y2="14"/>
+          </svg>
+          <h2 style="font-family:var(--font-display);font-size:22px;">No creators match these filters</h2>
+          <p>Broaden your budget ceiling or clear a platform filter to see additional vetted creators in this workspace.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px;">
+            <button class="btn btn-primary" id="resetFiltersBtn">Reset all filters</button>
+            <button class="btn btn-secondary" data-view="brief">Adjust campaign brief</button>
+          </div>
+        </div>
+
+        <!-- Error State -->
+        <div id="discoveryError" class="state-panel" style="display:none;" role="alert">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.6" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><circle cx="12" cy="16" r="0.8" fill="var(--danger)"/>
+          </svg>
+          <h2 style="font-family:var(--font-display);font-size:22px;">Unable to load creator matches</h2>
+          <p>The matching service timed out before returning ranked results. Your campaign brief is safely saved and you can retry immediately.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px;">
+            <button class="btn btn-primary" id="retryMatchesBtn">Retry ranking</button>
+            <button class="btn btn-secondary" data-view="history">View saved campaigns</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           VIEW 2: AI CAMPAIGN BRIEF BUILDER
+           ========================================================= -->
+      <section class="page-view" id="view-brief" aria-labelledby="brief-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="display-title" id="brief-heading">Campaign Brief Builder</h1>
+            <p class="page-subtitle">Describe your product and goals in plain language; review structured criteria before matching.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="draftBriefBtn">Generate talking points</button>
+            <button class="btn btn-primary" id="runMatchBtn">Run creator match</button>
+          </div>
+        </div>
+
+        <div class="split-2">
+          <div class="sheet">
+            <h2 style="font-family:var(--font-display);font-size:21px;margin-bottom:14px;">Campaign specification</h2>
+            <div class="field">
+              <label for="briefTitle">Campaign title</label>
+              <input class="input" id="briefTitle" value="Q1 Developer Hardware Launch" />
+            </div>
+            <div class="field">
+              <label for="briefNarrative">Product overview &amp; creator angle</label>
+              <textarea class="textarea" id="briefNarrative">Launching an ergonomic split mechanical keyboard designed for software engineers and technical writers. Looking for hands-on desk setup walk-throughs and honest two-week workflow reviews rather than scripted ad reads.</textarea>
+              <div class="helper-text">Clear audience and deliverable notes improve match relevance.</div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="briefBudget">Budget ceiling (USD)</label>
+                <input class="input mono" id="briefBudget" type="number" value="4500" />
+              </div>
+              <div class="field">
+                <label for="briefReach">Target reach</label>
+                <input class="input mono" id="briefReach" type="number" value="120000" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="briefNiche">Primary category</label>
+                <select class="input" id="briefNiche">
+                  <option selected>Developer hardware &amp; desk setups</option>
+                  <option>Productivity &amp; SaaS tools</option>
+                  <option>Consumer audio &amp; studio gear</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="briefFormat">Preferred deliverable</label>
+                <select class="input" id="briefFormat">
+                  <option selected>Dedicated YouTube review + Shorts cut</option>
+                  <option>Instagram Reel + Story sequence</option>
+                  <option>TikTok hands-on demo</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="sheet">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+                <h2 style="font-family:var(--font-display);font-size:20px;">Structured brief preview</h2>
+                <span class="pill pill-ok">Ready to match</span>
+              </div>
+              <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;" id="briefPreviewSummary">
+                Targets technical creators producing long-form hardware reviews and authentic workspace tours, calibrated to stay under $4,500 while exceeding 120,000 projected impressions.
+              </p>
+              <div style="border-top:1px solid var(--border-hairline);padding-top:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;">
+                <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:var(--text-secondary);">Audience focus</span><strong>Software engineers &amp; creators</strong></div>
+                <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:var(--text-secondary);">Tone</span><strong>Hands-on, unscripted review</strong></div>
+                <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:var(--text-secondary);">Safety checks</span><strong>Authenticity &amp; rate transparency</strong></div>
+              </div>
+            </div>
+
+            <!-- Interactive Hairline Isometric Figure -->
+            <div class="hairline-card" id="hairlineStage">
+              <svg class="hl-svg" viewBox="-90 -58 180 116" aria-hidden="true">
+                <g id="hlLayerBase">
+                  <polygon class="soft" points="0,-16 62,14 0,44 -62,14"/>
+                </g>
+                <g id="hlLayerMid">
+                  <polygon class="ink" points="0,-30 62,0 0,30 -62,0"/>
+                  <line class="soft" x1="-30" y1="0" x2="26" y2="-13"/>
+                  <line class="soft" x1="-18" y1="8" x2="36" y2="-5"/>
+                </g>
+                <g id="hlLayerTop">
+                  <polygon class="acc" points="0,-44 46,-22 0,0 -46,-22"/>
+                  <circle cx="0" cy="-22" r="3" fill="var(--accent)"/>
+                </g>
+              </svg>
+              <div style="font-size:12.5px;color:var(--text-secondary);">Move pointer across dossier — subtle Hairline motion responds with reduced-motion fallback.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           VIEW 3: CAMPAIGN HISTORY
+           ========================================================= -->
+      <section class="page-view" id="view-history" aria-labelledby="history-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="display-title" id="history-heading">Campaign History</h1>
+            <p class="page-subtitle">Saved briefs, creator shortlists, and spend pacing across Northwind Media.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" data-view="brief">New campaign brief</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campaign</th>
+                <th>Status</th>
+                <th>Updated</th>
+                <th class="num">Budget</th>
+                <th class="num">Shortlisted</th>
+                <th style="text-align:right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-view="discovery">
+                <td><strong>Q1 Developer Hardware Launch</strong><div style="font-size:12px;color:var(--text-secondary);">YouTube · Instagram · TikTok</div></td>
+                <td><span class="pill pill-ok">Active</span></td>
+                <td class="mono">2026-12-06</td>
+                <td class="num">$4,500</td>
+                <td class="num">2 creators</td>
+                <td style="text-align:right;"><button class="btn btn-secondary btn-sm" data-view="discovery">Open matches</button></td>
+              </tr>
+              <tr data-view="discovery">
+                <td><strong>Autumn Studio Microphone Drop</strong><div style="font-size:12px;color:var(--text-secondary);">YouTube · Podcast creators</div></td>
+                <td><span class="pill pill-warn">Shortlisting</span></td>
+                <td class="mono">2026-11-18</td>
+                <td class="num">$8,000</td>
+                <td class="num">5 creators</td>
+                <td style="text-align:right;"><button class="btn btn-secondary btn-sm" data-view="discovery">Open matches</button></td>
+              </tr>
+              <tr data-view="discovery">
+                <td><strong>Back-to-Campus Desk Essentials</strong><div style="font-size:12px;color:var(--text-secondary);">Instagram · TikTok</div></td>
+                <td><span class="pill pill-muted">Completed</span></td>
+                <td class="mono">2026-09-29</td>
+                <td class="num">$6,200</td>
+                <td class="num">4 creators</td>
+                <td style="text-align:right;"><button class="btn btn-ghost btn-sm" data-view="analytics">View report</button></td>
+              </tr>
+              <tr data-view="brief">
+                <td><strong>Q2 Wireless Trackpad Teaser</strong><div style="font-size:12px;color:var(--text-secondary);">Draft brief</div></td>
+                <td><span class="pill pill-muted">Draft</span></td>
+                <td class="mono">2026-12-02</td>
+                <td class="num">$3,000</td>
+                <td class="num">0 creators</td>
+                <td style="text-align:right;"><button class="btn btn-secondary btn-sm" data-view="brief">Continue brief</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           VIEW 4: ANALYTICS
+           ========================================================= -->
+      <section class="page-view" id="view-analytics" aria-labelledby="analytics-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="display-title" id="analytics-heading">Campaign Analytics</h1>
+            <p class="page-subtitle">Deduplicated reach, cost efficiency, and platform pacing · Synthetic demonstration data</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="exportAnalyticsBtn">Download summary</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Active campaigns</div>
+            <div class="kpi-value">4</div>
+            <div class="kpi-note">2 live · 1 completed · 1 draft</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total vetted reach</div>
+            <div class="kpi-value">1.24M</div>
+            <div class="kpi-note">Across 11 shortlisted creators</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Average est. CPE</div>
+            <div class="kpi-value">$0.054</div>
+            <div class="kpi-note">18% below category benchmark</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Budget utilization</div>
+            <div class="kpi-value">85.6%</div>
+            <div class="kpi-note">$3,850 of $4,500 committed</div>
+          </div>
+        </div>
+
+        <div class="split-even">
+          <div class="sheet">
+            <h2 style="font-family:var(--font-display);font-size:20px;margin-bottom:4px;">Cost efficiency vs. audience reach</h2>
+            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:16px;">Lower est. CPE and higher reach indicate stronger value per partnership.</p>
+            <svg class="chart-svg" viewBox="0 0 420 220" role="img" aria-label="Scatter chart of estimated cost per engagement versus audience reach">
+              <!-- Gridlines -->
+              <line x1="48" y1="24" x2="400" y2="24" stroke="rgba(24,24,22,0.08)"/>
+              <line x1="48" y1="74" x2="400" y2="74" stroke="rgba(24,24,22,0.08)"/>
+              <line x1="48" y1="124" x2="400" y2="124" stroke="rgba(24,24,22,0.08)"/>
+              <line x1="48" y1="174" x2="400" y2="174" stroke="rgba(24,24,22,0.18)"/>
+              <line x1="48" y1="24" x2="48" y2="174" stroke="rgba(24,24,22,0.18)"/>
+              <!-- Target benchmark line -->
+              <line x1="48" y1="100" x2="400" y2="100" stroke="#b84a27" stroke-dasharray="4 4" stroke-width="1.2"/>
+              <text x="396" y="94" text-anchor="end" font-size="10.5" fill="#b84a27" font-family="Plus Jakarta Sans, sans-serif">Target CPE ($0.06)</text>
+              <!-- Y axis labels -->
+              <text x="42" y="28" text-anchor="end" font-size="10.5" fill="#6c6a64" font-family="JetBrains Mono, monospace">$0.12</text>
+              <text x="42" y="78" text-anchor="end" font-size="10.5" fill="#6c6a64" font-family="JetBrains Mono, monospace">$0.08</text>
+              <text x="42" y="128" text-anchor="end" font-size="10.5" fill="#6c6a64" font-family="JetBrains Mono, monospace">$0.04</text>
+              <text x="42" y="178" text-anchor="end" font-size="10.5" fill="#6c6a64" font-family="JetBrains Mono, monospace">$0.00</text>
+              <!-- X axis labels -->
+              <text x="90" y="196" text-anchor="middle" font-size="10.5" fill="#6c6a64" font-family="JetBrains Mono, monospace">100k</text>
+              <text x="195" y="196" text-anchor="middle" font-size="10.5" fill="#6c6a64" font-family="JetBrains Mono, monospace">250k</text>
+              <text x="300" y="196" text-anchor="middle" font-size="10.5" fill="#6c6a64" font-family="JetBrains Mono, monospace">400k</text>
+              <text x="385" y="196" text-anchor="middle" font-size="10.5" fill="#6c6a64" font-family="JetBrains Mono, monospace">550k</text>
+              <!-- Data points -->
+              <circle cx="172" cy="122" r="6" fill="#b84a27"/>
+              <text x="182" y="126" font-size="11" fill="#181816" font-family="Plus Jakarta Sans, sans-serif">@arjun_builds</text>
+              <circle cx="124" cy="102" r="6" fill="#b84a27"/>
+              <text x="124" y="88" text-anchor="middle" font-size="11" fill="#181816" font-family="Plus Jakarta Sans, sans-serif">@claire.codes</text>
+              <circle cx="105" cy="116" r="5.5" fill="#181816"/>
+              <text x="114" y="142" font-size="11" fill="#53524d" font-family="Plus Jakarta Sans, sans-serif">@hana.desk</text>
+              <circle cx="358" cy="34" r="5.5" fill="#a42837"/>
+              <text x="350" y="52" text-anchor="end" font-size="11" fill="#a42837" font-family="Plus Jakarta Sans, sans-serif">@studio_kieran</text>
+            </svg>
+          </div>
+
+          <div class="sheet">
+            <h2 style="font-family:var(--font-display);font-size:20px;margin-bottom:4px;">Projected reach by platform</h2>
+            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:14px;">Share of matched audience across active campaign channels.</p>
+            <div class="bar-row">
+              <span>YouTube</span>
+              <div class="bar-track"><div class="bar-fill" style="width:68%;"></div></div>
+              <span class="num">68%</span>
+            </div>
+            <div class="bar-row">
+              <span>Instagram</span>
+              <div class="bar-track"><div class="bar-fill" style="width:21%;background:var(--text-primary);"></div></div>
+              <span class="num">21%</span>
+            </div>
+            <div class="bar-row">
+              <span>TikTok</span>
+              <div class="bar-track"><div class="bar-fill" style="width:11%;background:var(--text-muted);"></div></div>
+              <span class="num">11%</span>
+            </div>
+            <div style="margin-top:16px;padding:12px 14px;background:var(--bg-inset);border-radius:var(--radius-sm);font-size:12.5px;color:var(--text-secondary);">
+              <strong>Insight:</strong> Long-form YouTube hardware reviews deliver the lowest cost per engagement ($0.042 median) for technical launches.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           VIEW 5: SETTINGS & PROFILE
+           ========================================================= -->
+      <section class="page-view" id="view-settings" aria-labelledby="settings-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="display-title" id="settings-heading">Settings &amp; Profile</h1>
+            <p class="page-subtitle">Manage your account identity, connected SSO providers, and active sessions.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="saveSettingsBtn">Save changes</button>
+          </div>
+        </div>
+
+        <div class="split-even">
+          <div class="sheet">
+            <h2 style="font-family:var(--font-display);font-size:20px;margin-bottom:14px;">Profile &amp; workspace</h2>
+            <div class="field">
+              <label for="setName">Full name</label>
+              <input class="input" id="setName" value="Maya Lin" />
+            </div>
+            <div class="field">
+              <label for="setEmail">Work email</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input class="input" id="setEmail" value="maya.lin@northwind.example" readonly />
+                <span class="pill pill-ok">Verified</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="setOrg">Organization</label>
+              <input class="input" id="setOrg" value="Northwind Media" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="setCurrency">Reporting currency</label>
+              <select class="input" id="setCurrency">
+                <option selected>USD ($)</option>
+                <option>EUR (€)</option>
+                <option>GBP (£)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="sheet">
+              <h2 style="font-family:var(--font-display);font-size:20px;margin-bottom:12px;">Connected sign-in providers</h2>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border-hairline);gap:10px;">
+                <div><strong>Google Workspace</strong><div style="font-size:12px;color:var(--text-secondary);">maya.lin@northwind.example</div></div>
+                <span class="pill pill-ok">Connected</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;gap:10px;">
+                <div><strong>Microsoft Entra ID</strong><div style="font-size:12px;color:var(--text-secondary);">Not linked</div></div>
+                <button class="btn btn-secondary btn-sm" id="linkMsBtn">Connect</button>
+              </div>
+            </div>
+
+            <div class="sheet">
+              <h2 style="font-family:var(--font-display);font-size:20px;margin-bottom:12px;">Active sessions</h2>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-hairline);gap:10px;">
+                <div><strong>Chrome · Windows</strong><div style="font-size:12px;color:var(--text-secondary);">Current session · Active now</div></div>
+                <span class="pill pill-ok">This device</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;gap:10px;" id="otherSessionRow">
+                <div><strong>Safari · macOS</strong><div style="font-size:12px;color:var(--text-secondary);">Last active 2 days ago</div></div>
+                <button class="btn btn-secondary btn-sm" id="revokeSessionBtn">Revoke</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- =========================================================
+     VIEW 6: AUTHENTICATION (FULL-PAGE EDITORIAL SPLIT)
+     ========================================================= -->
+<section class="page-view" id="view-auth" aria-labelledby="auth-heading">
+  <div class="auth-layout">
+    <div>
+      <div class="brand" style="padding:0;margin-bottom:24px;">
+        <span class="brand-mark">M</span>
+        <span>MatchInfluence</span>
+      </div>
+      <h1 class="display-title" id="auth-heading" style="font-size:38px;max-width:460px;">Creator partnerships, vetted with editorial clarity.</h1>
+      <p style="color:var(--text-secondary);font-size:15px;margin-top:14px;max-width:460px;">
+        Turn natural-language campaign briefs into ranked, budget-aware creator shortlists backed by audience authenticity checks.
+      </p>
+      <div style="margin-top:24px;display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--text-secondary);">
+        <span>• Transparent budget alignment</span>
+        <span>• Verified audience quality</span>
+        <span>• Instant shortlist exports</span>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <h2 style="font-family:var(--font-display);font-size:24px;margin-bottom:4px;">Sign in to your workspace</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Continue with your organization SSO or work email.</p>
+
+      <div class="sso-grid">
+        <button class="btn btn-secondary" type="button" id="ssoGoogleBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z"/></svg>
+          Google
+        </button>
+        <button class="btn btn-secondary" type="button" id="ssoMsBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="2" y="2" width="9.5" height="9.5" fill="#f25022"/><rect x="12.5" y="2" width="9.5" height="9.5" fill="#7fba00"/><rect x="2" y="12.5" width="9.5" height="9.5" fill="#00a4ef"/><rect x="12.5" y="12.5" width="9.5" height="9.5" fill="#ffb900"/></svg>
+          Microsoft
+        </button>
+      </div>
+
+      <div class="divider-line">or continue with email</div>
+
+      <form id="authForm">
+        <div class="field">
+          <label for="authEmail">Work email</label>
+          <input class="input" id="authEmail" type="email" value="maya.lin@northwind.example" required />
+        </div>
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <label for="authPass" style="margin:0;">Password</label>
+            <button type="button" class="btn btn-ghost btn-sm" style="height:auto;padding:0;font-size:12px;" id="forgotBtn">Forgot password?</button>
+          </div>
+          <input class="input" id="authPass" type="password" value="••••••••••••" required />
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:13px;color:var(--text-secondary);">
+          <input type="checkbox" id="rememberMe" checked />
+          <label for="rememberMe">Keep me signed in for 14 days</label>
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%;">Sign in to workspace</button>
+      </form>
+
+      <p style="font-size:11.5px;color:var(--text-muted);margin-top:14px;line-height:1.45;">
+        Protected by server-side session security and Google reCAPTCHA. Synthetic demonstration screen.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     CREATOR DETAIL SLIDE-OVER DRAWER
+     ========================================================= -->
+<div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+<aside class="drawer" id="creatorDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="drawer-head">
+    <div class="creator-cell" id="drawerIdentity"></div>
+    <button class="icon-btn" id="closeDrawerBtn" aria-label="Close creator dossier">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot">
+    <button class="btn btn-secondary" id="copyOutreachBtn">Copy outreach note</button>
+    <button class="btn btn-primary" id="drawerShortlistBtn">Add to shortlist</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const CREATORS = [
+  {
+    id: "arjun",
+    handle: "@arjun_builds",
+    name: "Arjun Mehta",
+    initials: "AM",
+    tint: "#f2e8df",
+    platform: "YouTube",
+    niche: "Developer hardware & ergonomics",
+    score: 91,
+    reach: 215000,
+    reachLabel: "215k",
+    auth: 88,
+    cpe: 0.042,
+    cpeLabel: "$0.042",
+    price: 2100,
+    priceLabel: "$2,100",
+    budget: "fit",
+    budgetLabel: "Within budget",
+    shortlisted: true,
+    summary: "Produces deep-dive mechanical keyboard and Linux workstation reviews with high comment-to-view engagement from working software engineers.",
+    factors: [
+      { label: "Audience relevance", val: 94 },
+      { label: "Audience authenticity", val: 88 },
+      { label: "Budget alignment", val: 92 },
+      { label: "Reach efficiency", val: 89 }
+    ]
+  },
+  {
+    id: "claire",
+    handle: "@claire.codes",
+    name: "Claire Moreau",
+    initials: "CM",
+    tint: "#e6efe9",
+    platform: "Instagram",
+    niche: "Frontend workflows & desk setups",
+    score: 86,
+    reach: 148000,
+    reachLabel: "148k",
+    auth: 92,
+    cpe: 0.058,
+    cpeLabel: "$0.058",
+    price: 1750,
+    priceLabel: "$1,750",
+    budget: "fit",
+    budgetLabel: "Within budget",
+    shortlisted: true,
+    summary: "Known for crisp vertical reels comparing daily coding peripherals with strong save rates and organic product Q&A in stories.",
+    factors: [
+      { label: "Audience relevance", val: 87 },
+      { label: "Audience authenticity", val: 92 },
+      { label: "Budget alignment", val: 88 },
+      { label: "Reach efficiency", val: 81 }
+    ]
+  },
+  {
+    id: "devdesk",
+    handle: "@devdesk_daily",
+    name: "Tomasz Zielinski",
+    initials: "TZ",
+    tint: "#eceae4",
+    platform: "YouTube",
+    niche: "Minimalist studio desks",
+    score: 81,
+    reach: 310000,
+    reachLabel: "310k",
+    auth: 74,
+    cpe: null,
+    cpeLabel: "—",
+    price: null,
+    priceLabel: "Rate card pending",
+    budget: "unknown",
+    budgetLabel: "Pricing unavailable",
+    shortlisted: false,
+    summary: "High-reach studio tour channel matching the aesthetic direction; direct rate confirmation is needed before committing budget.",
+    factors: [
+      { label: "Audience relevance", val: 84 },
+      { label: "Audience authenticity", val: 74 },
+      { label: "Budget alignment", val: 65 },
+      { label: "Reach efficiency", val: 95 }
+    ]
+  },
+  {
+    id: "hana",
+    handle: "@hana.desk",
+    name: "Hana Takahashi",
+    initials: "HT",
+    tint: "#f5ece8",
+    platform: "TikTok",
+    niche: "Compact keyboards & sound tests",
+    score: 79,
+    reach: 112000,
+    reachLabel: "112k",
+    auth: 89,
+    cpe: 0.049,
+    cpeLabel: "$0.049",
+    price: 1200,
+    priceLabel: "$1,200",
+    budget: "fit",
+    budgetLabel: "Within budget",
+    shortlisted: false,
+    summary: "Short-form acoustic typing tests and ergonomic comparisons with strong organic discovery among younger developers.",
+    factors: [
+      { label: "Audience relevance", val: 82 },
+      { label: "Audience authenticity", val: 89 },
+      { label: "Budget alignment", val: 94 },
+      { label: "Reach efficiency", val: 75 }
+    ]
+  },
+  {
+    id: "kieran",
+    handle: "@studio_kieran",
+    name: "Kieran Gallagher",
+    initials: "KG",
+    tint: "#f3e6e8",
+    platform: "YouTube",
+    niche: "Flagship tech reviews",
+    score: 78,
+    reach: 520000,
+    reachLabel: "520k",
+    auth: 85,
+    cpe: 0.114,
+    cpeLabel: "$0.114",
+    price: 6800,
+    priceLabel: "$6,800",
+    budget: "over",
+    budgetLabel: "Over budget",
+    shortlisted: false,
+    summary: "Broad flagship hardware reviewer with high production polish, currently above the $4,500 ceiling for this campaign.",
+    factors: [
+      { label: "Audience relevance", val: 86 },
+      { label: "Audience authenticity", val: 85 },
+      { label: "Budget alignment", val: 38 },
+      { label: "Reach efficiency", val: 96 }
+    ]
+  },
+  {
+    id: "nadia",
+    handle: "@nadia_ships",
+    name: "Nadia Al-Mansoor",
+    initials: "NA",
+    tint: "#e9edf2",
+    platform: "Instagram",
+    niche: "Indie engineering & tooling",
+    score: 76,
+    reach: 94000,
+    reachLabel: "94k",
+    auth: 91,
+    cpe: 0.053,
+    cpeLabel: "$0.053",
+    price: 1100,
+    priceLabel: "$1,100",
+    budget: "fit",
+    budgetLabel: "Within budget",
+    shortlisted: false,
+    summary: "High-trust indie developer community with strong click-through on ergonomic workspace gear and software launches.",
+    factors: [
+      { label: "Audience relevance", val: 80 },
+      { label: "Audience authenticity", val: 91 },
+      { label: "Budget alignment", val: 95 },
+      { label: "Reach efficiency", val: 68 }
+    ]
+  }
+];
+
+let state = {
+  view: "discovery",
+  platform: "all",
+  budget: "all",
+  sort: "score",
+  search: "",
+  layout: "table",
+  dataState: "ready",
+  activeCreatorId: null
+};
+
+function platformSvg(platform) {
+  if (platform === "YouTube") {
+    return `<svg class="plat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>`;
+  }
+  if (platform === "Instagram") {
+    return `<svg class="plat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>`;
+  }
+  return `<svg class="plat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>`;
+}
+
+function pillClass(budget) {
+  if (budget === "fit") return "pill pill-ok";
+  if (budget === "over") return "pill pill-over";
+  return "pill pill-muted";
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function filteredCreators() {
+  return CREATORS.filter(c => {
+    if (state.platform !== "all" && c.platform !== state.platform) return false;
+    if (state.budget !== "all" && c.budget !== state.budget) return false;
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      if (!c.handle.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q) && !c.niche.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    if (state.sort === "reach") return b.reach - a.reach;
+    if (state.sort === "auth") return b.auth - a.auth;
+    if (state.sort === "cpe") return (a.cpe ?? 99) - (b.cpe ?? 99);
+    return b.score - a.score;
+  });
+}
+
+function updateKpis() {
+  const shortlisted = CREATORS.filter(c => c.shortlisted);
+  const reach = shortlisted.reduce((s, c) => s + c.reach, 0);
+  const spend = shortlisted.reduce((s, c) => s + (c.price || 0), 0);
+  document.getElementById("kpiShortlistCount").textContent = `${shortlisted.length} / ${CREATORS.length}`;
+  document.getElementById("kpiReach").textContent = reach.toLocaleString();
+  document.getElementById("kpiSpend").textContent = `$${spend.toLocaleString()}`;
+}
+
+function renderCreators() {
+  const pop = document.getElementById("discoveryPopulated");
+  const load = document.getElementById("discoveryLoading");
+  const emp = document.getElementById("discoveryEmpty");
+  const err = document.getElementById("discoveryError");
+  pop.style.display = "none"; load.style.display = "none"; emp.style.display = "none"; err.style.display = "none";
+
+  if (state.dataState === "loading") { load.style.display = "block"; return; }
+  if (state.dataState === "empty") { emp.style.display = "flex"; return; }
+  if (state.dataState === "error") { err.style.display = "flex"; return; }
+
+  const list = filteredCreators();
+  document.getElementById("navMatchCount").textContent = String(list.length);
+  if (list.length === 0) { emp.style.display = "flex"; return; }
+
+  pop.style.display = "block";
+  const tableWrap = document.getElementById("creatorTableWrap");
+  const gridWrap = document.getElementById("creatorGridWrap");
+  tableWrap.style.display = state.layout === "table" ? "block" : "none";
+  gridWrap.style.display = state.layout === "grid" ? "grid" : "none";
+
+  document.getElementById("creatorTableBody").innerHTML = list.map(c => `
+    <tr data-creator="${c.id}">
+      <td>
+        <div class="creator-cell">
+          <div class="creator-avatar" style="background:${c.tint};">${c.initials}</div>
+          <div>
+            <div class="creator-name">${c.handle}</div>
+            <div class="creator-meta">${platformSvg(c.platform)}<span>${c.platform} · ${c.niche}</span></div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <span class="score-chip">
+          <span class="score-bar"><span class="score-bar-fill" style="width:${c.score}%;"></span></span>
+          ${c.score}
+        </span>
+      </td>
+      <td class="num">${c.reachLabel}</td>
+      <td class="num">${c.auth}%</td>
+      <td class="num">${c.cpeLabel}</td>
+      <td><span class="${pillClass(c.budget)}">${c.budgetLabel}</span></td>
+      <td style="text-align:right;">
+        <button class="btn ${c.shortlisted ? "btn-primary" : "btn-secondary"} btn-sm" data-toggle-shortlist="${c.id}">
+          ${c.shortlisted ? "Shortlisted" : "Shortlist"}
+        </button>
+      </td>
+    </tr>
+  `).join("");
+
+  gridWrap.innerHTML = list.map(c => `
+    <article class="creator-card" data-creator="${c.id}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+        <div class="creator-cell">
+          <div class="creator-avatar" style="background:${c.tint};">${c.initials}</div>
+          <div>
+            <div class="creator-name">${c.handle}</div>
+            <div class="creator-meta">${platformSvg(c.platform)}<span>${c.platform}</span></div>
+          </div>
+        </div>
+        <span class="score-chip" style="background:var(--accent-soft);color:var(--accent);padding:3px 9px;border-radius:6px;">${c.score} fit</span>
+      </div>
+      <p style="font-size:13px;color:var(--text-secondary);">${c.niche}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="${pillClass(c.budget)}">${c.budgetLabel}</span>
+        <button class="btn ${c.shortlisted ? "btn-primary" : "btn-secondary"} btn-sm" data-toggle-shortlist="${c.id}">
+          ${c.shortlisted ? "Shortlisted" : "Shortlist"}
+        </button>
+      </div>
+      <div class="card-metrics">
+        <div><div class="cm-label">Audience</div><div class="cm-val">${c.reachLabel}</div></div>
+        <div><div class="cm-label">Authenticity</div><div class="cm-val">${c.auth}%</div></div>
+        <div><div class="cm-label">Est. CPE</div><div class="cm-val">${c.cpeLabel}</div></div>
+      </div>
+    </article>
+  `).join("");
+  updateKpis();
+}
+
+function openDrawer(id) {
+  const c = CREATORS.find(x => x.id === id);
+  if (!c) return;
+  state.activeCreatorId = id;
+  document.getElementById("drawerIdentity").innerHTML = `
+    <div class="creator-avatar" style="background:${c.tint};width:42px;height:42px;font-size:17px;">${c.initials}</div>
+    <div>
+      <h2 id="drawerTitle" style="font-family:var(--font-display);font-size:22px;line-height:1.15;">${c.name}</h2>
+      <div class="creator-meta">${platformSvg(c.platform)}<span>${c.handle} · ${c.platform}</span></div>
+    </div>
+  `;
+  document.getElementById("drawerBody").innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <span class="${pillClass(c.budget)}">${c.budgetLabel}</span>
+      <span class="pill pill-muted">Match score ${c.score} / 100</span>
+      <span class="pill pill-muted">Est. fee: ${c.priceLabel}</span>
+    </div>
+    <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.6;">${c.summary}</p>
+    <div class="card-metrics" style="padding:14px;background:var(--bg-canvas);border:1px solid var(--border-hairline);border-radius:var(--radius-sm);margin:0;">
+      <div><div class="cm-label">Audience</div><div class="cm-val">${c.reachLabel}</div></div>
+      <div><div class="cm-label">Authenticity</div><div class="cm-val">${c.auth}%</div></div>
+      <div><div class="cm-label">Est. CPE</div><div class="cm-val">${c.cpeLabel}</div></div>
+    </div>
+    <div>
+      <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Why this creator fits</h3>
+      ${c.factors.map(f => `
+        <div class="factor-row">
+          <div class="factor-top"><span>${f.label}</span><span class="mono">${f.val}%</span></div>
+          <div class="factor-track"><div class="factor-fill" style="width:${f.val}%;"></div></div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  const btn = document.getElementById("drawerShortlistBtn");
+  btn.textContent = c.shortlisted ? "Remove from shortlist" : "Add to shortlist";
+  document.getElementById("drawerBackdrop").classList.add("open");
+  document.getElementById("creatorDrawer").classList.add("open");
+}
+
+function closeDrawer() {
+  document.getElementById("drawerBackdrop").classList.remove("open");
+  document.getElementById("creatorDrawer").classList.remove("open");
+  state.activeCreatorId = null;
+}
+
+function switchView(viewName) {
+  state.view = viewName;
+  const shell = document.getElementById("appShell");
+  const authView = document.getElementById("view-auth");
+  document.querySelectorAll(".page-view").forEach(el => el.classList.remove("active"));
+  if (viewName === "auth") {
+    shell.style.display = "none";
+    authView.classList.add("active");
+  } else {
+    shell.style.display = "";
+    const target = document.getElementById(`view-${viewName}`);
+    if (target) target.classList.add("active");
+  }
+  document.querySelectorAll(".nav-item[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
+  document.querySelectorAll(".demo-btn[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
+  closeSidebar();
+}
+
+function openSidebar() {
+  document.getElementById("sidebar").classList.add("open");
+  document.getElementById("navBackdrop").classList.add("open");
+  document.getElementById("closeSidebarBtn").style.display = "inline-flex";
+}
+function closeSidebar() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("navBackdrop").classList.remove("open");
+  document.getElementById("closeSidebarBtn").style.display = "none";
+}
+
+// Navigation events
+document.addEventListener("click", (e) => {
+  const toggleBtn = e.target.closest("[data-toggle-shortlist]");
+  if (toggleBtn) {
+    e.stopPropagation();
+    const c = CREATORS.find(x => x.id === toggleBtn.dataset.toggleShortlist);
+    if (c) {
+      c.shortlisted = !c.shortlisted;
+      renderCreators();
+      showToast(c.shortlisted ? `${c.handle} added to shortlist` : `${c.handle} removed from shortlist`);
+    }
+    return;
+  }
+  const creatorTrigger = e.target.closest("[data-creator]");
+  if (creatorTrigger) {
+    openDrawer(creatorTrigger.dataset.creator);
+    return;
+  }
+  const viewTrigger = e.target.closest("[data-view]");
+  if (viewTrigger) {
+    e.preventDefault();
+    switchView(viewTrigger.dataset.view);
+    return;
+  }
+});
+
+// Filters & Layout Controls
+document.getElementById("searchInput").addEventListener("input", (e) => { state.search = e.target.value; renderCreators(); });
+document.getElementById("budgetFilter").addEventListener("change", (e) => { state.budget = e.target.value; renderCreators(); });
+document.getElementById("sortSelect").addEventListener("change", (e) => { state.sort = e.target.value; renderCreators(); });
+document.querySelectorAll(".chip[data-platform]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.platform = btn.dataset.platform;
+    document.querySelectorAll(".chip[data-platform]").forEach(b => b.classList.toggle("active", b === btn));
+    renderCreators();
+  });
+});
+document.querySelectorAll(".seg-btn[data-state]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.dataState = btn.dataset.state;
+    document.querySelectorAll(".seg-btn[data-state]").forEach(b => b.classList.toggle("active", b === btn));
+    renderCreators();
+  });
+});
+document.getElementById("btnTableView").addEventListener("click", () => {
+  state.layout = "table";
+  document.getElementById("btnTableView").classList.add("active");
+  document.getElementById("btnGridView").classList.remove("active");
+  renderCreators();
+});
+document.getElementById("btnGridView").addEventListener("click", () => {
+  state.layout = "grid";
+  document.getElementById("btnGridView").classList.add("active");
+  document.getElementById("btnTableView").classList.remove("active");
+  renderCreators();
+});
+document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+  state.platform = "all"; state.budget = "all"; state.search = ""; state.dataState = "ready";
+  document.getElementById("searchInput").value = "";
+  document.getElementById("budgetFilter").value = "all";
+  document.querySelectorAll(".chip[data-platform]").forEach(b => b.classList.toggle("active", b.dataset.platform === "all"));
+  document.querySelectorAll(".seg-btn[data-state]").forEach(b => b.classList.toggle("active", b.dataset.state === "ready"));
+  renderCreators();
+});
+document.getElementById("retryMatchesBtn").addEventListener("click", () => {
+  state.dataState = "ready";
+  document.querySelectorAll(".seg-btn[data-state]").forEach(b => b.classList.toggle("active", b.dataset.state === "ready"));
+  renderCreators();
+  showToast("Creator matches refreshed");
+});
+
+// Drawer & Sidebar Controls
+document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+document.getElementById("drawerShortlistBtn").addEventListener("click", () => {
+  const c = CREATORS.find(x => x.id === state.activeCreatorId);
+  if (!c) return;
+  c.shortlisted = !c.shortlisted;
+  renderCreators();
+  openDrawer(c.id);
+  showToast(c.shortlisted ? `${c.handle} added to shortlist` : `${c.handle} removed from shortlist`);
+});
+document.getElementById("copyOutreachBtn").addEventListener("click", () => showToast("Outreach brief copied to clipboard"));
+document.getElementById("openSidebarBtn").addEventListener("click", openSidebar);
+document.getElementById("closeSidebarBtn").addEventListener("click", closeSidebar);
+document.getElementById("navBackdrop").addEventListener("click", closeSidebar);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); closeSidebar(); } });
+
+// Action feedback
+document.getElementById("exportCsvBtn").addEventListener("click", () => showToast("Shortlist CSV prepared (synthetic demo)"));
+document.getElementById("exportAnalyticsBtn").addEventListener("click", () => showToast("Analytics summary exported (synthetic demo)"));
+document.getElementById("draftBriefBtn").addEventListener("click", () => showToast("Talking points refreshed from product overview"));
+document.getElementById("runMatchBtn").addEventListener("click", () => { switchView("discovery"); showToast("Campaign brief matched against 6 creators"); });
+document.getElementById("saveSettingsBtn").addEventListener("click", () => showToast("Workspace settings saved (synthetic demo)"));
+document.getElementById("linkMsBtn").addEventListener("click", () => showToast("Microsoft Entra ID sign-in flow starts in production"));
+document.getElementById("revokeSessionBtn").addEventListener("click", () => {
+  document.getElementById("otherSessionRow").style.opacity = "0.45";
+  showToast("Session revoked (synthetic demo)");
+});
+document.getElementById("authForm").addEventListener("submit", (e) => { e.preventDefault(); switchView("discovery"); showToast("Signed in as Maya Lin (synthetic demo)"); });
+document.getElementById("ssoGoogleBtn").addEventListener("click", () => { switchView("discovery"); showToast("Google OIDC sign-in (synthetic demo)"); });
+document.getElementById("ssoMsBtn").addEventListener("click", () => { switchView("discovery"); showToast("Microsoft Entra ID sign-in (synthetic demo)"); });
+document.getElementById("forgotBtn").addEventListener("click", () => showToast("Password recovery link flow (synthetic demo)"));
+
+// Subtle Hairline pointer parallax (respects prefers-reduced-motion)
+const hlStage = document.getElementById("hairlineStage");
+if (hlStage && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  hlStage.addEventListener("pointermove", (e) => {
+    const r = hlStage.getBoundingClientRect();
+    const dx = ((e.clientX - r.left) / r.width - 0.5) * 8;
+    const dy = ((e.clientY - r.top) / r.height - 0.5) * 6;
+    document.getElementById("hlLayerTop").setAttribute("transform", `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`);
+    document.getElementById("hlLayerMid").setAttribute("transform", `translate(${(dx * 0.45).toFixed(1)}, ${(dy * 0.45).toFixed(1)})`);
+  });
+  hlStage.addEventListener("pointerleave", () => {
+    document.getElementById("hlLayerTop").setAttribute("transform", "translate(0,0)");
+    document.getElementById("hlLayerMid").setAttribute("transform", "translate(0,0)");
+  });
+}
+
+// URL query parameter support for automated screenshot capture (?view=discovery&state=loading&drawer=arjun&layout=grid)
+const params = new URLSearchParams(window.location.search);
+if (params.get("layout") === "grid") {
+  state.layout = "grid";
+  document.getElementById("btnGridView").classList.add("active");
+  document.getElementById("btnTableView").classList.remove("active");
+}
+if (params.get("state")) {
+  state.dataState = params.get("state");
+  document.querySelectorAll(".seg-btn[data-state]").forEach(b => b.classList.toggle("active", b.dataset.state === state.dataState));
+}
+renderCreators();
+if (params.get("view")) switchView(params.get("view"));
+if (params.get("drawer")) openDrawer(params.get("drawer"));
+</script>
+</body>
+</html>

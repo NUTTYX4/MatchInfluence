@@ -114,6 +114,18 @@
      - **End-to-End Query Embed + ChromaDB Match Latency:** `11.7 ms`
      - **Memory Footprint (Windows Working Set RSS):** Base `67.7 MB` -> Post-Load `512.1 MB` -> Peak `512.1 MB` (delta `+444.4 MB`).
 
+### Run 010 — Remote GitHub Actions Linux CI on `CP-06` Part A (`9740420`) & Frontend 5-Viewport Verification (2026-12-06)
+- **Backend Remote CI Run:** https://github.com/NUTTYX4/MatchInfluence/actions/runs/47620973797 (`production/backend-hardening` @ `9740420be4d7a86b9dec1d6d8dd31d16c268e138`)
+  - `backend-tests` (strict `pip-audit` + Alembic fresh/downgrade/upgrade + `pytest -v` 27/27): **PASSED (`success`)**
+  - `frontend-build` (`npm ci`, `npm audit --omit=dev`, `oxlint`, `tsc -b && vite build`): **PASSED (`success`)**
+  - `docker-build-and-smoke` (multi-stage CPU-only production Docker image, ChromaDB persistence, Postgres backup/restore): **PASSED (`success`)**
+- **Frontend Multi-Viewport & Interactive Verification (Headless Chrome CDP on `production/frontend-experience`):**
+  - **Viewports Tested:** `320px`, `390px`, `768px`, `1024px`, `1440px`
+  - **Scope:** `concept-1-editorial-ledger.html`, `concept-2-graphite-instrument.html`, `concept-3-nordic-studio.html`, and all 6 primary views of `editorial-ledger-refined.html` (`discovery`, `brief`, `history`, `analytics`, `settings`, `auth`).
+  - **Overflow Assertions (`scrollWidth <= innerWidth`):** **45 / 45 PASSED (`0` failures)**
+  - **Interactive Assertions:** Mobile slide-over drawer open/close (`sidebarOpen: true`), platform filter (`YouTube` -> `3` rows), Table-to-Grid layout switch (`3` cards) — **PASSED**
+  - **Visual Evidence:** `15` refined PNGs saved under `docs/evidence/frontend/refined-editorial/` + `3` updated mobile PNGs under `docs/evidence/frontend/concepts/` (visually inspected).
+
 ---
 
 ## External Provider Live Verification Matrix (Company Credentials Required)

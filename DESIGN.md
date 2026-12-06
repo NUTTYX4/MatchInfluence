@@ -1,8 +1,8 @@
 # MatchInfluence V3 — Frontend Visual Design Specification (`DESIGN.md`)
 
-> **Status:** `AWAITING_USER_DIRECTION_SELECTION` (Phase 10 Design Direction Gate)  
-> **Branch:** `production/frontend-experience` (branched from verified `production/backend-hardening` @ `dda3034`)  
-> **Note:** Existing `frontend-ui/` remains untouched until the user selects one of the three directions below. All demonstration figures in the concept prototypes are explicitly labeled **Synthetic demonstration data**.
+> **Status:** `AWAITING_USER_DIRECTION_APPROVAL` (CP-06 Design Direction Approval Gate — Editorial Ledger Refined)  
+> **Branch:** `production/frontend-experience` (synced with verified `production/backend-hardening` @ `9740420`)  
+> **Note:** Existing `frontend-ui/src/` remains untouched until the user approves the refined Editorial Ledger direction. All demonstration figures in the prototypes are explicitly labeled **Synthetic demonstration data**.
 
 ---
 
@@ -17,9 +17,12 @@
 
 ## 2. Three Distinct Visual Directions
 
-### Direction 1: **Editorial Ledger** *(Recommended)*
-- **Prototype:** `docs/design/concepts/concept-1-editorial-ledger.html`
-- **Screenshots:** `docs/evidence/frontend/concepts/concept-1-{workspace-desktop,workspace-mobile,auth-desktop,brief-desktop,analytics-desktop}.png`
+### Direction 1: **Editorial Ledger** *(Recommended — Refined in CP-06)*
+- **Initial Concept:** `docs/design/concepts/concept-1-editorial-ledger.html` (mobile overflow fixed & verified across `320–1440px`)
+- **Refined Interactive Prototype (8 Views + States):** `docs/design/concepts/editorial-ledger-refined.html`
+- **Refined Evidence Screenshots (15 PNGs):** `docs/evidence/frontend/refined-editorial/` covering Discovery Table, Discovery Grid, Creator Detail Slide-over Drawer, Brief Builder, Campaign History, Analytics (scatter + bar), Settings & Profile, Authentication, Loading/Empty/Error states, and 390px mobile layouts.
+- **Responsive Verification:** Automated headless Chrome CDP checks passed **45 / 45** viewport assertions (`320, 390, 768, 1024, 1440px`) with `0` horizontal overflow (`scrollWidth <= innerWidth`), plus interactive verification of mobile drawer navigation, platform filtering, and Table/Grid switching.
+- **Customer-Facing Copy:** Plain language throughout — removed internal engineering jargon (`384-D`, `45/30/15/10` weights) from primary UI surfaces while preserving transparent match-factor explanations in the Creator Detail Drawer.
 - **Palette:** Warm stone paper `#F8F7F4` canvas, `#FFFFFF` primary sheet, `#F1EFEA` muted inset, deep charcoal `#181816` ink, `#575652` secondary ink, single terracotta-vermilion accent `#B84A27` (4.6:1+ contrast with white), forest `#1F6B48` within-budget, crimson `#A62C3B` over-budget.
 - **Typography:** `Newsreader` (editorial serif display, 500) + `Plus Jakarta Sans` (UI/body, 400/500) + `JetBrains Mono` (tabular scores, CPE, budgets).
 - **Layout & Navigation:** Quiet `224px` left rail collapsing cleanly on mobile; `1120px` capped main canvas; high-density scannable creator dossier table (replaces repetitive tall cards) paired with side-by-side brief extraction confirmation.

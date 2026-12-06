@@ -1,28 +1,32 @@
 # MatchInfluence V3 — Frontend Redesign Status (`docs/FRONTEND_STATUS.md`)
 
 > **Branch:** `production/frontend-experience`  
-> **Base Backend Checkpoint:** `dda30348ab8980af84d75691fdc3dfaf74ce629a` (`production/backend-hardening` Part A security maintenance)  
-> **Current Phase:** Phase 10 — Visual Design Exploration (`AWAITING_USER_DIRECTION_SELECTION`)
+> **Synced Backend Checkpoint:** `9740420be4d7a86b9dec1d6d8dd31d16c268e138` (`production/backend-hardening` — CI Run `47620973797` `success`)  
+> **Current Phase:** CP-06 — Refined Editorial Ledger Prototype (`AWAITING_DESIGN_DIRECTION_APPROVAL`)
 
-## Baseline & Concept Deliverables
+## Baseline, Concepts & Refined Prototype Deliverables
 
 | Artifact | Status | Location |
 | :--- | :---: | :--- |
 | Current UI/UX Audit | `COMPLETE` | `docs/design/CURRENT_UI_AUDIT.md` |
 | Current UI Baseline Screenshots (1440px & 390px) | `CAPTURED` | `docs/evidence/frontend/baseline/current-auth-{desktop,mobile}.png` |
-| Concept 1 — Editorial Ledger (Recommended) | `READY_FOR_REVIEW` | `docs/design/concepts/concept-1-editorial-ledger.html` + 5 screenshots in `docs/evidence/frontend/concepts/` |
-| Concept 2 — Graphite Instrument | `READY_FOR_REVIEW` | `docs/design/concepts/concept-2-graphite-instrument.html` + 3 screenshots in `docs/evidence/frontend/concepts/` |
-| Concept 3 — Nordic Studio | `READY_FOR_REVIEW` | `docs/design/concepts/concept-3-nordic-studio.html` + 3 screenshots in `docs/evidence/frontend/concepts/` |
-| Design System Specification | `READY_FOR_REVIEW` | `DESIGN.md` |
+| Concept 1 — Editorial Ledger (Initial, Mobile Overflow Fixed) | `VERIFIED_320_TO_1440` | `docs/design/concepts/concept-1-editorial-ledger.html` + updated `concept-1-workspace-mobile.png` |
+| Concept 2 — Graphite Instrument (Initial, Mobile Overflow Fixed) | `VERIFIED_320_TO_1440` | `docs/design/concepts/concept-2-graphite-instrument.html` + updated `concept-2-workspace-mobile.png` |
+| Concept 3 — Nordic Studio (Initial, Mobile Overflow Fixed) | `VERIFIED_320_TO_1440` | `docs/design/concepts/concept-3-nordic-studio.html` + updated `concept-3-workspace-mobile.png` |
+| **Refined Editorial Ledger Prototype (8 Views + Loading/Empty/Error)** | `READY_FOR_APPROVAL` | `docs/design/concepts/editorial-ledger-refined.html` |
+| Refined Editorial Ledger Evidence (15 Desktop/Mobile/State PNGs) | `CAPTURED_AND_INSPECTED` | `docs/evidence/frontend/refined-editorial/01..15-*.png` |
+| Design System Specification | `UPDATED_CP06` | `DESIGN.md` |
 
-## Screen Implementation Tracker (Post-Selection — Phase 10/11)
+## 8-View Refined Prototype Coverage (`editorial-ledger-refined.html`)
 
-| Screen | Design Status | Implementation | API Integration | Responsive (320–1440px) | Accessibility | Browser Verified |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Authentication (Login, Register, Verify, Reset, Google/Microsoft SSO, reCAPTCHA v3) | 3 Concepts Ready | Pending Direction Approval | Hardened in `CP-04` | Pending | Pending | Pending |
-| Main Workspace & Navigation Shell | 3 Concepts Ready | Pending Direction Approval | Wired | Pending | Pending | Pending |
-| AI Campaign Brief Builder | 3 Concepts Ready | Pending Direction Approval | Wired | Pending | Pending | Pending |
-| Creator Discovery & Matching | 3 Concepts Ready | Pending Direction Approval | Wired | Pending | Pending | Pending |
-| Campaign History (`MyBriefs`) | Pending Selection | Pending Direction Approval | Wired | Pending | Pending | Pending |
-| Analytics Dashboard | 3 Concepts Ready | Pending Direction Approval | Wired | Pending | Pending | Pending |
-| Settings & Profile Management | Pending Selection | Pending Direction Approval | Wired | Pending | Pending | Pending |
+| View / State | Prototype Status | Responsive (`320, 390, 768, 1024, 1440px`) | React Implementation (`frontend-ui/src/`) |
+| :--- | :---: | :---: | :---: |
+| 1. Authentication (Email, Remember-Me, Forgot Password, Google & Microsoft SSO, reCAPTCHA notice) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
+| 2. Workspace & Responsive Navigation (Desktop Rail + Mobile Slide-over Drawer) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
+| 3. AI Campaign Brief Builder (Split Editor + Structured Preview + Hairline Motion) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
+| 4. Creator Discovery & Matching (Search, Platform/Budget Filters, Sort, Table/Grid Switch, Shortlist) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
+| 5. Creator Detail Slide-over Drawer (Plain-language fit breakdown, pricing status, outreach copy) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
+| 6. Campaign History (`MyBriefs` status table & quick navigation) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
+| 7. Analytics Dashboard (KPI Strip + Inline SVG CPE-vs-Reach Scatter + Platform Bars) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
+| 8. Settings & Profile (Profile, Verified Email Badge, Connected SSO, Active Sessions Revoke) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
+| Interactive States (`Loading` skeletons, `Empty` Hairline state + Reset CTA, `Error` + Retry CTA) | `PROTOTYPED` | `PASS (0 overflow)` | Pending Approval |
